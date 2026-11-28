@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 20 · How Logs Leave the Pod</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 20 · Pipeline stage 1 of 4 · Instrument</p>
+  <h1>How Logs Leave the Pod</h1>
+  <div class="meta">
+    <span>◷ ~22 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0019-context-propagation-traceparent.html">Lesson 19</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  Spans and metrics leave the JVM over the network. Logs usually do not: they go to stdout, the container
+  runtime writes them to a file on the node, and a Collector tails that file. That route has its own
+  format, its own rotation rules and its own ways to lose or duplicate data. By the end of this lesson you
+  can trace one log line byte by byte, configure the <code>filelog</code> receiver correctly, and choose
+  between stdout and OTLP with your eyes open.
+</p>
+
+<div class="px" data-px data-step="4"></div>
+
+<h2>1. The journey of one line</h2>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 230" role="img" aria-label="A log line goes from Logback to stdout, the container runtime writes it with a CRI prefix to a node file, the kubelet rotates the file, and the filelog receiver tails and parses it">
+  <defs><marker id="arw20" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="10" y="40" width="130" height="56" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="75" y="63" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Logback</text>
+    <text x="75" y="80" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">ECS JSON + MDC → stdout</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="140" y1="68" x2="186" y2="68" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw20)"></line>
+    <rect x="188" y="40" width="140" height="56" rx="8" fill="#f6f7f4" stroke="#63625c" stroke-width="1.5"></rect>
+    <text x="258" y="63" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">containerd</text>
+    <text x="258" y="80" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">adds CRI prefix, writes file</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <line x1="328" y1="68" x2="374" y2="68" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw20)"></line>
+    <rect x="376" y="30" width="150" height="76" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="451" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">/var/log/pods/…/0.log</text>
+    <text x="451" y="70" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">kubelet rotates at 10 MiB</text>
+    <text x="451" y="85" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">keeps 5 files (default)</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <line x1="526" y1="68" x2="560" y2="68" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw20)"></line>
+    <rect x="562" y="30" width="110" height="76" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="617" y="55" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">filelog</text>
+    <text x="617" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">tail + checkpoint</text>
+    <text x="617" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">offset on node disk</text>
+  </g>
+  <g class="anim-el" data-step="5">
+    <rect x="70" y="140" width="540" height="76" rx="8" fill="#fff" stroke="#14615f" stroke-width="1.5"></rect>
+    <text x="340" y="160" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">operators: container → json_parser → trace_parser</text>
+    <text x="340" y="180" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" fill="#63625c">body={"message":"payment failed…","trace_id":"4bf92f…"}</text>
+    <text x="340" y="198" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9" fill="#63625c">→ LogRecord{ TraceId=4bf92f…, attributes{k8s.pod.name, log.level, …} }</text>
+    <line x1="617" y1="106" x2="560" y2="138" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw20)"></line>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>The ECS encoder serialises the event and the MDC (including <code>trace_id</code>) into one JSON line and writes it to <strong>stdout</strong>. The write goes into a pipe; the JVM is done.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>The container runtime reads the pipe and prefixes each line with a timestamp, the stream name and a partial flag: the <strong>CRI log format</strong>.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>Lines land in <code>/var/log/pods/&lt;namespace&gt;_&lt;pod&gt;_&lt;uid&gt;/&lt;container&gt;/0.log</code> on the node. The kubelet rotates the file (defaults: <code>containerLogMaxSize</code> 10&nbsp;MiB, <code>containerLogMaxFiles</code> 5).</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>The DaemonSet Collector&rsquo;s <code>filelog</code> receiver tails every matching file, identifies files by a fingerprint of their first bytes, and stores its read offset in a storage extension on the node.</p>
+  <p class="anim-cap" data-step="5"><span class="n">5</span>Operators turn text into a structured OTel <code>LogRecord</code>. <code>trace_parser</code> moves the JSON <code>trace_id</code> into the record&rsquo;s real TraceId field, which Loki stores as structured metadata.</p>
+</div>
+</figure>
+
+<h2>2. What is actually in the file</h2>
+<pre><code>$ sudo tail -n 2 /var/log/pods/shop_checkout-7d9f8c6b5-x2x7k_0b1c…/checkout/0.log
+2026-11-28T09:12:03.412345678Z stdout F {"@timestamp":"2026-11-28T09:12:03.412Z","log.level":"INFO","message":"checkout started orderId=7c1e…","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span_id":"00f067aa0ba902b7","trace_flags":"01",…}
+2026-11-28T09:12:03.418877001Z stdout P {"@timestamp":"2026-11-28T09:12:03.418Z","log.level":"ERROR","message":"payment failed …","error.stack_trace":"org.springframework.web.client…</code></pre>
+<ul>
+  <li><strong>Timestamp</strong> (RFC&nbsp;3339, nanoseconds): when the runtime read the line, not when the app logged it.</li>
+  <li><strong>Stream</strong>: <code>stdout</code> or <code>stderr</code>.</li>
+  <li><strong>Tag</strong>: <code>F</code> full line, <code>P</code> partial. The runtime splits very long lines (containerd&rsquo;s default is 16&nbsp;KiB), so a stack trace may arrive as <code>P P P F</code>. The <code>container</code> operator reassembles them.</li>
+</ul>
+
+<div class="callout insight">
+  <span class="label">Why JSON per line matters</span>
+  <p>A multi-line plain-text stack trace becomes many separate log lines in the file, each needing a
+  fragile multiline regex to rejoin. JSON escapes newlines inside the string, so one event is one line.
+  This single decision removes a whole class of parsing bugs.</p>
+</div>
+
+<h2>3. The receiver configuration, explained</h2>
+<p>From <a href="../assets/k8s/collector-agent.yaml">assets/k8s/collector-agent.yaml</a> (validated with <code>otelcol-contrib 0.166.0 validate</code>):</p>
+<pre><code>extensions:
+  # Persists filelog read offsets on the node so a Collector restart resumes
+  # where it stopped instead of skipping (start_at: end) or re-reading logs.
+  file_storage/checkpoints:
+    directory: /var/lib/otelcol/file_storage
+    create_directory: true
+
+receivers:
+  filelog:
+    include: [/var/log/pods/*/*/*.log]
+    # Do not ingest the Collector's own output (feedback loop).
+    exclude: [/var/log/pods/observability_otel-agent*_*/*/*.log]
+    start_at: end
+    include_file_path: true
+    storage: file_storage/checkpoints
+    operators:
+      # Strips the CRI prefix, re-joins partial lines, and adds k8s.* attributes
+      # parsed from the file path (namespace, pod name, uid, container).
+      - type: container
+        id: container-parser
+      # Spring Boot structured logging writes one JSON object per line.
+      - type: json_parser
+        id: app-json
+        if: 'body matches "^\\{"'
+        parse_from: body
+        parse_to: attributes
+      # Promote JSON trace context into the log record's real trace fields.
+      - type: trace_parser
+        if: 'attributes.trace_id != nil'
+        trace_id:
+          parse_from: attributes.trace_id
+        span_id:
+          parse_from: attributes.span_id</code></pre>
+
+<p>And the DaemonSet must mount the node directories it reads and writes:</p>
+<pre><code>volumeMounts:
+  - { name: varlogpods, mountPath: /var/log/pods, readOnly: true }
+  - { name: checkpoints, mountPath: /var/lib/otelcol/file_storage }
+volumes:
+  - name: varlogpods
+    hostPath: { path: /var/log/pods }
+  - name: checkpoints
+    hostPath: { path: /var/lib/otelcol/file_storage, type: DirectoryOrCreate }</code></pre>
+
+<table>
+  <thead><tr><th>Setting</th><th>What goes wrong without it</th></tr></thead>
+  <tbody>
+    <tr><td><code>storage</code></td><td>Offsets live in memory. After a restart, <code>start_at: end</code> skips every line written while the Collector was down; <code>start_at: beginning</code> re-reads every file and duplicates them.</td></tr>
+    <tr><td><code>exclude</code> own pods</td><td>The Collector logs about exporting logs, tails that, exports it, logs again: a feedback loop.</td></tr>
+    <tr><td><code>hostPath</code> for checkpoints</td><td>An <code>emptyDir</code> is deleted with the pod, so checkpoints vanish exactly when you need them: on Collector redeploy.</td></tr>
+    <tr><td><code>if:</code> on json_parser</td><td>Non-JSON lines (JVM crash output, sidecars) raise parser errors; with the guard they pass through as plain bodies.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Where lines get lost or duplicated</h2>
+<p>
+  Ten lines are in flight. Lines 1&ndash;4 are already accepted by Loki, 5&ndash;6 sit in the Collector&rsquo;s exporter
+  queue, and 7&ndash;10 are either in the node file (stdout path) or in the SDK&rsquo;s memory queue (OTLP path).
+  Inject a failure and toggle the protections:
+</p>
+
+<div class="sim" data-sim="logpath"></div>
+
+<p>Work through these before reading the summary:</p>
+<ol>
+  <li>With checkpoints on, inject <em>OOMKill of the app</em> on both paths. Why does stdout lose nothing while OTLP loses lines?</li>
+  <li>Turn checkpoints off and restart the Collector with <code>start_at: end</code>, then with <code>beginning</code>.</li>
+  <li>Inject <em>Collector restart</em> with and without a persistent queue. Which lines does the checkpoint <em>not</em> protect?</li>
+  <li>Inject <em>node loss</em>. Is anything on that node recoverable?</li>
+</ol>
+
+<table>
+  <thead><tr><th>Failure</th><th>stdout &rarr; file &rarr; filelog</th><th>OTLP from the SDK</th></tr></thead>
+  <tbody>
+    <tr><td>App OOMKilled</td><td>Lines already written to stdout are in the file: <strong>kept</strong>.</td><td>The SDK&rsquo;s in-memory batch is <strong>lost</strong> (up to 1&nbsp;s / 512 records by default).</td></tr>
+    <tr><td>Collector restart, checkpoints on</td><td>Resumes from offset: no loss in the file. Exporter queue lost unless persistent.</td><td>SDK retries briefly, then drops when its queue fills.</td></tr>
+    <tr><td>Collector down longer than rotation</td><td>File rotated past <code>containerLogMaxFiles</code>: <strong>lost</strong>.</td><td>Dropped after the SDK queue fills.</td></tr>
+    <tr><td>Node loss</td><td>Files and non-replicated queues <strong>lost</strong>.</td><td>Unsent records lost.</td></tr>
+    <tr><td>Trace ID</td><td>Needs JSON + parser config.</td><td>Native: the record carries TraceId directly.</td></tr>
+    <tr><td>Universality</td><td><code>kubectl logs</code> works, any language.</td><td>Needs the SDK; <code>kubectl logs</code> only if you also log to stdout.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warning">
+  <span class="label">The checkpoint is not an acknowledgement</span>
+  <p>The filelog offset advances when lines are <strong>read</strong>, not when the backend confirms them. A line
+  read, placed in an in-memory exporter queue, and then lost in a crash will never be re-read. The file and
+  the queue are two separate durability problems. That is why the gateway uses
+  <code>sending_queue.storage</code> on disk (Lesson&nbsp;21).</p>
+</div>
+
+<h2>5. Choosing a log path</h2>
+<ul>
+  <li><strong>stdout + filelog</strong> (the default here): best for heterogeneous fleets, survives app crashes,
+    works with <code>kubectl logs</code>. Costs: a privileged-ish DaemonSet with <code>hostPath</code>, parsing
+    configuration, rotation risk under backpressure.</li>
+  <li><strong>OTLP from the SDK</strong>: no files, no parsing, native trace context, fewer moving parts per
+    language. Costs: loses in-flight logs on crash, needs every language on the SDK, two paths if you
+    still want <code>kubectl logs</code>.</li>
+  <li><strong>Never both for the same lines.</strong> Set <code>OTEL_LOGS_EXPORTER=none</code> on the stdout path
+    (Lesson&nbsp;18).</li>
+</ul>
+
+<h2>6. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">The Collector DaemonSet uses <code>start_at: end</code> without a storage extension and is redeployed. What happens?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Right. With no saved offset it starts at the end of each file, skipping everything written during the gap.">Lines written during the redeploy are skipped permanently</button></li>
+    <li><button data-correct="false" data-feedback="That is the start_at: beginning failure, not end.">Every file is re-read from the start, duplicating logs</button></li>
+    <li><button data-correct="false" data-feedback="Without storage there is nothing to resume from.">It resumes from the last offset kept in the pod's memory</button></li>
+    <li><button data-correct="false" data-feedback="The kubelet does not coordinate with the Collector.">The kubelet pauses rotation until the Collector is back</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Without checkpoints you choose between gaps (end) and duplicates (beginning). Storage on a hostPath removes the dilemma for Collector restarts."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">Stack traces appear in Loki as dozens of separate entries. What is the best fix?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Possible, but fragile and per-format. Fix the producer instead.">Write a multiline regex in the filelog receiver</button></li>
+    <li><button data-correct="true" data-feedback="Yes. JSON escapes newlines, so one event is one line in the file.">Log structured JSON so each event is a single line</button></li>
+    <li><button data-correct="false" data-feedback="Rotation size does not affect how lines are split.">Increase containerLogMaxSize so traces fit in one file</button></li>
+    <li><button data-correct="false" data-feedback="stderr is split per line in exactly the same way.">Send stack traces to stderr instead of stdout</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Fix it at the source: structured logging. The container operator still handles the runtime's P/F partial splitting of very long lines."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">Checkpoints are on. The agent Collector is OOMKilled with 2,000 lines in its in-memory exporter queue. After restart?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="The offset already moved past those lines when they were read.">The 2,000 lines are re-read from the file automatically</button></li>
+    <li><button data-correct="true" data-feedback="Correct. Read ≠ delivered. The in-memory queue is a separate loss window.">Those 2,000 lines are lost; the file offset had already advanced</button></li>
+    <li><button data-correct="false" data-feedback="Loki has no knowledge of what was never sent.">Loki requests the missing lines from the agent</button></li>
+    <li><button data-correct="false" data-feedback="Kubernetes does not replay logs.">The kubelet re-sends the lines from its own buffer</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Checkpoints protect the file read position; a persistent sending_queue protects accepted-but-unsent data; memory_limiter reduces the chance of the OOMKill itself."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it on a cluster</span>
+  <ul class="checklist">
+    <li>On a node (or <code>kubectl debug node/&lt;n&gt; -it --image=busybox</code>), <code>tail</code> a pod&rsquo;s <code>0.log</code> and identify the CRI prefix.</li>
+    <li>Log a 40&nbsp;KiB message and find the <code>P</code> lines in the file and the single record in Loki.</li>
+    <li>Delete the Collector pod during load and compare Loki line counts against <code>shop_orders_total</code>.</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>Kubernetes, <a href="https://kubernetes.io/docs/concepts/cluster-administration/logging/">Logging architecture</a> (node log files, rotation, <code>containerLogMaxSize</code>).</li>
+    <li>OpenTelemetry Collector contrib, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/filelogreceiver">filelog receiver</a> and the <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/pkg/stanza/docs/operators/container.md">container operator</a>.</li>
+    <li>OpenTelemetry Collector contrib, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/storage/filestorage">file_storage extension</a>.</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Fluent Bit versus the Collector for logs?
+  Logs from init containers or sidecars? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0021-k8s-log-path.html">Log path sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0019-context-propagation-traceparent.html" rel="prev">← Previous: Context Propagation: How One Trace ID Crosses Every Boundary</a><a href="0021-otel-collector-pipeline.html" rel="next">Next: The OpenTelemetry Collector Pipeline on Kubernetes →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

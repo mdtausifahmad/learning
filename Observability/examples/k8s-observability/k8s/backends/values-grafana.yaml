@@ -1,0 +1,63 @@
+# helm upgrade --install grafana grafana-community/grafana --version 14.6.1 \
+#   -n observability -f values-grafana.yaml
+# Same datasource wiring as compose/grafana/provisioning/datasources. Fixed
+# UIDs are what make the cross-links work.
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        url: http://prometheus.observability.svc.cluster.local:9090
+        isDefault: true
+        jsonData:
+          httpMethod: POST
+          exemplarTraceIdDestinations:
+            - name: trace_id
+              datasourceUid: tempo
+      - name: Tempo
+        type: tempo
+        uid: tempo
+        url: http://tempo.observability.svc.cluster.local:3200
+        jsonData:
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            filterByTraceID: true
+            # On K8s, logs come from filelog: there is no service.name on
+            # them, so match on namespace + container (= service) instead.
+            tags:
+              - key: k8s.namespace.name
+                value: k8s_namespace_name
+            customQuery: true
+            query: '{$${__tags}} | trace_id="$${__trace.traceId}"'
+          serviceMap:
+            datasourceUid: prometheus
+          nodeGraph:
+            enabled: true
+      - name: Loki
+        type: loki
+        uid: loki
+        url: http://loki.observability.svc.cluster.local:3100
+        jsonData:
+          derivedFields:
+            - name: TraceID
+              matcherType: label
+              matcherRegex: trace_id
+              datasourceUid: tempo
+              url: '$${__value.raw}'
+              urlDisplayLabel: Open trace in Tempo
+# Mount the Compose dashboard: kubectl -n observability create configmap \
+#   shop-dashboard --from-file=../../compose/grafana/dashboards/shop-red.json
+#   kubectl -n observability label configmap shop-dashboard grafana_dashboard=1
+sidecar:
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+persistence:
+  enabled: false
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 512Mi }

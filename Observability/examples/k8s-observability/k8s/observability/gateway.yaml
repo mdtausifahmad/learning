@@ -1,0 +1,144 @@
+# GATEWAY tier: N replicas that tail-sample traces and fan signals out to the
+# backends. Agents reach it two ways:
+#   otel-gateway-headless → load_balancing exporter (traces, trace-ID affinity)
+#   otel-gateway          → ordinary ClusterIP (metrics and logs, any replica)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-gateway
+  labels:
+    app.kubernetes.io/name: otel-gateway
+    app.kubernetes.io/component: collector-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: otel-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: otel-gateway
+        app.kubernetes.io/component: collector-gateway
+    spec:
+      serviceAccountName: otel-gateway
+      # Long enough for decision_wait (10s) plus a queue flush on shutdown.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-gateway
+      containers:
+        - name: otel-collector
+          image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
+          args: ["--config=/conf/collector-gateway.yaml"]
+          env:
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # Soft Go heap target ≈ 80 % of limits.memory: the runtime GCs
+            # harder before the container is OOMKilled.
+            - name: GOMEMLIMIT
+              value: 800MiB
+          ports:
+            - name: otlp-grpc
+              containerPort: 4317
+            - name: otlp-http
+              containerPort: 4318
+            - name: health
+              containerPort: 13133
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            periodSeconds: 20
+          # tail_sampling holds up to num_traces traces in memory for
+          # decision_wait; size the limit for your span rate, then let
+          # memory_limiter (80 % of it) refuse data before an OOMKill.
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /conf
+              readOnly: true
+            - name: queue
+              mountPath: /var/lib/otelcol
+      volumes:
+        - name: config
+          configMap:
+            name: otel-gateway-config
+        # Persistent exporter queue (file_storage/queue).
+        # emptyDir: survives a container crash/restart (the common case:
+        #   OOMKill, panic) but is deleted with the pod on rollout, eviction
+        #   or node loss. Queued data is lost then.
+        # PVC: survives pod deletion too, but each replica needs its own
+        #   volume, so this would become a StatefulSet with
+        #   volumeClaimTemplates — slower rollouts, zone-pinned volumes.
+        - name: queue
+          emptyDir:
+            sizeLimit: 2Gi
+---
+# Headless: DNS and EndpointSlices list every gateway pod IP individually, so
+# the agents' load_balancing exporter can consistent-hash trace IDs onto pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-gateway-headless
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: otel-gateway
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: otlp-grpc
+---
+# Caveat: agents export metrics/logs over gRPC, a long-lived HTTP/2
+# connection. kube-proxy balances connections, not requests, so one agent
+# sticks to one replica until it reconnects. Fine for these signals.
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-gateway
+spec:
+  selector:
+    app.kubernetes.io/name: otel-gateway
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: otlp-grpc
+    - name: otlp-http
+      port: 4318
+      targetPort: otlp-http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: otel-gateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: otel-gateway

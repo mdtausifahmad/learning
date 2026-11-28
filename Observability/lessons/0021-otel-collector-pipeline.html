@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 21 · The OpenTelemetry Collector Pipeline on Kubernetes</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 21 · Pipeline stage 2 of 4 · Collect &amp; enrich</p>
+  <h1>The OpenTelemetry Collector Pipeline on Kubernetes</h1>
+  <div class="meta">
+    <span>◷ ~30 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0020-how-logs-leave-the-pod.html">Lesson 20</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  The Collector is where telemetry becomes a platform: enrichment, routing, sampling, buffering and
+  fan-out happen here, under one configuration. It is also where most production telemetry incidents
+  happen: OOMKills, missing <code>k8s.*</code> labels, fragmented traces, silently full queues. This lesson
+  builds the two-tier design from first principles and explains every line of the validated configs.
+</p>
+
+<div class="px" data-px data-step="5"></div>
+
+<h2>1. The Collector&rsquo;s model in one paragraph</h2>
+<p>
+  A Collector process runs <strong>pipelines</strong>, one or more per signal. Each pipeline is
+  <code>receivers &rarr; processors (in order) &rarr; exporters</code>. Receivers fan in: several feed one pipeline.
+  Exporters fan out: each exporter gets its own copy. Processors run in the order listed, on the
+  goroutine that received the data, so a slow processor slows the receiver. Exporters decouple through
+  their <code>sending_queue</code>. <strong>Extensions</strong> (health check, storage, auth) are not in the data path.
+  Everything is declared in YAML and wired in <code>service.pipelines</code>; a component defined but not
+  referenced there does nothing.
+</p>
+
+<h2>2. Why two tiers: derive it</h2>
+<p>
+  Start with one Collector Deployment behind a ClusterIP Service and add requirements one at a time:
+</p>
+<ol>
+  <li><strong>Read node log files.</strong> A Deployment pod cannot read other nodes&rsquo; <code>/var/log/pods</code>.
+    &rarr; You need a pod on every node: a <strong>DaemonSet</strong>.</li>
+  <li><strong>Add <code>k8s.pod.name</code> reliably.</strong> The safest key is the TCP connection&rsquo;s source IP,
+    which is the app pod&rsquo;s IP only on the first hop. &rarr; Enrich in the DaemonSet.</li>
+  <li><strong>Keep every error trace.</strong> That needs all spans of a trace in one process. Spans from one
+    trace come from many nodes. &rarr; A shared pool that receives spans <strong>routed by trace ID</strong>: the
+    <strong>gateway</strong> Deployment.</li>
+  <li><strong>Hold credentials and survive backend outages.</strong> Fewer, larger processes with disk
+    &rarr; the gateway again.</li>
+</ol>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 250" role="img" aria-label="Agents on three nodes hash each trace ID and send all spans of a trace to the same gateway replica, which tail-samples and exports">
+  <defs><marker id="arw21" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="20" width="160" height="56" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="94" y="42" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">node-a agent</text>
+    <text x="94" y="60" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">checkout span · trace T1</text>
+    <rect x="14" y="96" width="160" height="56" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="94" y="118" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">node-b agent</text>
+    <text x="94" y="136" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">payment span · trace T1</text>
+    <rect x="14" y="172" width="160" height="56" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="94" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">node-c agent</text>
+    <text x="94" y="212" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">checkout span · trace T2</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <rect x="210" y="96" width="120" height="56" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="270" y="118" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">hash(traceID)</text>
+    <text x="270" y="136" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">consistent ring</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <rect x="380" y="50" width="130" height="56" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="445" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">gateway-0</text>
+    <text x="445" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">all of T1</text>
+    <rect x="380" y="146" width="130" height="56" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="445" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">gateway-1</text>
+    <text x="445" y="186" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">all of T2</text>
+    <line x1="174" y1="48" x2="378" y2="72" stroke="#14807a" stroke-width="1.5" marker-end="url(#arw21)"></line>
+    <line x1="174" y1="124" x2="378" y2="84" stroke="#14807a" stroke-width="1.5" marker-end="url(#arw21)"></line>
+    <line x1="174" y1="200" x2="378" y2="176" stroke="#2e5a7a" stroke-width="1.5" marker-end="url(#arw21)"></line>
+  </g>
+  <g class="anim-el" data-step="4">
+    <rect x="548" y="50" width="118" height="56" rx="8" fill="#fff" stroke="#b23b3b" stroke-width="1.5"></rect>
+    <text x="607" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#1a1a1a">wait 10 s, decide</text>
+    <text x="607" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#b23b3b">ERROR → keep</text>
+    <line x1="510" y1="78" x2="546" y2="78" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw21)"></line>
+    <rect x="548" y="146" width="118" height="56" rx="8" fill="#fff" stroke="#63625c" stroke-width="1.5"></rect>
+    <text x="607" y="168" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#1a1a1a">wait 10 s, decide</text>
+    <text x="607" y="186" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">fast + OK → 10 %</text>
+    <line x1="510" y1="174" x2="546" y2="174" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw21)"></line>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>Trace T1 has spans on node-a (checkout) and node-b (payment). Each node&rsquo;s agent sees only its half.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>The <code>load_balancing</code> exporter in every agent hashes the trace ID onto the same consistent-hash ring of gateway endpoints. Same input, same ring, same answer, without coordination.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>So every span of T1 reaches gateway-0, and every span of T2 reaches gateway-1. The ring is built from the headless Service&rsquo;s EndpointSlices, watched through the Kubernetes API.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>Each gateway buffers spans for <code>decision_wait</code>, then evaluates policies on the <em>whole</em> trace. T1 contains an error and is kept; T2 is fast and successful, so it falls to the 10% baseline.</p>
+</div>
+</figure>
+
+<h2>3. The agent tier, line by line</h2>
+<p>From <a href="../assets/k8s/collector-agent.yaml">assets/k8s/collector-agent.yaml</a> (receivers shown in Lesson&nbsp;20):</p>
+<pre><code>processors:
+  # Always first: refuse data before the process is OOMKilled.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+  # Must run BEFORE anything that drops connection context.
+  k8sattributes:
+    auth_type: serviceAccount
+    filter:
+      node_from_env_var: K8S_NODE_NAME
+    pod_association:
+      - sources:
+          - from: resource_attribute
+            name: k8s.pod.ip
+      - sources:
+          - from: resource_attribute
+            name: k8s.pod.uid
+      - sources:
+          - from: connection
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.pod.name
+        - k8s.pod.uid
+        - k8s.node.name
+        - k8s.deployment.name
+        - container.image.name
+
+exporters:
+  # Traces: consistent-hash on trace_id across the gateway replicas.
+  load_balancing:
+    routing_key: traceID
+    protocol:
+      otlp:
+        tls:
+          insecure: true
+        sending_queue:
+          batch: {}
+    resolver:
+      k8s:
+        service: otel-gateway-headless.observability
+        ports: [4317]
+
+  # Metrics and logs need no trace affinity: any gateway replica will do.
+  otlp/gateway:
+    endpoint: otel-gateway.observability.svc.cluster.local:4317
+    tls:
+      insecure: true
+    sending_queue:
+      batch: {}
+
+service:
+  extensions: [file_storage/checkpoints, health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [load_balancing]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [otlp/gateway]
+    logs:
+      receivers: [filelog]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [otlp/gateway]</code></pre>
+
+<h3>3.1 <code>memory_limiter</code>: why it is first</h3>
+<p>
+  The limiter checks heap usage every <code>check_interval</code>. Above the <em>soft</em> limit (limit &minus; spike =
+  60% of the container memory limit here) it starts <strong>refusing</strong> data: receivers return a retryable
+  error (gRPC <code>UNAVAILABLE</code>, HTTP 503/429) so clients back off. Above the <em>hard</em> limit (80%) it also
+  forces garbage collection. If it is not first, the processors before it allocate memory for data that will
+  then be refused. Refusing at the edge turns an OOMKill (lose everything in memory) into backpressure (lose
+  nothing yet; the sender&rsquo;s queue absorbs it).
+</p>
+
+<h3>3.2 <code>k8sattributes</code>: how a span learns its pod name</h3>
+<p>
+  The processor <strong>watches</strong> the Kubernetes API for pods (filtered to this node, so each agent
+  caches only its own node&rsquo;s pods) and keeps an in-memory index by IP and UID. For each batch it tries the
+  <code>pod_association</code> rules in order: a resource attribute <code>k8s.pod.ip</code>, then <code>k8s.pod.uid</code>
+  (the filelog <code>container</code> operator sets this from the file path), then the connection&rsquo;s source IP.
+  On a hit it adds the requested metadata. It needs RBAC:
+</p>
+<pre><code>apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: otel-agent
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces, nodes]
+    verbs: [get, watch, list]
+  - apiGroups: [apps]
+    resources: [replicasets]          # pod → replicaset → deployment name
+    verbs: [get, watch, list]
+---
+# The load_balancing k8s resolver watches the gateway's EndpointSlices.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: otel-agent-lb
+  namespace: observability
+rules:
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, watch, list]</code></pre>
+
+<div class="callout warning">
+  <span class="label">Failure mode: everything is <code>k8s.pod.name=&quot;&quot;</code></span>
+  <p>If k8sattributes runs in the <em>gateway</em> with only the <code>connection</code> source, every connection
+  comes from an agent pod, so every span is labelled with the agent&rsquo;s pod, or none. Enrich on the first hop.
+  The same breakage happens if something before it re-batches data and loses the connection context.
+  Missing RBAC shows up as permission errors in the Collector&rsquo;s own log and silently unenriched data.</p>
+</div>
+
+<h3>3.3 Batching moved into the exporter</h3>
+<p>
+  Older configs, including many tutorials and the sample diagram for this module, put a <code>batch</code>
+  processor in every pipeline. As of Collector v0.166.0 the <code>batch</code> processor is deprecated in favour
+  of exporter-side batching: <code>sending_queue: {batch: {}}</code> (defaults: flush every 200&nbsp;ms or at 8192
+  items). Batching at the exporter means one queue per destination, and the queue&rsquo;s persistence option
+  covers batched data too.
+</p>
+
+<h2>4. The gateway tier</h2>
+<p>From <a href="../assets/k8s/collector-gateway.yaml">assets/k8s/collector-gateway.yaml</a>:</p>
+<pre><code>extensions:
+  # Disk-backed exporter queues: accepted data survives a gateway restart
+  # (bounded by queue_size and disk). Mount a PersistentVolume here.
+  file_storage/queue:
+    directory: /var/lib/otelcol/queue
+    create_directory: true
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+  # Holds spans for decision_wait, then evaluates policies over the whole
+  # trace. A trace is kept if ANY policy says "sample".
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100000
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: keep-slow
+        type: latency
+        latency:
+          threshold_ms: 1500
+      - name: baseline-10-percent
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo.observability.svc.cluster.local:4317
+    tls:
+      insecure: true
+    sending_queue:
+      storage: file_storage/queue
+      batch: {}
+  # Loki 3.x native OTLP ingestion.
+  otlphttp/loki:
+    endpoint: http://loki.observability.svc.cluster.local:3100/otlp
+    sending_queue:
+      storage: file_storage/queue
+      batch: {}
+  # Prometheus 3.x OTLP receiver (--web.enable-otlp-receiver).
+  otlphttp/prometheus:
+    endpoint: http://prometheus.observability.svc.cluster.local:9090/api/v1/otlp
+    sending_queue:
+      batch: {}
+
+service:
+  extensions: [file_storage/queue, health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlphttp/prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlphttp/loki]</code></pre>
+
+<h3>4.1 Tail sampling: mechanism and memory</h3>
+<p>
+  When the first span of an unknown trace arrives, the processor creates an entry and starts a timer. Spans
+  accumulate for <code>decision_wait</code>. Then every policy votes; any &ldquo;sample&rdquo; keeps the trace and it is
+  exported. Late spans for a decided trace follow the cached decision. The table is bounded by
+  <code>num_traces</code>: when full, the <strong>oldest</strong> trace is evicted, possibly before its decision.
+</p>
+<p>Size it with arithmetic, not guesswork:</p>
+<pre><code>traces in memory  ≈ new traces per second × decision_wait
+                  = 4,000 traces/s × 10 s = 40,000   (num_traces 100,000 leaves headroom)
+memory            ≈ traces in memory × spans per trace × bytes per span
+                  = 40,000 × 12 × ~1 KiB ≈ 470 MiB   per gateway, before any other buffers</code></pre>
+<p>Now try the trade-offs interactively. Compare head and tail sampling, break trace-ID routing, and shrink the buffer:</p>
+
+<div class="sim" data-sim="sampling"></div>
+
+<div class="callout insight">
+  <span class="label">Rescaling moves traces</span>
+  <p>When the gateway scales from N to N+1 replicas, the consistent-hash ring changes and roughly
+  1/(N+1) of trace IDs map to a different replica. Traces that straddle the change are split across two
+  replicas and each half is decided independently. Scale gateways deliberately (not on a twitchy HPA) and
+  expect a small, brief fragmentation spike.</p>
+</div>
+
+<h3>4.2 Exporter queues and persistence</h3>
+<p>
+  Each exporter owns a queue (default 1,000 batches in memory) and retries with exponential backoff. When
+  Tempo is down, the queue fills; when full, new data is rejected and counted in
+  <code>otelcol_exporter_enqueue_failed_spans</code>. With <code>storage: file_storage/queue</code> the queue is
+  written to disk, so a gateway restart during an outage does not discard it. Use a PersistentVolume
+  (a StatefulSet) if that guarantee matters, and size the disk for the outage you want to survive.
+</p>
+
+<h2>5. The Kubernetes objects</h2>
+<pre><code># Gateway: a normal Service for metrics/logs, a headless one for trace routing.
+apiVersion: v1
+kind: Service
+metadata: { name: otel-gateway, namespace: observability }
+spec:
+  selector: { app: otel-gateway }
+  ports: [{ name: otlp-grpc, port: 4317 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: otel-gateway-headless, namespace: observability }
+spec:
+  clusterIP: None                    # DNS/EndpointSlices list each pod IP
+  selector: { app: otel-gateway }
+  ports: [{ name: otlp-grpc, port: 4317 }]
+---
+# Agent: one pod per node; apps reach it at the node IP.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: { name: otel-agent, namespace: observability }
+spec:
+  selector: { matchLabels: { app: otel-agent } }
+  template:
+    metadata: { labels: { app: otel-agent } }
+    spec:
+      serviceAccountName: otel-agent
+      containers:
+        - name: otelcol
+          image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
+          args: [--config=/conf/config.yaml]
+          env:
+            - name: MY_POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: K8S_NODE_NAME
+              valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+            - name: GOMEMLIMIT
+              value: 400MiB              # ~80% of the memory limit
+          ports:
+            - { containerPort: 4317, hostPort: 4317 }
+            - { containerPort: 4318, hostPort: 4318 }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { memory: 512Mi }</code></pre>
+<p>
+  <code>hostPort</code> lets apps reach the agent at <code>$(NODE_IP):4318</code> (Lesson&nbsp;18) so their traffic never
+  leaves the node. An alternative is a Service with <code>internalTrafficPolicy: Local</code>.
+</p>
+
+<h2>6. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">Agents send traces to the gateway's normal ClusterIP Service. Three gateway replicas run tail sampling. What breaks?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="ClusterIP load-balances connections, not trace IDs; nothing stops traffic.">Nothing; ClusterIP routing keeps traces together</button></li>
+    <li><button data-correct="true" data-feedback="Right. Spans of one trace land on different replicas, each deciding on a fragment.">Spans of one trace split across replicas and decisions fragment</button></li>
+    <li><button data-correct="false" data-feedback="The replicas will happily accept the data.">The gateways reject spans without a trace-ID header</button></li>
+    <li><button data-correct="false" data-feedback="Kubernetes cannot inspect OTLP payloads.">Kubernetes routes by trace ID automatically for OTLP</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Tail sampling needs trace affinity. The load_balancing exporter with routing_key traceID and a headless Service resolver provides it."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">The gateway memory limit is 2&nbsp;GiB. Traffic doubles and gateways start OOMKilling. Which change addresses the cause?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Memory needed grows with decision_wait; a longer wait makes it worse.">Increase decision_wait to 30 s to give traces more time</button></li>
+    <li><button data-correct="false" data-feedback="Removing the limiter turns backpressure into crashes.">Remove memory_limiter so it stops refusing data</button></li>
+    <li><button data-correct="true" data-feedback="Yes. Memory ≈ rate × wait × spans × size; reduce wait or add replicas, and keep the limiter.">Shorten decision_wait or add replicas, keeping memory_limiter first</button></li>
+    <li><button data-correct="false" data-feedback="The agents' batch size does not change the number of traces held at the gateway.">Raise the agents' batch size to send fewer requests</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Do the arithmetic: traces held ≈ new traces/s × decision_wait. Halve the wait or spread the load; also set num_traces to match and GOMEMLIMIT to ~80% of the limit."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">Why must <code>k8sattributes</code> run in the agent rather than the gateway in this design?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Correct. Only the first hop sees the app pod's IP as the connection source.">The gateway sees agent IPs as the connection source, not app pods</button></li>
+    <li><button data-correct="false" data-feedback="It can run in Deployments; the issue is what it can see.">The processor is only allowed to run in a DaemonSet</button></li>
+    <li><button data-correct="false" data-feedback="RBAC can be granted to any service account.">Gateways cannot be granted RBAC to read pods</button></li>
+    <li><button data-correct="false" data-feedback="Tail sampling does not remove resource attributes.">Tail sampling deletes resource attributes before export</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Enrich where the evidence is. If an earlier hop adds k8s.pod.ip as a resource attribute, a later hop could associate by it, but enriching at the agent is simpler and spreads the API-watch load per node."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it</span>
+  <ul class="checklist">
+    <li>Validate a config change before shipping: <code>podman run --rm -v $PWD/collector-gateway.yaml:/cfg.yaml:ro,Z -e MY_POD_IP=0.0.0.0 docker.io/otel/opentelemetry-collector-contrib:0.166.0 validate --config=/cfg.yaml</code>.</li>
+    <li>In the compose stack, stop Tempo for a minute and watch <code>otelcol_exporter_queue_size</code> grow, then drain.</li>
+    <li>Compute <code>num_traces</code> and gateway memory for your busiest service using the formula above.</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/collector/architecture/">Collector architecture</a> and <a href="https://opentelemetry.io/docs/collector/deployment/">deployment patterns</a>.</li>
+    <li>Collector, <a href="https://github.com/open-telemetry/opentelemetry-collector/tree/main/processor/memorylimiterprocessor">memory_limiter</a>; <a href="https://github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/exporterhelper">exporterhelper</a> (sending_queue, batch); <a href="https://github.com/open-telemetry/opentelemetry-collector/tree/main/processor/batchprocessor">batch processor</a> (deprecation notice).</li>
+    <li>Collector contrib, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/k8sattributesprocessor">k8sattributes</a>, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/loadbalancingexporter">load_balancing exporter</a>, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor">tail_sampling</a>.</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Operator or Helm chart? Kafka between
+  tiers? Sizing for your traffic? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0022-otel-collector-k8s.html">Collector on Kubernetes sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0020-how-logs-leave-the-pod.html" rel="prev">← Previous: How Logs Leave the Pod</a><a href="0022-store-by-signal-shape.html" rel="next">Next: Stage 3 — Store by Signal Shape: Prometheus, Loki and Tempo →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

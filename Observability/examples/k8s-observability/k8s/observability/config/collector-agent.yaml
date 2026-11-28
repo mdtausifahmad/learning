@@ -1,0 +1,125 @@
+# OpenTelemetry Collector — AGENT tier (runs as a DaemonSet, one pod per node)
+# Teaching reference for Lessons 17–22. Validated with
+#   otel/opentelemetry-collector-contrib:0.166.0  `validate --config`
+# Validation checks the configuration only: it does NOT prove RBAC, host
+# mounts, DNS, routing or backend connectivity.
+#
+# Jobs of this tier:
+#   1. Receive OTLP traces + metrics from pods on THIS node (local hop, cheap).
+#   2. Tail container log files from the node disk (filelog receiver).
+#   3. Enrich everything with Kubernetes metadata while the connection IP is
+#      still the application pod's IP (k8sattributes).
+#   4. Forward traces to the gateway tier, routed by trace_id so every span of
+#      a trace reaches the same gateway replica (needed for tail sampling).
+
+extensions:
+  # Persists filelog read offsets on the node so a Collector restart resumes
+  # where it stopped instead of skipping (start_at: end) or re-reading logs.
+  file_storage/checkpoints:
+    directory: /var/lib/otelcol/file_storage
+    create_directory: true
+  health_check:
+    endpoint: ${env:MY_POD_IP}:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: ${env:MY_POD_IP}:4317
+      http:
+        endpoint: ${env:MY_POD_IP}:4318
+
+  filelog:
+    include: [/var/log/pods/*/*/*.log]
+    # Do not ingest the Collector's own output (feedback loop).
+    exclude: [/var/log/pods/observability_otel-agent*_*/*/*.log]
+    start_at: end
+    include_file_path: true
+    storage: file_storage/checkpoints
+    operators:
+      # Strips the CRI line prefix (time, stream, partial flag), re-joins
+      # partial lines, and adds k8s.* attributes parsed from the file path.
+      - type: container
+        id: container-parser
+      # Spring Boot structured logging writes one JSON object per line.
+      - type: json_parser
+        id: app-json
+        if: 'body matches "^\\{"'
+        parse_from: body
+        parse_to: attributes
+      # Promote JSON trace context into the log record's real trace fields.
+      - type: trace_parser
+        if: 'attributes.trace_id != nil'
+        trace_id:
+          parse_from: attributes.trace_id
+        span_id:
+          parse_from: attributes.span_id
+
+processors:
+  # Always first: refuse data before the process is OOMKilled.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+  # Must run BEFORE anything that drops connection context.
+  k8sattributes:
+    auth_type: serviceAccount
+    filter:
+      node_from_env_var: K8S_NODE_NAME
+    pod_association:
+      - sources:
+          - from: resource_attribute
+            name: k8s.pod.ip
+      - sources:
+          - from: resource_attribute
+            name: k8s.pod.uid
+      - sources:
+          - from: connection
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.pod.name
+        - k8s.pod.uid
+        - k8s.node.name
+        - k8s.deployment.name
+        - container.image.name
+
+exporters:
+  # Traces: consistent-hash on trace_id across the gateway replicas.
+  load_balancing:
+    routing_key: traceID
+    protocol:
+      otlp:
+        tls:
+          insecure: true
+        sending_queue:
+          batch: {}
+    resolver:
+      k8s:
+        service: otel-gateway-headless.observability
+        ports: [4317]
+
+  # Metrics and logs need no trace affinity: any gateway replica will do.
+  otlp/gateway:
+    endpoint: otel-gateway.observability.svc.cluster.local:4317
+    tls:
+      insecure: true
+    sending_queue:
+      batch: {}
+
+service:
+  extensions: [file_storage/checkpoints, health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [load_balancing]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [otlp/gateway]
+    logs:
+      receivers: [filelog]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [otlp/gateway]

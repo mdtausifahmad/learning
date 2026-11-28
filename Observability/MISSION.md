@@ -20,6 +20,9 @@ decisions), grown through **hands-on practice** he can apply to the systems he'l
 - Ship safely: **canary, feature flags, fast rollback** — separating *deploy* from *release*.
 - Carry reliability into design reviews (**NALSD**): how a system is monitored, how it fails, how it
   recovers, and who owns it.
+- Trace telemetry end to end on **Kubernetes** through four stages — **Instrument** (inside the pod) →
+  **Collect & enrich** (OTel Collector) → **Store by signal shape** (Prometheus/Loki/Tempo) →
+  **Correlate & visualize** (Grafana) — and say at which stage a missing signal was lost.
 
 ## Constraints
 - ~3–5 hrs/week. Short, self-contained lessons (small working-memory budget); one tangible win each.
@@ -30,5 +33,6 @@ decisions), grown through **hands-on practice** he can apply to the systems he'l
 
 ## Out of scope (for now)
 - Building a monitoring or tracing system from scratch.
-- Vendor-specific config trivia and Kubernetes internals beyond what reliability actually needs.
+- Vendor-specific config trivia and Kubernetes internals beyond what the telemetry pipeline needs
+  (pod log files, Downward API, DaemonSets, RBAC for metadata).
 - Managing or growing an SRE *organisation* (people leadership) — revisit at the Principal tier.

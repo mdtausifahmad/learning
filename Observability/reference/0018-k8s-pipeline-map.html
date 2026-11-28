@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat Sheet · Kubernetes Telemetry Pipeline Map</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<style>
+  body { max-width: 52rem; }
+  @media print { body { margin: 0; } h2 { margin-top: 1.1rem; } }
+</style>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Reference 18</p>
+  <h1>Kubernetes Telemetry Pipeline Map</h1>
+  <div class="meta"><span>Compressed from Lesson 17</span><span class="dot">•</span><span>Print-friendly</span></div>
+</header>
+
+<h2>The path</h2>
+<pre><code>Spring Boot + OTel agent ──OTLP :4318──▶ Collector agent (DaemonSet, per node)
+stdout ──▶ /var/log/pods/… ──filelog──▶      │  k8sattributes, memory_limiter
+                                             ▼  loadbalancing by trace ID
+                                    Collector gateway (Deployment, N replicas)
+                                             │  tail_sampling, queues, fan-out
+                 ┌───────────────────────────┼───────────────────────────┐
+             Prometheus                     Loki                       Tempo
+           (metrics, exemplars)   (logs; trace_id = metadata)   (traces by ID)
+                 └──────────────── Grafana (PromQL · LogQL · TraceQL) ───┘</code></pre>
+
+<h2>Who knows what</h2>
+<table>
+  <thead><tr><th>Tier</th><th>Knows</th><th>Therefore does</th></tr></thead>
+  <tbody>
+    <tr><td>App + agent</td><td>Code paths, current span, request</td><td>Create spans/metrics; put <code>trace_id</code> in MDC; inject <code>traceparent</code></td></tr>
+    <tr><td>Agent Collector</td><td>Pod IP, node, local files</td><td>Add <code>k8s.*</code> metadata; tail logs; route by trace ID</td></tr>
+    <tr><td>Gateway Collector</td><td>Every span of a trace</td><td>Tail sampling; credentials; retries; per-backend fan-out</td></tr>
+    <tr><td>Backends</td><td>History</td><td>Store and index each signal its own way</td></tr>
+    <tr><td>Grafana</td><td>Data source links</td><td>Turn a shared ID into clicks</td></tr>
+  </tbody>
+</table>
+
+<div class="callout insight">
+  <span class="label">One ID, three records</span>
+  <p>The trace ID created at the first span is the join key: span in Tempo, exemplar on a Prometheus histogram,
+  <code>trace_id</code> on each Loki line. Every hop must carry it, or correlation breaks there.</p>
+</div>
+
+<h2>Ports and protocols</h2>
+<table>
+  <thead><tr><th>Hop</th><th>Protocol</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td>Agent &rarr; Collector</td><td>OTLP http/protobuf (agent 2.x)</td><td>:4318 (gRPC :4317)</td></tr>
+    <tr><td>Collector &rarr; Prometheus</td><td>OTLP/HTTP</td><td><code>/api/v1/otlp/v1/metrics</code></td></tr>
+    <tr><td>Collector &rarr; Loki</td><td>OTLP/HTTP</td><td><code>/otlp/v1/logs</code></td></tr>
+    <tr><td>Collector &rarr; Tempo</td><td>OTLP gRPC or HTTP</td><td>:4317 / :4318</td></tr>
+  </tbody>
+</table>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../lessons/0017-k8s-telemetry-pipeline-mental-model.html">&larr; Lesson 17 · Pipeline mental model</a><a href="../GLOSSARY.md">GLOSSARY.md</a><a href="https://opentelemetry.io/docs/collector/deployment/" target="_blank" rel="noopener">OTel · Collector deployment</a></aside>
+
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0017-chaos-engineering-gameday.html" rel="prev">← Previous: Chaos Engineering &amp; GameDays</a><a href="0019-spring-boot-otel-instrumentation.html" rel="next">Next: Spring Boot + OpenTelemetry Instrumentation →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

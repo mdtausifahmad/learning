@@ -1,0 +1,24 @@
+# Build the jar on the host first:  mvn -f app/pom.xml package
+# Then:                             podman build -t localhost/shop:1.0.0 app/
+#
+# The image bakes in the OpenTelemetry Java agent. The alternative on
+# Kubernetes is an initContainer that copies the agent into an emptyDir (or the
+# OpenTelemetry Operator's injection); baking it in keeps the agent version
+# reviewed and pinned together with the application.
+FROM docker.io/library/eclipse-temurin:25-jre-alpine
+
+ARG OTEL_AGENT_VERSION=2.34.0
+# --checksum makes the build fail if the downloaded agent is not the reviewed one.
+ADD --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d \
+    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v${OTEL_AGENT_VERSION}/opentelemetry-javaagent.jar \
+    /otel/opentelemetry-javaagent.jar
+
+COPY target/shop.jar /app/shop.jar
+
+RUN chmod 0444 /otel/opentelemetry-javaagent.jar /app/shop.jar
+USER 10001
+EXPOSE 8080
+
+# Heap and GC flags come from JAVA_TOOL_OPTIONS at deploy time, so the same
+# image fits a laptop and a sized Kubernetes pod.
+ENTRYPOINT ["java", "-javaagent:/otel/opentelemetry-javaagent.jar", "-jar", "/app/shop.jar"]

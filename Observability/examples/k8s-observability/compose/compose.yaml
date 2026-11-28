@@ -1,0 +1,145 @@
+# Local end-to-end pipeline:
+#   checkout → payment (Spring Boot + OTel Java agent)
+#     → otel-collector (OTLP) → Prometheus / Loki / Tempo → Grafana
+#
+#   mvn -f ../app/pom.xml package
+#   podman compose up -d --build
+#   ../app/scripts/load.sh http://localhost:8080 120
+#   open http://localhost:3000
+#
+# Memory budget ≈ 2 GiB total; every service has a mem_limit.
+
+x-app-env: &app-env
+  # Everything below is read by the Java agent, not by Spring.
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: otlp
+  # Locally logs travel over OTLP (logback appender instrumentation). On
+  # Kubernetes we set this to `none` and let the Collector tail stdout instead.
+  OTEL_LOGS_EXPORTER: otlp
+  # Default is 60 s; shorter makes dashboards react while you watch.
+  OTEL_METRIC_EXPORT_INTERVAL: "10000"
+  JAVA_TOOL_OPTIONS: -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+
+x-app: &app
+  image: localhost/shop:1.0.0
+  build:
+    context: ../app
+    dockerfile: Containerfile
+  mem_limit: 512m
+  restart: unless-stopped
+  depends_on:
+    - otel-collector
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health/readiness"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+    start_period: 20s
+
+services:
+  checkout:
+    <<: *app
+    environment:
+      <<: *app-env
+      SPRING_PROFILES_ACTIVE: checkout
+      PAYMENT_BASE_URL: http://payment:8080
+      OTEL_SERVICE_NAME: checkout
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=dev,service.version=1.0.0
+    ports:
+      - "8080:8080"
+    depends_on:
+      otel-collector:
+        condition: service_started
+      payment:
+        condition: service_healthy
+
+  payment:
+    <<: *app
+    environment:
+      <<: *app-env
+      SPRING_PROFILES_ACTIVE: payment
+      PAYMENT_FAILURE_RATE: "0.05"
+      PAYMENT_SLOW_RATE: "0.05"
+      PAYMENT_SLOW_DELAY: 2s
+      OTEL_SERVICE_NAME: payment
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=dev,service.version=1.0.0
+
+  otel-collector:
+    image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro,Z
+    mem_limit: 256m
+    restart: unless-stopped
+    depends_on: [prometheus, loki, tempo]
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1d
+      # Accept OTLP pushes at /api/v1/otlp/v1/metrics.
+      - --web.enable-otlp-receiver
+      # Accept Tempo's metrics-generator remote_write (service graph).
+      - --web.enable-remote-write-receiver
+      # Keep exemplars (trace_id links) next to histogram samples.
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yaml:ro,Z
+      - ./rules:/etc/prometheus/rules:ro,Z
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    mem_limit: 384m
+    restart: unless-stopped
+
+  loki:
+    image: docker.io/grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki.yaml:/etc/loki/loki.yaml:ro,Z
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    mem_limit: 384m
+    restart: unless-stopped
+
+  tempo:
+    image: docker.io/grafana/tempo:2.10.10
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    # The image runs as uid 10001; a fresh named volume is root-owned, so run
+    # as root locally rather than adding an init container to chown it.
+    user: "0"
+    volumes:
+      - ./tempo.yaml:/etc/tempo/tempo.yaml:ro,Z
+      - tempo-data:/var/tempo
+    ports:
+      - "3200:3200"
+    mem_limit: 384m
+    restart: unless-stopped
+
+  grafana:
+    image: docker.io/grafana/grafana:13.3.2
+    environment:
+      # Local only: anonymous Admin, no login form.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro,Z
+    ports:
+      - "3000:3000"
+    mem_limit: 384m
+    restart: unless-stopped
+    depends_on: [prometheus, loki, tempo]
+
+volumes:
+  prometheus-data:
+  loki-data:
+  tempo-data:

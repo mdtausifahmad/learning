@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 18 · Instrumenting Spring Boot with OpenTelemetry</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 18 · Pipeline stage 1 of 4 · Instrument</p>
+  <h1>Instrumenting Spring Boot with OpenTelemetry</h1>
+  <div class="meta">
+    <span>◷ ~25 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0017-k8s-telemetry-pipeline-mental-model.html">Lesson 17</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  Everything downstream depends on what the JVM emits. This lesson is about the first box in the pipeline:
+  how telemetry is <em>produced</em>. You will choose between three instrumentation stacks, see what the
+  Java agent does to your bytecode, wire the example app&rsquo;s code, Containerfile and environment, and learn
+  the defaults that silently change what you see in production.
+</p>
+
+<div class="px" data-px data-step="2"></div>
+
+<h2>1. Three stacks, pick exactly one</h2>
+<p>
+  In 2026 a Spring Boot team has three mature ways to emit OpenTelemetry data. They overlap in purpose but
+  not in mechanism, and running two of them in one JVM produces duplicate spans, two SDKs fighting over
+  context, and doubled metrics. Compare them:
+</p>
+
+<div class="sim" data-sim="stacks"></div>
+
+<table>
+  <thead><tr><th></th><th>OTel Java agent</th><th>OTel Spring Boot starter</th><th>Spring Boot <code>spring-boot-starter-opentelemetry</code></th></tr></thead>
+  <tbody>
+    <tr><td>Artifact</td><td><code>opentelemetry-javaagent.jar</code> via <code>-javaagent</code></td><td><code>io.opentelemetry.instrumentation:opentelemetry-spring-boot-starter</code></td><td><code>org.springframework.boot:spring-boot-starter-opentelemetry</code></td></tr>
+    <tr><td>Mechanism</td><td>Bytecode rewriting at class load</td><td>Spring auto-configuration + library wrappers</td><td>Micrometer Observation API bridged to OTel</td></tr>
+    <tr><td>Coverage</td><td>Widest: 100+ libraries, executors, JDBC, Kafka, gRPC</td><td>Spring web, RestClient/WebClient, JDBC, Kafka, Logback/Log4j appenders</td><td>Whatever has Micrometer Observation support</td></tr>
+    <tr><td>Configuration</td><td><code>OTEL_*</code> env vars / system properties</td><td><code>otel.*</code> in <code>application.yaml</code> and env vars</td><td><code>management.opentelemetry.*</code>, <code>management.tracing.*</code></td></tr>
+    <tr><td>Default trace sampling</td><td><code>parentbased_always_on</code> (100%)</td><td><code>parentbased_always_on</code> (100%)</td><td><strong>10%</strong> (<code>management.tracing.sampling.probability</code>)</td></tr>
+    <tr><td>Log MDC keys</td><td><code>trace_id</code>, <code>span_id</code>, <code>trace_flags</code></td><td><code>trace_id</code>, <code>span_id</code>, <code>trace_flags</code></td><td><code>traceId</code>, <code>spanId</code></td></tr>
+    <tr><td>Best when</td><td>Fleet-wide default, no code changes, platform team owns the JVM flags</td><td>Native images, startup-sensitive apps, or no JVM flags allowed</td><td>Spring-native teams that already use Micrometer metrics heavily</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warning">
+  <span class="label">The 10% surprise</span>
+  <p>Teams switching from the agent to Spring Boot&rsquo;s own starter often report that &ldquo;90% of traces
+  disappeared&rdquo;. Nothing broke: Spring Boot samples 10% of new traces by default. If a gateway tail-samples
+  later (Lesson&nbsp;21), set the head rate to <code>1.0</code> so the tail sampler sees every trace. And note that
+  the log field names differ (<code>traceId</code> vs <code>trace_id</code>), which breaks Loki queries and
+  Grafana derived fields written for the other stack.</p>
+</div>
+
+<p>
+  The example uses <strong>the agent</strong>, the common platform default. The rest of this lesson
+  explains how it works.
+</p>
+
+<h2>2. How the agent works inside the JVM</h2>
+<p>
+  <code>-javaagent:/otel/opentelemetry-javaagent.jar</code> makes the JVM call the agent&rsquo;s
+  <code>premain</code> method <em>before</em> your <code>main</code>. Step through what follows:
+</p>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 240" role="img" aria-label="The Java agent registers a class transformer, rewrites library classes as they load, and bridges the application's OpenTelemetry API to its own isolated SDK">
+  <defs><marker id="arw18" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="20" width="200" height="56" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="114" y="43" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">premain()</text>
+    <text x="114" y="60" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">SDK + exporters in agent classloader</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="214" y1="48" x2="262" y2="48" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw18)"></line>
+    <rect x="264" y="20" width="190" height="56" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="359" y="43" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">ClassFileTransformer</text>
+    <text x="359" y="60" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">registered with Instrumentation API</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <rect x="14" y="110" width="200" height="56" rx="8" fill="#f6f7f4" stroke="#63625c" stroke-width="1.5"></rect>
+    <text x="114" y="133" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">DispatcherServlet loads</text>
+    <text x="114" y="150" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">bytes pass through transformer</text>
+    <line x1="214" y1="138" x2="262" y2="138" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw18)"></line>
+    <rect x="264" y="110" width="190" height="56" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="359" y="133" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">advice inlined</text>
+    <text x="359" y="150" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">onEnter: start span · onExit: end span</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <rect x="490" y="110" width="176" height="56" rx="8" fill="#eef3f8" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="578" y="133" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">your opentelemetry-api</text>
+    <text x="578" y="150" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">Span.current(), @WithSpan</text>
+    <path d="M578 110 C578 60 520 48 456 48" fill="none" stroke="#2e5a7a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arw18)"></path>
+    <text x="560" y="70" font-family="system-ui, sans-serif" font-size="9" fill="#2e5a7a">bridged to agent SDK</text>
+  </g>
+  <g class="anim-el" data-step="5">
+    <rect x="160" y="190" width="360" height="40" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="340" y="209" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">BatchSpanProcessor → OTLP http/protobuf :4318</text>
+    <text x="340" y="223" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">background thread · queue 2048 · batch 512 · every 5 s</text>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span><code>premain</code> builds the SDK (tracer provider, meter provider, logger provider, exporters) inside an <strong>isolated classloader</strong>, so the agent&rsquo;s own dependencies never clash with your app&rsquo;s versions.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>It registers a <code>ClassFileTransformer</code> through <code>java.lang.instrument</code>. From now on every class the JVM loads passes through it first.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>When a matching library class loads (Spring&rsquo;s servlet, JDBC drivers, HTTP clients, executors), ByteBuddy inlines <strong>advice</strong>: code that starts a span and makes it current on entry, and ends it on exit. Your source is unchanged.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>Your code compiles against the plain <code>opentelemetry-api</code>. Without the agent those calls are no-ops; with it, the agent bridges them to its SDK. That is why the POM has the API but <strong>never</strong> the SDK.</p>
+  <p class="anim-cap" data-step="5"><span class="n">5</span>Finished spans go into an in-memory queue. A background thread exports batches. If the queue is full, new spans are <strong>dropped</strong>, not blocked: telemetry never slows your requests, but it can lose data.</p>
+</div>
+</figure>
+
+<p>
+  Two consequences follow from the mechanism. <strong>First</strong>, <code>@WithSpan</code> works even on
+  self-invocation (<code>this.priceCart()</code>) because the bytecode of the method itself is rewritten; a
+  Spring AOP proxy would be bypassed. <strong>Second</strong>, the agent costs startup time (class
+  transformation) and some heap; budget roughly tens of MB and measure p99 startup in your own service
+  before rolling out fleet-wide.
+</p>
+
+<h2>3. The example application</h2>
+<p>
+  The example is one jar with two Spring profiles, <code>checkout</code> and <code>payment</code>, so one image
+  plays two services. Checkout calls payment over HTTP; payment injects failures and slow responses
+  so tail sampling and exemplars have something to find.
+</p>
+
+<h3>3.1 Dependencies: API only</h3>
+<p>From <a href="../examples/k8s-observability/app/pom.xml">app/pom.xml</a>:</p>
+<pre><code>&lt;parent&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+  &lt;version&gt;4.0.10&lt;/version&gt;
+&lt;/parent&gt;
+
+&lt;properties&gt;
+  &lt;java.version&gt;21&lt;/java.version&gt;
+  &lt;!-- Keep this equal to the Java agent version in the Containerfile. --&gt;
+  &lt;otel-instrumentation.version&gt;2.34.0&lt;/otel-instrumentation.version&gt;
+&lt;/properties&gt;
+
+&lt;dependencies&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-restclient&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-actuator&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+  &lt;!-- Compile-time API only. No-ops without the agent; bridged to its SDK with it. --&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;io.opentelemetry.instrumentation&lt;/groupId&gt;
+    &lt;artifactId&gt;opentelemetry-instrumentation-annotations&lt;/artifactId&gt;
+    &lt;version&gt;${otel-instrumentation.version}&lt;/version&gt;
+  &lt;/dependency&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;io.opentelemetry&lt;/groupId&gt;
+    &lt;artifactId&gt;opentelemetry-api&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+
+<h3>3.2 Enrich the agent&rsquo;s span, add a child span, add a business metric</h3>
+<p>From <a href="../examples/k8s-observability/app/src/main/java/dev/learning/shop/checkout/CheckoutService.java">CheckoutService.java</a>:</p>
+<pre><code>@Service
+@Profile("checkout")
+public class CheckoutService {
+
+    private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
+    private static final AttributeKey&lt;String&gt; OUTCOME = AttributeKey.stringKey("outcome");
+
+    private final PaymentClient paymentClient;
+    private final AuditService auditService;
+    // Exported as shop_orders_total after Prometheus' OTLP name translation.
+    private final LongCounter orders = GlobalOpenTelemetry.getMeter("dev.learning.shop")
+            .counterBuilder("shop.orders")
+            .setDescription("Checkout attempts by outcome")
+            .build();
+
+    public CheckoutService(PaymentClient paymentClient, AuditService auditService) {
+        this.paymentClient = paymentClient;
+        this.auditService = auditService;
+    }
+
+    public CheckoutResponse checkout(CheckoutRequest request) {
+        String orderId = UUID.randomUUID().toString();
+        long total = priceCart(request.items(), request.amountCents());
+
+        // Enrich the SERVER span the agent created. Searchable in Tempo:
+        //   { span.order.id = "..." }
+        Span.current().setAttribute("order.id", orderId);
+        log.info("checkout started orderId={} customerId={} totalCents={}",
+                orderId, request.customerId(), total);
+
+        try {
+            PaymentClient.PaymentResponse payment = paymentClient.charge(orderId, total);
+            orders.add(1, Attributes.of(OUTCOME, "paid"));
+            auditService.record(orderId, "paid");
+            log.info("checkout completed orderId={} paymentId={}", orderId, payment.paymentId());
+            return new CheckoutResponse(orderId, payment.paymentId(), "PAID");
+        } catch (RestClientResponseException e) {
+            orders.add(1, Attributes.of(OUTCOME, "payment_failed"));
+            auditService.record(orderId, "payment_failed");
+            log.error("payment failed orderId={} status={}", orderId, e.getStatusCode().value());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "payment failed", e);
+        }
+    }
+
+    @WithSpan("checkout.price-cart")
+    long priceCart(@SpanAttribute("cart.items") int items, long amountCents) {
+        long discount = items &gt;= 5 ? amountCents / 10 : 0;
+        Span.current().setAttribute("cart.discount_cents", discount);
+        return amountCents - discount;
+    }
+}</code></pre>
+
+<div class="callout insight">
+  <span class="label">Attribute vs metric label</span>
+  <p><code>order.id</code> is a <strong>span attribute</strong>: unique per request, fine on a span, searchable in
+  TraceQL. It must <strong>never</strong> become a metric attribute: every distinct value would create a new
+  time series. The metric uses <code>outcome</code>, which has three values. That rule, <em>unbounded values on
+  spans and logs, bounded values on metrics</em>, is the most important cardinality rule in this module.</p>
+</div>
+
+<h3>3.3 The outgoing call</h3>
+<p>From <a href="../examples/k8s-observability/app/src/main/java/dev/learning/shop/checkout/PaymentClient.java">PaymentClient.java</a>. Use the injected builder: the agent instruments the underlying HTTP client, creates a CLIENT span and writes the <code>traceparent</code> header (Lesson&nbsp;19).</p>
+<pre><code>public PaymentClient(RestClient.Builder builder,
+                     @Value("${shop.payment.base-url}") String paymentBaseUrl) {
+    this.restClient = builder.baseUrl(paymentBaseUrl).build();
+}
+
+public PaymentResponse charge(String orderId, long amountCents) {
+    return restClient.post()
+            .uri("/api/payments")
+            .body(new PaymentRequest(orderId, amountCents))
+            .retrieve()
+            .body(PaymentResponse.class);
+}</code></pre>
+
+<h3>3.4 Logs carry the trace ID automatically</h3>
+<p>From <a href="../examples/k8s-observability/app/src/main/resources/application.yaml">application.yaml</a>:</p>
+<pre><code>spring:
+  application:
+    name: shop
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+# One JSON object per line on stdout. The agent puts trace_id / span_id /
+# trace_flags into the SLF4J MDC; the ECS formatter writes MDC entries as fields.
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true</code></pre>
+<p>A line written during a request then looks like this (abridged):</p>
+<pre><code>{"@timestamp":"2026-11-28T09:12:03.412Z","log.level":"ERROR","process.thread.name":"http-nio-8080-exec-4",
+ "log.logger":"dev.learning.shop.checkout.CheckoutService","message":"payment failed orderId=7c1e… status=500",
+ "trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span_id":"00f067aa0ba902b7","trace_flags":"01",
+ "service.name":"shop","ecs.version":"8.11"}</code></pre>
+<p>
+  The mechanism: the agent instruments Logback&rsquo;s MDC lookup so that, whenever a span is current, the
+  three keys resolve to its IDs. No code change, but only if your encoder actually <em>outputs</em> the MDC. A
+  plain pattern like <code>%msg%n</code> silently drops them.
+</p>
+
+<h3>3.5 The image</h3>
+<p>From <a href="../examples/k8s-observability/app/Containerfile">app/Containerfile</a>. The agent is pinned by version <em>and</em> checksum:</p>
+<pre><code>FROM docker.io/library/eclipse-temurin:25-jre-alpine
+
+ARG OTEL_AGENT_VERSION=2.34.0
+ADD --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d \
+    https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v${OTEL_AGENT_VERSION}/opentelemetry-javaagent.jar \
+    /otel/opentelemetry-javaagent.jar
+
+COPY target/shop.jar /app/shop.jar
+RUN chmod 0444 /otel/opentelemetry-javaagent.jar /app/shop.jar
+USER 10001
+EXPOSE 8080
+ENTRYPOINT ["java", "-javaagent:/otel/opentelemetry-javaagent.jar", "-jar", "/app/shop.jar"]</code></pre>
+<p>
+  Alternatives: an <code>initContainer</code> that copies the agent into an <code>emptyDir</code>, or the
+  OpenTelemetry Operator&rsquo;s injection annotation. Baking it in makes the agent version part of the
+  reviewed artifact; injection lets a platform team upgrade agents without app rebuilds. Lesson&nbsp;24
+  weighs that ownership choice.
+</p>
+
+<h2>4. Configuration on Kubernetes</h2>
+<p>All agent configuration is environment variables. A Deployment container for checkout:</p>
+<pre><code>env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: checkout
+  - name: PAYMENT_BASE_URL
+    value: http://payment.shop.svc.cluster.local:8080
+  # --- where to send: the node-local Collector (DaemonSet, hostPort 4318) ---
+  - name: NODE_IP
+    valueFrom: { fieldRef: { fieldPath: status.hostIP } }
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: http://$(NODE_IP):4318
+  - name: OTEL_EXPORTER_OTLP_PROTOCOL
+    value: http/protobuf
+  # --- who I am: resource attributes ---
+  - name: OTEL_SERVICE_NAME
+    value: checkout
+  - name: POD_NAME
+    valueFrom: { fieldRef: { fieldPath: metadata.name } }
+  - name: OTEL_RESOURCE_ATTRIBUTES
+    value: service.namespace=shop,service.version=1.0.0,deployment.environment.name=prod,k8s.pod.name=$(POD_NAME)
+  # --- what to send ---
+  - name: OTEL_LOGS_EXPORTER
+    value: none                 # logs go via stdout → node file (Lesson 20)
+  - name: OTEL_METRICS_EXPORTER
+    value: otlp
+  - name: OTEL_METRIC_EXPORT_INTERVAL
+    value: "15000"              # default 60000 ms
+  - name: OTEL_TRACES_SAMPLER
+    value: parentbased_always_on  # keep 100%; the gateway tail-samples
+  - name: JAVA_TOOL_OPTIONS
+    value: -XX:MaxRAMPercentage=75</code></pre>
+
+<table>
+  <thead><tr><th>Setting</th><th>Default</th><th>Why change it</th></tr></thead>
+  <tbody>
+    <tr><td><code>OTEL_EXPORTER_OTLP_PROTOCOL</code></td><td><code>http/protobuf</code> (agent 2.x)</td><td>Port 4318. Use <code>grpc</code> + 4317 only if your Collector exposes it.</td></tr>
+    <tr><td><code>OTEL_SERVICE_NAME</code></td><td><code>unknown_service:java</code> (agent may fall back to the jar name)</td><td>Becomes <code>service_name</code> in every store. Must be stable and owned.</td></tr>
+    <tr><td><code>OTEL_BSP_SCHEDULE_DELAY</code> / <code>MAX_QUEUE_SIZE</code> / <code>MAX_EXPORT_BATCH_SIZE</code></td><td>5000&nbsp;ms / 2048 / 512</td><td>A pod emitting more than ~400 spans/s with a slow Collector fills 2048 quickly and drops.</td></tr>
+    <tr><td><code>OTEL_METRIC_EXPORT_INTERVAL</code></td><td>60000&nbsp;ms</td><td>Align with your dashboard resolution; 15&nbsp;s is common.</td></tr>
+    <tr><td><code>OTEL_TRACES_SAMPLER</code></td><td><code>parentbased_always_on</code></td><td>Use <code>parentbased_traceidratio</code> + <code>OTEL_TRACES_SAMPLER_ARG</code> only if you do not tail-sample.</td></tr>
+    <tr><td><code>OTEL_LOGS_EXPORTER</code></td><td><code>otlp</code></td><td>Set <code>none</code> if logs travel by stdout, or you will store every line twice.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warning">
+  <span class="label">Failure mode: the double log</span>
+  <p>Agent 2.x exports logs over OTLP <em>by default</em>. If the node Collector also tails stdout, Loki gets
+  every line twice with different labels and you pay twice. Decide on one log path (Lesson&nbsp;20) and set
+  <code>OTEL_LOGS_EXPORTER</code> to match.</p>
+</div>
+
+<h2>5. What the JVM emits without you writing a line</h2>
+<ul>
+  <li><strong>Spans:</strong> SERVER span per inbound request (name <code>POST /api/checkout</code>, using the route
+    template, not the raw path), CLIENT span per outbound HTTP/JDBC/Kafka call.</li>
+  <li><strong>HTTP metrics:</strong> <code>http.server.request.duration</code> (histogram, seconds) &rarr; in
+    Prometheus <code>http_server_request_duration_seconds_bucket</code> with <code>http_route</code>,
+    <code>http_request_method</code>, <code>http_response_status_code</code>. Older material shows
+    <code>http_server_requests_seconds</code>: that is the Micrometer name, not the OTel semantic
+    convention.</li>
+  <li><strong>Runtime metrics:</strong> <code>jvm.memory.used</code>, <code>jvm.gc.duration</code>,
+    <code>jvm.thread.count</code>, <code>jvm.cpu.recent_utilization</code>.</li>
+  <li><strong>Context:</strong> MDC keys in logs, <code>traceparent</code> on outbound calls, executor
+    wrapping so <code>@Async</code> keeps the trace (Lesson&nbsp;19).</li>
+</ul>
+
+<h2>6. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">A team adds <code>opentelemetry-sdk</code> to the POM of a service that runs with the agent. What happens?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="The agent's SDK lives in its own classloader; adding another SDK does not upgrade it.">The agent upgrades itself to the SDK version in the POM</button></li>
+    <li><button data-correct="true" data-feedback="Right. Code that builds its own SDK bypasses the agent's bridge: its spans may not share context or exporters.">Code may build a second SDK whose spans bypass the agent's pipeline</button></li>
+    <li><button data-correct="false" data-feedback="The JVM loads both happily; the problem is behavioural, not a startup crash.">The JVM refuses to start because of a duplicate class error</button></li>
+    <li><button data-correct="false" data-feedback="No such automatic merge exists.">Both SDKs merge their exporters into one batch processor</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="With the agent, depend only on opentelemetry-api (and annotations). The agent bridges the API to its own SDK. A second SDK means a second pipeline and broken context."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">After migrating from the agent to <code>spring-boot-starter-opentelemetry</code>, Grafana's &ldquo;logs for this trace&rdquo; link returns nothing. Most likely cause?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Yes. Micrometer writes traceId/spanId; queries and derived fields written for trace_id no longer match.">The MDC keys changed from trace_id to traceId</button></li>
+    <li><button data-correct="false" data-feedback="Both stacks use W3C trace IDs of the same format.">Spring Boot uses a different trace ID format than OTel</button></li>
+    <li><button data-correct="false" data-feedback="Sampling reduces traces, but the log query should still match sampled traces.">Spring Boot disables logging when tracing is enabled</button></li>
+    <li><button data-correct="false" data-feedback="Loki stores whatever fields arrive; it does not reject a stack.">Loki rejects log lines produced by Micrometer</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Field names are a contract between producers and queries. Rename via management.tracing.mdc.* or update the LogQL and derived fields. Also check the 10% default sampling."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">The Collector is down for 30 seconds. What happens to spans in a busy checkout pod?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="The batch processor never blocks the application thread; that is a design goal.">Request threads block until the Collector comes back</button></li>
+    <li><button data-correct="false" data-feedback="The SDK has no disk buffer; its queue is in memory only.">The SDK writes spans to local disk and replays them later</button></li>
+    <li><button data-correct="true" data-feedback="Correct. The 2048-slot queue fills, then new spans are dropped; retries cover short blips only.">The in-memory queue fills and further spans are dropped</button></li>
+    <li><button data-correct="false" data-feedback="The SDK cannot reroute; it only knows the configured endpoint.">The SDK switches to sending directly to Tempo</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Telemetry is designed to fail open: drop data rather than hurt the request. That is why a node-local Collector (short, reliable hop) and Collector-side persistent queues matter."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it with the example</span>
+  <ul class="checklist">
+    <li>Run the compose stack (<a href="../examples/k8s-observability/README.md">README</a>), send load, and find the <code>checkout.price-cart</code> span in Tempo. Confirm it is a child of the SERVER span.</li>
+    <li>Set <code>OTEL_LOGS_EXPORTER=otlp</code> while the log tailer is active and count duplicates in Loki.</li>
+    <li>Remove the <code>logging.structured</code> block, restart, and observe that <code>trace_id</code> vanishes from the output.</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/zero-code/java/agent/">Java agent</a> and <a href="https://opentelemetry.io/docs/zero-code/java/agent/configuration/">agent configuration</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/zero-code/java/spring-boot-starter/">Spring Boot starter</a>.</li>
+    <li>Spring Boot reference, <a href="https://docs.spring.io/spring-boot/reference/actuator/tracing.html">Tracing</a> (sampling default, MDC keys) and <a href="https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.structured">Structured logging</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/">SDK environment variables</a>; <a href="https://opentelemetry.io/docs/specs/semconv/http/http-metrics/">HTTP metrics semantic conventions</a>.</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Deciding between agent and starter for a native
+  image? Worried about startup overhead? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0019-spring-boot-otel-instrumentation.html">Spring Boot instrumentation sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0017-k8s-telemetry-pipeline-mental-model.html" rel="prev">← Previous: The Kubernetes Telemetry Pipeline: A Mental Model</a><a href="0019-context-propagation-traceparent.html" rel="next">Next: Context Propagation: How One Trace ID Crosses Every Boundary →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

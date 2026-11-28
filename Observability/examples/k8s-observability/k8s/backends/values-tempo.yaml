@@ -1,0 +1,30 @@
+# helm upgrade --install tempo grafana-community/tempo --version 2.4.0 \
+#   -n observability -f values-tempo.yaml
+tempo:
+  # Same Tempo 2.x line as the Compose stack (chart 2.4.0 defaults to 2.10.8).
+  tag: 2.10.10
+  reportingEnabled: false
+  streamOverHttpEnabled: true
+  retention: 72h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  # Service graph for Grafana, written to Prometheus. It is derived from
+  # traces that SURVIVED tail sampling: use it for topology, not for rates.
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://prometheus.observability.svc.cluster.local:9090/api/v1/write
+  overrides:
+    defaults:
+      metrics_generator:
+        processors: [service-graphs]
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 2Gi }
+persistence:
+  enabled: true
+  size: 20Gi

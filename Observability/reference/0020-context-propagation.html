@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat Sheet · Context Propagation and traceparent</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<style>
+  body { max-width: 52rem; }
+  @media print { body { margin: 0; } h2 { margin-top: 1.1rem; } }
+</style>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Reference 20</p>
+  <h1>Context Propagation and traceparent</h1>
+  <div class="meta"><span>Compressed from Lesson 19</span><span class="dot">•</span><span>Print-friendly</span></div>
+</header>
+
+<h2>The header</h2>
+<pre><code>traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+             │  └──────── trace-id (16 bytes) ───┘ └ parent-id (8) ┘ └ flags
+             version                                                  01 = sampled</code></pre>
+<ul>
+  <li>Lowercase hex only; all-zero trace-id or parent-id is invalid &rarr; start a new trace.</li>
+  <li>Version <code>00</code> must have exactly 55 characters.</li>
+  <li><code>tracestate</code>: vendor key/values, travels alongside. <code>baggage</code>: your key/values; visible to every downstream service.</li>
+</ul>
+
+<h2>Inject / extract</h2>
+<table>
+  <thead><tr><th>Boundary</th><th>Automatic with the agent?</th><th>If not</th></tr></thead>
+  <tbody>
+    <tr><td>HTTP client/server (RestClient, WebClient, Tomcat)</td><td>Yes</td><td>&mdash;</td></tr>
+    <tr><td>Kafka / JMS / RabbitMQ</td><td>Yes (headers)</td><td>&mdash;</td></tr>
+    <tr><td><code>@Async</code>, executors, <code>CompletableFuture</code></td><td>Yes (context wrapped)</td><td>&mdash;</td></tr>
+    <tr><td>Raw <code>new Thread()</code>, custom queues, batch jobs</td><td>No</td><td><code>Context.current().wrap(runnable)</code> or inject/extract with <code>TextMapPropagator</code></td></tr>
+    <tr><td>Proxy / gateway that strips headers</td><td>No</td><td>Allow-list <code>traceparent</code>, <code>tracestate</code>, <code>baggage</code></td></tr>
+  </tbody>
+</table>
+
+<h2>Manual propagation</h2>
+<pre><code>TextMapPropagator p = GlobalOpenTelemetry.getPropagators().getTextMapPropagator();
+p.inject(Context.current(), headers, Map::put);              // producer
+Context parent = p.extract(Context.root(), headers, GETTER); // consumer
+try (Scope s = parent.makeCurrent()) { /* child spans attach here */ }</code></pre>
+
+<div class="callout warning">
+  <span class="label">Symptom of a break</span>
+  <p>Two short traces instead of one long one; the downstream root span has no parent. Find the hop where the header disappears.</p>
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../lessons/0019-context-propagation-traceparent.html">&larr; Lesson 19 · Context propagation</a><a href="../GLOSSARY.md">GLOSSARY.md</a><a href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noopener">W3C Trace Context</a></aside>
+
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0019-spring-boot-otel-instrumentation.html" rel="prev">← Previous: Spring Boot + OpenTelemetry Instrumentation</a><a href="0021-k8s-log-path.html" rel="next">Next: How Logs Leave the Pod →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 17 · The Kubernetes Telemetry Pipeline: A Mental Model</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 17</p>
+  <h1>The Kubernetes Telemetry Pipeline: A Mental Model</h1>
+  <div class="meta">
+    <span>◷ ~18 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0006-observability-metrics-logs-traces.html">Lesson 06</a> (three signals) and <a href="0008-instrumentation-lab-prometheus-otel.html">Lesson 08</a> (first OTel pipeline)</span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  In Lesson&nbsp;08 one app sent telemetry to one Collector on your laptop. Production is different:
+  hundreds of pods come and go on dozens of nodes, logs pass through files nobody looks at, and a
+  request crosses five services owned by four teams. This module follows <strong>one checkout
+  request</strong> from <code>log.info()</code> in a Spring Boot pod to a correlated view in Grafana. By the
+  end you can draw the pipeline from memory, predict where data is lost under each failure, and defend
+  every design choice in a review. This lesson is the map; Lessons&nbsp;18&ndash;23 walk the four pipeline stages in order, from
+  <strong>Instrument (inside the pod)</strong> to <strong>Correlate &amp; Visualize (Grafana)</strong>, and
+  Lesson&nbsp;24 covers running the whole pipeline as a platform.
+</p>
+
+<h2>1. The question this module answers</h2>
+<p>
+  At 03:12 the checkout p99 alert fires. You open Grafana, click a dot on the latency graph, land on a
+  trace where the payment span is red, click once more and read the exact log line:
+  <code>PSP timeout after 2000&nbsp;ms</code>. That took ten seconds. Each click depended on a decision made
+  months earlier by someone who configured an agent, a Collector, three databases and a set of datasource
+  links. If any of those decisions was wrong, the click leads nowhere: &ldquo;trace not found&rdquo;, logs
+  without IDs, or a metric with no exemplars.
+</p>
+<p>
+  So the real question is: <em>what has to be true, at every hop, for that ten-second investigation to
+  work &mdash; and what does each guarantee cost?</em>
+</p>
+
+<h2>2. The whole pipeline on one canvas</h2>
+<p>
+  Explore the pipeline before reading further. Filter by signal to see that the three signals take
+  <strong>different routes</strong>. Step through the walkthrough (one step per lesson) and click a component
+  to inspect its protocol, Kubernetes specifics, failure mode and a real payload.
+</p>
+
+<div class="px" data-px data-step="1"></div>
+
+<div class="callout insight">
+  <span class="label">Three things to notice</span>
+  <ol>
+    <li><strong>Logs take a detour.</strong> Traces and metrics leave the JVM over the network (OTLP). The
+      usual Kubernetes log path is stdout &rarr; a file on the node &rarr; a Collector that tails it. Files
+      have different failure modes from network queues (Lesson&nbsp;20).</li>
+    <li><strong>There are two Collector tiers.</strong> One per node (it can see pod IPs and node files) and a
+      shared pool (it can see whole traces). Each tier exists because it knows something the other cannot
+      (Lesson&nbsp;21).</li>
+    <li><strong>Storage is split by data shape.</strong> Numbers go to a time-series database, text to a log
+      store, trees of spans to a trace store. Grafana re-joins them with a shared key (Lessons&nbsp;22&ndash;23).</li>
+  </ol>
+</div>
+
+<h3>The four stages, and where each is taught</h3>
+<table>
+  <thead><tr><th>Stage</th><th>What happens</th><th>Components</th><th>Lessons</th></tr></thead>
+  <tbody>
+    <tr><td><strong>1. Instrument (inside the pod)</strong></td><td>The app emits metrics, structured logs and spans, stamping one <code>trace_id</code> across all three and propagating it to downstream services.</td><td>Spring Boot, OTel Java agent, stdout / node log file</td><td><a href="0018-instrumenting-spring-boot-otel.html">18</a> instrument, <a href="0019-context-propagation-traceparent.html">19</a> propagate, <a href="0020-how-logs-leave-the-pod.html">20</a> logs leave the pod</td></tr>
+    <tr><td><strong>2. Collect &amp; enrich (OTel Collector)</strong></td><td>Receive OTLP and node logs, attach Kubernetes metadata, protect memory, batch, sample and retry.</td><td>Collector agent (DaemonSet), gateway (Deployment)</td><td><a href="0021-otel-collector-pipeline.html">21</a></td></tr>
+    <tr><td><strong>3. Store by signal shape</strong></td><td>Fan out to a store per signal; decide which attributes become indexes.</td><td>Prometheus, Loki, Tempo</td><td><a href="0022-store-by-signal-shape.html">22</a></td></tr>
+    <tr><td><strong>4. Correlate &amp; visualize (Grafana)</strong></td><td>Query each store, link metric &rarr; trace &rarr; logs, build dashboards and alerts on the same data.</td><td>Grafana data sources, dashboards, alert rules</td><td><a href="0023-correlate-visualize-grafana.html">23</a></td></tr>
+    <tr><td>Beyond the stages</td><td>Platform SLOs, self-monitoring, cost, sampling strategy, ownership.</td><td>The whole pipeline</td><td><a href="0024-staff-observability-platform.html">24</a> (staff)</td></tr>
+  </tbody>
+</table>
+
+<h2>3. One request, three records, one key</h2>
+<p>
+  Derive the design from what each signal is. Suppose <code>POST /api/checkout</code> takes 2.34&nbsp;s and
+  fails because the payment provider times out. The same event is written down three times:
+</p>
+
+<table>
+  <thead><tr><th>Signal</th><th>What is stored for this request</th><th>Shape</th><th>Cheap at</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Metric</strong></td><td>One increment of a histogram bucket <code>le="2.5"</code> for <code>{service_name="checkout", http_route="/api/checkout", http_response_status_code="502"}</code>. Optionally one <span class="term">exemplar</span>: <code>{trace_id="4bf92f…"} 2.34</code>.</td><td>Aggregated counter: the request disappears into a number.</td><td>Any volume: cost grows with label combinations, not requests.</td></tr>
+    <tr><td><strong>Span</strong></td><td>A record with <code>trace_id</code>, <code>span_id</code>, <code>parent_span_id</code>, name, start, end, status, attributes. Four of them for this request (checkout, DB, payment, PSP call).</td><td>A tree, one per request.</td><td>Sampled volumes: cost grows with requests &times; spans.</td></tr>
+    <tr><td><strong>Log</strong></td><td><code>{"log.level":"ERROR","message":"PSP timeout after 2000 ms","trace_id":"4bf92f…","span_id":"a3ce…"}</code></td><td>Free text plus fields, per event.</td><td>Moderate volumes: cost grows with lines &times; bytes.</td></tr>
+  </tbody>
+</table>
+
+<p>
+  The three records are only useful together if they carry the same <code>trace_id</code>. That ID is created
+  <strong>once</strong>, by the first instrumented service, and then must be (a)&nbsp;passed to every downstream
+  service, (b)&nbsp;written into every log line, and (c)&nbsp;attached to metric samples as exemplars. Step
+  through how one ID ends up in three stores:
+</p>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 230" role="img" aria-label="A trace ID is generated at the first service and copied into a span, a log line and a metric exemplar, then Grafana joins them">
+  <defs><marker id="arw17" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="90" width="130" height="50" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="79" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">checkout pod</text>
+    <text x="79" y="127" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">new trace_id 4bf92f…</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="144" y1="105" x2="232" y2="40" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw17)"></line>
+    <rect x="234" y="18" width="190" height="44" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="329" y="37" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">Span · trace_id=4bf92f…</text>
+    <text x="329" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">POST /api/checkout · 2.34 s · ERROR</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <line x1="144" y1="115" x2="232" y2="115" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw17)"></line>
+    <rect x="234" y="93" width="190" height="44" rx="8" fill="#eef3f8" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="329" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">Log · trace_id=4bf92f…</text>
+    <text x="329" y="127" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">ERROR PSP timeout after 2000 ms</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <line x1="144" y1="126" x2="232" y2="188" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw17)"></line>
+    <rect x="234" y="168" width="190" height="44" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="329" y="187" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">Metric bucket le=2.5 +1</text>
+    <text x="329" y="202" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">exemplar {trace_id=4bf92f…} 2.34</text>
+  </g>
+  <g class="anim-el" data-step="5">
+    <line x1="424" y1="40" x2="520" y2="105" stroke="#14807a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arw17)"></line>
+    <line x1="424" y1="115" x2="520" y2="115" stroke="#2e5a7a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arw17)"></line>
+    <line x1="424" y1="190" x2="520" y2="126" stroke="#c98a1a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arw17)"></line>
+    <rect x="522" y="90" width="144" height="50" rx="8" fill="#f6f7f4" stroke="#14615f" stroke-width="2"></rect>
+    <text x="594" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Grafana</text>
+    <text x="594" y="127" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">join on trace_id</text>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>The first instrumented service sees no incoming <code>traceparent</code> header, so its SDK creates a random 16-byte <strong>trace ID</strong> and stores it in the current thread&rsquo;s context.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>Every span created while that context is active carries the trace ID. Calls to other services copy it into the outgoing header, so their spans join the same tree.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>The agent copies the active trace and span IDs into the logging <strong>MDC</strong>, so a JSON log encoder writes them as fields of every line logged during the request.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>When the request duration is recorded in the histogram, the SDK may attach the current trace ID as an <strong>exemplar</strong>: one sample request per bucket, not every request.</p>
+  <p class="anim-cap" data-step="5"><span class="n">5</span>Three stores, one key. Grafana turns the shared ID into links. Remove any of steps 2&ndash;4 and one of the jumps disappears.</p>
+</div>
+</figure>
+
+<h2>4. Why the pipeline has tiers: what each place can know</h2>
+<p>
+  You could, in principle, have every pod send directly to Prometheus, Loki and Tempo. Work out why
+  nobody does by asking <em>what each location can see</em>:
+</p>
+<table>
+  <thead><tr><th>Location</th><th>Knows</th><th>Cannot know</th><th>So it does</th></tr></thead>
+  <tbody>
+    <tr><td><strong>In the JVM</strong> (agent/SDK)</td><td>The current request, thread context, library calls, exact timings.</td><td>Its own pod name reliably, other services&rsquo; spans, whether the whole trace failed.</td><td>Create spans/metrics/log context, propagate headers, batch and export cheaply.</td></tr>
+    <tr><td><strong>On the node</strong> (DaemonSet Collector)</td><td>Connection source IPs, node files under <code>/var/log/pods</code>, all pods on this node.</td><td>Spans from pods on other nodes.</td><td>Tail log files, add <code>k8s.*</code> metadata, absorb app export bursts with a local hop.</td></tr>
+    <tr><td><strong>Cluster pool</strong> (gateway Collector)</td><td>All spans of a trace, <em>if</em> they are routed by trace ID.</td><td>The original pod IP (connections now come from agents).</td><td>Tail sampling, credentials, retries, disk queues, fan-out.</td></tr>
+    <tr><td><strong>Backends</strong></td><td>History.</td><td>Anything that was dropped upstream.</td><td>Store, index, answer queries.</td></tr>
+  </tbody>
+</table>
+<p>
+  Each tier adds latency, a failure point and something to operate. The design is justified only by the
+  extra knowledge. If you do not tail-sample, a gateway is optional; if you do not read node log files, the
+  node agent is optional. Lesson&nbsp;24 returns to these trade-offs with numbers.
+</p>
+
+<div class="callout warning">
+  <span class="label">Common misconception</span>
+  <p>&ldquo;OpenTelemetry is a backend.&rdquo; It is not. OpenTelemetry defines APIs, SDKs, the OTLP protocol,
+  semantic conventions and the Collector. It stores nothing. Prometheus, Loki and Tempo (or a vendor) store
+  the data. That separation is the point: you instrument once and can change storage later.</p>
+</div>
+
+<h2>5. The signal flow, hop by hop</h2>
+<table>
+  <thead><tr><th>Hop</th><th>Traces</th><th>Metrics</th><th>Logs</th></tr></thead>
+  <tbody>
+    <tr><td>Produce</td><td>Agent wraps HTTP/JDBC/Kafka calls in spans</td><td>Agent records <code>http.server.request.duration</code>, JVM memory/GC/threads</td><td>App logs via SLF4J; MDC carries <code>trace_id</code></td></tr>
+    <tr><td>Leave the pod</td><td>OTLP, batched every 5&nbsp;s or 512 spans</td><td>OTLP, every 60&nbsp;s (delta or cumulative)</td><td>JSON line to stdout &rarr; node file (or OTLP)</td></tr>
+    <tr><td>Node agent</td><td>enrich &rarr; route by trace ID</td><td>enrich &rarr; forward</td><td>filelog parse &rarr; enrich &rarr; forward</td></tr>
+    <tr><td>Gateway</td><td>tail sample</td><td>(optional transform/filter)</td><td>(optional filter)</td></tr>
+    <tr><td>Store</td><td>Tempo</td><td>Prometheus (+ exemplars)</td><td>Loki (trace_id as structured metadata)</td></tr>
+    <tr><td>Query</td><td>TraceQL</td><td>PromQL</td><td>LogQL</td></tr>
+  </tbody>
+</table>
+
+<h2>6. What you can run</h2>
+<p>
+  The module ships complete example code in
+  <a href="../examples/k8s-observability/README.md">examples/k8s-observability</a>: a two-service Spring Boot
+  app with the OTel agent, a Podman Compose stack (Collector, Prometheus, Loki, Tempo, Grafana with
+  correlation links pre-provisioned), and Kubernetes manifests for the two-tier Collector with RBAC. Each
+  lesson points at the files that implement what it teaches.
+</p>
+
+<h2>7. Check your model</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">Why does the usual Kubernetes log path go through a node file instead of OTLP like traces?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Right. stdout is the platform contract: kubectl logs, any language and any collector can read it, and the file outlives a crashed container.">stdout is the universal contract and the file outlives the container</button></li>
+    <li><button data-correct="false" data-feedback="OTLP carries logs perfectly well; many teams export logs over OTLP. The choice is about contracts and failure modes.">OTLP cannot carry log records, only spans and metric points</button></li>
+    <li><button data-correct="false" data-feedback="Files are not faster; they add a hop. Their value is durability across container restarts and universality.">Writing to a file is faster than any network export from the JVM</button></li>
+    <li><button data-correct="false" data-feedback="Loki accepts OTLP natively since 3.0. The backend does not force the file path.">Loki only accepts data that was first written to a node file</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="stdout is the lowest common denominator every Kubernetes tool understands, and the node file survives container restarts (not node loss). OTLP log export is a valid alternative with different losses; Lesson 20 compares them."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">Which tier can make a &ldquo;keep every trace that contains an error&rdquo; decision correctly?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="The SDK decides at the first span, before any downstream service has failed.">The SDK in the first service, when the root span starts</button></li>
+    <li><button data-correct="false" data-feedback="A node agent sees only spans from pods on its node; the error may be on another node.">The node agent, because it sees every span from its node</button></li>
+    <li><button data-correct="true" data-feedback="Yes, provided agents route all spans of a trace to the same gateway replica.">A gateway replica that receives every span of that trace</button></li>
+    <li><button data-correct="false" data-feedback="Backends store what arrives; sampling to save storage must happen before that.">Tempo, after the spans have been written to storage</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="An error decision needs the whole trace. Only a component that sees all its spans can make it: a gateway replica fed by trace-ID-aware routing (load_balancing exporter, Lesson 21)."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">An exemplar on the p99 panel opens &ldquo;trace not found&rdquo;. Which explanation is most likely?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Correct. The metric and exemplar were recorded in the app; the trace was dropped later by tail sampling.">The trace was dropped by sampling after the exemplar was recorded</button></li>
+    <li><button data-correct="false" data-feedback="An exemplar holds a trace ID from the active span; metrics do not invent IDs.">Prometheus generated a random ID because the span had no trace</button></li>
+    <li><button data-correct="false" data-feedback="Loki is not involved in the exemplar → Tempo link.">Loki rejected the log line that should have carried the trace</button></li>
+    <li><button data-correct="false" data-feedback="Exemplars use the same trace ID format; no conversion is needed.">Grafana must convert metric trace IDs before calling Tempo</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Exemplars are attached in the app, before downstream sampling. If the gateway tail sampler drops the trace, the link dangles. Lesson 21 keeps error and slow traces; Lesson 23 shows what happens to exemplars that point at dropped ones."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it in your own system</span>
+  <ul class="checklist">
+    <li>Draw your production pipeline as boxes like the explorer above. Mark which tiers you actually have.</li>
+    <li>For each signal, write the exact route and the protocol on each hop. Where is the first in-memory queue?</li>
+    <li>Pick one recent incident. Could you have jumped metric &rarr; trace &rarr; log? Which link was missing?</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/collector/deployment/">Collector deployment patterns</a> (agent, gateway).</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/">SDK environment variables</a> (batch and export defaults).</li>
+    <li>Kubernetes, <a href="https://kubernetes.io/docs/concepts/cluster-administration/logging/">Logging architecture</a> (node log files, rotation).</li>
+    <li>W3C, <a href="https://www.w3.org/TR/trace-context/">Trace Context</a>.</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Want to sketch your company&rsquo;s pipeline and
+  find its weakest hop? Wondering whether you need a gateway tier at all? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0018-k8s-pipeline-map.html">Kubernetes pipeline map &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0016-chaos-engineering.html" rel="prev">← Previous: Chaos Engineering: Verify, Don’t Hope</a><a href="0018-instrumenting-spring-boot-otel.html" rel="next">Next: Instrumenting Spring Boot with OpenTelemetry →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

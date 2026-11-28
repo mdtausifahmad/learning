@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat Sheet · OpenTelemetry Collector on Kubernetes</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<style>
+  body { max-width: 52rem; }
+  @media print { body { margin: 0; } h2 { margin-top: 1.1rem; } }
+</style>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Reference 22</p>
+  <h1>OpenTelemetry Collector on Kubernetes</h1>
+  <div class="meta"><span>Compressed from Lesson 21</span><span class="dot">•</span><span>Print-friendly</span></div>
+</header>
+
+<h2>Two tiers</h2>
+<table>
+  <thead><tr><th></th><th>Agent (DaemonSet)</th><th>Gateway (Deployment)</th></tr></thead>
+  <tbody>
+    <tr><td>Receives</td><td>OTLP from local pods; filelog</td><td>OTLP from agents</td></tr>
+    <tr><td>Processors</td><td><code>memory_limiter</code>, <code>k8sattributes</code>, <code>resourcedetection</code></td><td><code>memory_limiter</code>, <code>tail_sampling</code></td></tr>
+    <tr><td>Exports</td><td><code>loadbalancing</code> (traces by trace ID), OTLP</td><td>Prometheus, Loki, Tempo</td></tr>
+    <tr><td>Scales with</td><td>Nodes</td><td>Traffic (HPA)</td></tr>
+  </tbody>
+</table>
+
+<h2>Pipeline anatomy</h2>
+<pre><code>service:
+  pipelines:
+    traces:
+      receivers:  [otlp]
+      processors: [memory_limiter, k8sattributes]   # memory_limiter first
+      exporters:  [loadbalancing]</code></pre>
+
+<h2>Key settings</h2>
+<table>
+  <thead><tr><th>Component</th><th>Setting</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td><code>memory_limiter</code></td><td><code>limit_percentage: 80</code>, <code>spike_limit_percentage: 20</code></td><td>Refuses data above the soft limit (limit &minus; spike); senders retry</td></tr>
+    <tr><td><code>k8sattributes</code></td><td>Associate by <code>connection</code> / pod IP</td><td>Needs RBAC: get/list/watch pods, namespaces, replicasets</td></tr>
+    <tr><td><code>loadbalancing</code></td><td><code>routing_key: traceID</code>, k8s or DNS resolver</td><td>All spans of a trace reach one gateway</td></tr>
+    <tr><td><code>tail_sampling</code></td><td><code>decision_wait</code> (30s), <code>num_traces</code> (50000)</td><td>Memory &asymp; traces/s &times; decision_wait</td></tr>
+    <tr><td>Exporter <code>sending_queue</code></td><td><code>queue_size</code> 1000 requests; <code>storage</code> for disk</td><td>Use <code>sending_queue.batch</code>; the <code>batch</code> processor is deprecated</td></tr>
+  </tbody>
+</table>
+
+<h2>Tail-sampling policies (any match keeps)</h2>
+<pre><code>policies:
+  - {name: keep-errors, type: status_code, status_code: {status_codes: [ERROR]}}
+  - {name: keep-slow,   type: latency,     latency: {threshold_ms: 1500}}
+  - {name: baseline,    type: probabilistic, probabilistic: {sampling_percentage: 10}}</code></pre>
+
+<div class="callout warning">
+  <span class="label">Validate before deploy</span>
+  <p><code>otelcol-contrib validate --config=collector.yaml</code> catches unknown keys and broken pipeline wiring.</p>
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../lessons/0021-otel-collector-pipeline.html">&larr; Lesson 21 · Collector pipeline</a><a href="../GLOSSARY.md">GLOSSARY.md</a><a href="https://opentelemetry.io/docs/collector/configuration/" target="_blank" rel="noopener">OTel · Collector configuration</a></aside>
+
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0021-k8s-log-path.html" rel="prev">← Previous: How Logs Leave the Pod</a><a href="0023-store-by-signal-shape.html" rel="next">Next: Store by Signal Shape →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

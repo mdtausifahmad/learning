@@ -1,0 +1,95 @@
+# OpenTelemetry Collector — single tier for the local Compose stack.
+#
+# This is the Kubernetes GATEWAY config (../../../assets/k8s/collector-gateway.yaml)
+# collapsed into one process. What is intentionally missing compared to K8s:
+#   * no agent tier, so no load_balancing exporter (one replica sees every span)
+#   * no filelog receiver: the Java agent ships logs over OTLP instead of the
+#     Collector tailing container files
+#   * no k8sattributes processor: there is no Kubernetes API to ask
+#   * no file_storage queue: losing in-flight data on restart is fine locally
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Always first. limit_mib is explicit because the container limit is small.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 200
+    spike_limit_mib: 50
+
+  # Health probes are one-span traces every few seconds: pure noise in
+  # Tempo. Dropping them here is cheaper than letting tail sampling decide.
+  # (Their http_server_* metrics are kept; dashboards filter on http_route.)
+  filter/drop-health-checks:
+    error_mode: ignore
+    traces:
+      span:
+        - 'IsMatch(attributes["url.path"], "^/actuator/")'
+
+  # Same policies as the K8s gateway, but a 25 % baseline instead of 10 % so a
+  # short local session still has plenty of healthy traces to click into.
+  # Exemplars point at traces BEFORE this decision: a dropped trace shows up
+  # in Grafana as "trace not found" — that is expected, not a bug.
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 20000
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: keep-slow
+        type: latency
+        latency:
+          threshold_ms: 1500
+      - name: baseline-25-percent
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 25
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+    sending_queue:
+      batch: {}
+
+  # Loki 3.x native OTLP endpoint: service.name becomes the `service_name`
+  # index label; trace_id / span_id are stored as structured metadata.
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+    sending_queue:
+      batch: {}
+
+  # Prometheus 3.x OTLP receiver (--web.enable-otlp-receiver).
+  otlphttp/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp
+    sending_queue:
+      batch: {}
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/drop-health-checks, tail_sampling]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlphttp/prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlphttp/loki]

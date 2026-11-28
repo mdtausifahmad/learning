@@ -1,0 +1,34 @@
+spring:
+  application:
+    # Same value the agent uses as service.name, so the ECS `service.name`
+    # field in stdout logs matches the traces and metrics.
+    name: ${OTEL_SERVICE_NAME:shop}
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+# One JSON object per line on stdout. On Kubernetes the Collector's filelog
+# receiver parses it; the OTel agent puts trace_id / span_id / trace_flags in
+# the SLF4J MDC, and the ECS formatter writes MDC entries as JSON fields.
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+shop:
+  payment:
+    base-url: ${PAYMENT_BASE_URL:http://localhost:8081}
+    failure-rate: ${PAYMENT_FAILURE_RATE:0.05}
+    slow-rate: ${PAYMENT_SLOW_RATE:0.05}
+    slow-delay: ${PAYMENT_SLOW_DELAY:2s}

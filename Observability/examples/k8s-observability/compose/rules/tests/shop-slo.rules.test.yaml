@@ -1,0 +1,33 @@
+# Run: podman run --rm --entrypoint promtool -v "$PWD:/rules:ro,Z" docker.io/prom/prometheus:v3.16.0 test rules /rules/tests/shop-slo.rules.test.yaml
+rule_files:
+  - ../shop-slo.rules.yaml
+evaluation_interval: 30s
+tests:
+  # 100 req/s with 2 req/s failing (2% errors, 20x burn) pages after the 5m/1h windows fill.
+  - interval: 30s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{job="checkout", http_route="/api/checkout", http_response_status_code="200"}'
+        values: '0+2940x240'
+      - series: 'http_server_request_duration_seconds_count{job="checkout", http_route="/api/checkout", http_response_status_code="502"}'
+        values: '0+60x240'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CheckoutErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page, job: checkout }
+            exp_annotations:
+              summary: "checkout is burning its 30-day error budget fast"
+              description: "5xx ratio 2% on /api/*. Open the dashboard, click a slow or failed exemplar, then follow trace → logs."
+              dashboard: "http://localhost:3000/d/shop-red?var-service=checkout"
+              runbook_url: "https://example.invalid/runbooks/checkout-error-budget"
+  # 0.05% errors is within budget (0.5x burn): no page.
+  - interval: 30s
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{job="checkout", http_route="/api/checkout", http_response_status_code="200"}'
+        values: '0+2998.5x240'
+      - series: 'http_server_request_duration_seconds_count{job="checkout", http_route="/api/checkout", http_response_status_code="502"}'
+        values: '0+1.5x240'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CheckoutErrorBudgetFastBurn
+        exp_alerts: []
