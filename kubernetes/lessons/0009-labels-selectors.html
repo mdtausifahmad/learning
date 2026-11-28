@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Labels and selectors: describe objects, choose a set · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Labels and selectors: describe objects, choose a set</h1></header><p class="import-note">Lesson 9 of 58 · The application model · Prerequisite: <a href="0008-namespaces.html">Lesson 8</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0008-stage-2.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-9">Reading edition</a></p><p><strong>Problem → grouping → selection effects</strong> · About 30 minutes</p>
+<p><a href="0008-namespaces.html">Previous: namespaces</a> · <a href="../index.html">Learning journey</a> · <a href="0010-deployments-replicasets.html">Next: Deployments and ReplicaSets</a></p>
+<p>Canvas frame <strong>09 · Labels &amp; selectors — query sets, connect resources</strong></p>
+<p><strong>Analogy:</strong> Labels and selectors are like hashtags plus a saved search: metadata describes items, and a query picks the current matching set.</p>
+<p><strong>Where it breaks:</strong> Each Kubernetes consumer defines its own selector and effect.</p>
+<p><strong>Web thread:</strong> The <code>web</code> Pods keep stable application labels while generated Pod names and UIDs change. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-02">stage map</a></p>
+<h2 id="1--the-problem-object-names-change-but-the-application-remains">1 · The problem: object names change, but the application remains</h2>
+<p>A ReplicaSet replaces <code>web-abc-123</code> with another Pod. A release introduces a new Pod-template hash. If a script or router stores a list of Pod names, somebody must keep repairing that list.</p>
+<p>The application also has several overlapping dimensions: <code>app=web</code>, <code>environment=dev</code>, <code>tier=frontend</code>. One hierarchy of names or namespaces cannot express every useful grouping.</p>
+<p><strong>Labels</strong> attach identifying key/value metadata to objects. <strong>Selectors</strong> express requirements that choose matching objects. A consumer can reevaluate the rule as objects and labels change. The rule describes membership; the consumer determines what happens to the selected objects. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 9"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pod labels</strong>A app=web; B app=web; C app=worker</div><div class="trace-actor"><strong>2. Selector</strong>app=web matches A and B</div><div class="trace-actor"><strong>3. Service</strong>B app=worker → only A matches</div><div class="trace-actor"><strong>4. Owner reference</strong>A ownerReference = ReplicaSet web-a</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Label three Pods">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Evaluate equality">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Change membership">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Check ownership separately">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Labels attach queryable dimensions and can change independently of object names.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pod labels: Label three Pods.</strong> A app=web; B app=web; C app=worker. Labels attach queryable dimensions and can change independently of object names.</li><li><strong>Selector: Evaluate equality.</strong> app=web matches A and B. A selector computes membership from matching labels; it does not compare name prefixes.</li><li><strong>Service: Change membership.</strong> B app=worker → only A matches. A Service consumer updates its selected backend set asynchronously.</li><li><strong>Owner reference: Check ownership separately.</strong> A ownerReference = ReplicaSet web-a. Selection and ownership answer different questions. Matching a Service selector does not make it a Pod owner.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":9,"actors":["Pod labels","Selector","Service","Owner reference"],"steps":[{"actor":0,"title":"Label three Pods","state":"A app=web; B app=web; C app=worker","why":"Labels attach queryable dimensions and can change independently of object names."},{"actor":1,"title":"Evaluate equality","state":"app=web matches A and B","why":"A selector computes membership from matching labels; it does not compare name prefixes."},{"actor":2,"title":"Change membership","state":"B app=worker → only A matches","why":"A Service consumer updates its selected backend set asynchronously."},{"actor":3,"title":"Check ownership separately","state":"A ownerReference = ReplicaSet web-a","why":"Selection and ownership answer different questions. Matching a Service selector does not make it a Pod owner."}]}</script></section><section class="live-sim" data-sim="service" aria-label="Service backend membership"><h3>Service backend membership</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/09-labels-selectors.png" alt="Labels and selectors diagram: a query for selector-sample Pods in dev or staging matches sample-a and sample-b, excludes sample-c with a missing environment label, and distinguishes selection from owner references."></details>
+<p><a href="../diagrams/09-labels-selectors.png">Full-size diagram</a> · <a href="../diagrams/09-labels-selectors.svg">Vector SVG</a> · <a href="../diagrams/09-labels-selectors.excalidraw">Editable frame</a></p>
+<p>Follow the two selected arrows. Then change the operator mentally: a negative query has different behavior for missing labels.</p>
+<h2 id="2--labels-are-dimensions-selectors-are-predicates">2 · Labels are dimensions; selectors are predicates</h2>
+<pre><code class="language-yaml">metadata:
+  labels:
+    app: web
+    environment: dev
+    tier: frontend
+</code></pre>
+<p>Label keys and values have documented syntax and length constraints. Automation should use a suitable DNS prefix for its own label keys. <code>kubernetes.io/</code> and <code>k8s.io/</code> prefixes are reserved for Kubernetes components. Labels are intended to identify and select objects; arbitrary descriptive metadata belongs in annotations. [S1, S2]</p>
+<table>
+<thead>
+<tr>
+<th>Selector</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>app=web</code></td>
+<td>Key <code>app</code> has value <code>web</code></td>
+</tr>
+<tr>
+<td><code>app=web,tier=frontend</code></td>
+<td>Both requirements must match</td>
+</tr>
+<tr>
+<td><code>environment in (dev,staging)</code></td>
+<td>That key has one of those values</td>
+</tr>
+<tr>
+<td><code>environment!=dev</code></td>
+<td>Value differs from <code>dev</code>, <strong>or the key is absent</strong></td>
+</tr>
+<tr>
+<td><code>environment notin (dev)</code></td>
+<td>Also includes objects missing that key</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>The key exists, regardless of value</td>
+</tr>
+<tr>
+<td><code>!environment</code></td>
+<td>The key does not exist</td>
+</tr>
+</tbody></table>
+<p>Comma-separated requirements are <strong>AND</strong>. <code>in (dev,staging)</code> offers alternatives for one key. It does not provide an arbitrary OR between different requirements. Empty-selector behavior is defined by the API that consumes it; do not assume it universally means “none” or universally means “all.” [S1]</p>
+<h3 id="every-consumer-has-a-contract">Every consumer has a contract</h3>
+<table>
+<thead>
+<tr>
+<th>Consumer</th>
+<th>Selection scope and effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>kubectl get pods -l ...</code></td>
+<td>Filters the Pod list within the query&#39;s namespace scope</td>
+</tr>
+<tr>
+<td>ReplicaSet <code>.spec.selector</code></td>
+<td>Identifies Pods it can manage/acquire within its namespace, alongside ownership rules</td>
+</tr>
+<tr>
+<td>Pod <code>nodeSelector</code></td>
+<td>Constrains eligible Nodes using Node labels, a different placement use case</td>
+</tr>
+</tbody></table>
+<p>Selectors appear in different API shapes. A ReplicaSet supports <code>matchLabels</code> and set-based <code>matchExpressions</code>. Do not paste the full CLI selector string into any field named <code>selector</code> and expect it to work. [S1, S3]</p>
+<p>The same labels can be reused by other consumers, each with its own effect. We will meet the network-discovery consumer after the Pod network model.</p>
+<p>For example, a ReplicaSet can select Pods labeled <code>app=web</code> in either environment:</p>
+<pre><code class="language-yaml">selector:
+  matchLabels:
+    app: web
+  matchExpressions:
+    - key: environment
+      operator: In
+      values: [dev, staging]
+</code></pre>
+<h2 id="3--architecture-fit-selection-is-not-ownership">3 · Architecture fit: selection is not ownership</h2>
+<p>ReplicaSets use selectors to find candidate Pods. Pod <code>metadata.ownerReferences</code> records the ownership relationship, including the owner&#39;s UID. A matching Pod with no controlling owner can be acquired by a ReplicaSet. Overlapping workload-controller selectors can therefore create conflicts or surprising adoption. [S3]</p>
+<p>A Service selecting a Pod does not become that Pod&#39;s owner. A <code>kubectl get</code> query selecting it does not manage it. Matching is only the first part of the consumer&#39;s behavior.</p>
+<p>Deployment files also contain several metadata locations:</p>
+<pre><code class="language-yaml">metadata:
+  labels:                  # Labels on the Deployment object
+    app: web
+spec:
+  selector:
+    matchLabels:           # Stable requirements for its managed set
+      app: web
+  template:
+    metadata:
+      labels:              # Labels placed on newly created Pods
+        app: web
+        environment: dev
+</code></pre>
+<p>Changing the Deployment&#39;s top-level labels does not automatically relabel its Pods. Changing its Pod template can initiate a rollout. In <code>apps/v1</code>, a Deployment&#39;s selector is immutable after creation, and its template labels must satisfy the selector. Plan stable selector keys; a mutable release label is usually a poor identifier for the entire Deployment&#39;s managed set. [S4]</p>
+<h2 id="4--lab-predict-membership-then-query">4 · Lab: predict membership, then query</h2>
+<p>Use the local cluster and namespaces from the preceding lessons:</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/08-12-application/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/selector-samples.yaml&quot;
+k -n visual-dev get pods -l app=selector-sample --show-labels
+</code></pre>
+<p>The sample Pods use <code>app=selector-sample</code>, so they do not match the <code>web</code> ReplicaSet selector. They are standalone query examples; deleting one does not cause a Deployment to recreate it.</p>
+<table>
+<thead>
+<tr>
+<th>Pod</th>
+<th><code>environment</code></th>
+<th><code>tier</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>sample-a</td>
+<td>dev</td>
+<td>frontend</td>
+</tr>
+<tr>
+<td>sample-b</td>
+<td>staging</td>
+<td>backend</td>
+</tr>
+<tr>
+<td>sample-c</td>
+<td>absent</td>
+<td>frontend</td>
+</tr>
+</tbody></table>
+<p>Predict each result, then run:</p>
+<pre><code class="language-bash">k -n visual-dev get pods -l &#39;app=selector-sample,environment in (dev,staging)&#39;
+k -n visual-dev get pods -l &#39;app=selector-sample,environment!=dev&#39;
+k -n visual-dev get pods -l &#39;app=selector-sample,environment,environment!=dev&#39;
+</code></pre>
+<p>Expected sets are <code>{sample-a, sample-b}</code>, <code>{sample-b, sample-c}</code>, and <code>{sample-b}</code>. Requiring existence explicitly removes the missing-key case.</p>
+<p>Inspect the separate metadata locations:</p>
+<pre><code class="language-bash">k -n visual-dev get deployment/web -o yaml
+k -n visual-dev get pods -l app=web --show-labels
+k -n visual-dev get replicasets -l app=web
+k -n visual-dev label deployment/web learning.example.com/reviewed=true --overwrite
+k -n visual-dev get replicasets -l app=web
+</code></pre>
+<p>That final label is on the Deployment object. It does not change the Pod template or create a template revision. Avoid experimenting by removing a controller&#39;s selector labels from its managed Pods: membership changes can trigger actual reconciliation or alter traffic.</p>
+<h2 id="5--tradeoffs-and-design-choices">5 · Tradeoffs and design choices</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or failure mode</th>
+<th>Related concept</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dynamic set membership</td>
+<td>A relabel can unexpectedly change routing, adoption, or policy membership</td>
+<td>Stable conventions, admission validation, and explicit field ownership</td>
+</tr>
+<tr>
+<td>Flexible overlapping dimensions</td>
+<td>Broad selectors can choose more than intended</td>
+<td>Narrow requirements, negative-query tests, and namespace scope</td>
+</tr>
+<tr>
+<td>Reusable API mechanism</td>
+<td>Consumers support different selector forms and empty-selector semantics</td>
+<td>Resource-specific API contracts and discovery</td>
+</tr>
+<tr>
+<td>Small searchable metadata</td>
+<td>Excessive or high-cardinality dimensions complicate tools and downstream metrics</td>
+<td>Deliberate metadata design; annotations for non-selecting information</td>
+</tr>
+<tr>
+<td>Grouping without a new namespace</td>
+<td>Matching labels do not enforce authorization or network isolation by themselves</td>
+<td>RBAC, NetworkPolicy, and appropriate namespace boundaries</td>
+</tr>
+</tbody></table>
+<p>Use labels when another actor needs to select or organize resources by that dimension. Use annotations for descriptions, tool metadata, or payloads that should not serve as selectors. Use names/UIDs for specific identity, and namespaces for the resource&#39;s logical scope. [S1, S2]</p>
+<p>Treat selector keys as a contract shared by deployment tools, controllers, routing, policy, and observability. Review a label migration with all those consumers in mind.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Does <code>environment!=prod</code> mean that every result has an <code>environment</code> label?</li>
+<li>Can one Pod match both an application&#39;s query and an owner&#39;s query?</li>
+<li>Does a Service selecting a Pod own it?</li>
+<li>Does changing <code>Deployment.metadata.labels</code> change <code>Deployment.spec.template.metadata.labels</code>?</li>
+<li>Can the ReplicaSet controller acquire a matching standalone Pod?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Require key existence if that is part of the intent.</li>
+<li>Yes. A Pod can carry several labels and match several selectors.</li>
+<li>No. Selection and ownership are distinct.</li>
+<li>No. They are separate fields on different object/template layers.</li>
+<li>Yes, when the Pod satisfies the documented ownership and selector rules. Keep experimental standalone Pods outside workload selectors.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The three queries return the sets above. Adding the top-level Deployment label leaves its Pod template and ReplicaSet UID set unchanged.</p>
+<p><a href="../labs/08-12-application/verification.json">Recorded lab checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/">Labels and selectors</a> — syntax, query operators, missing keys, AND, selector forms, and overlap.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/">Annotations</a> — non-selecting metadata.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/">ReplicaSet</a> — selectors, owner references, and adoption.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — selector immutability, template labels, and rollout triggers.</li>
+<li><strong>[S5]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a> — selector-based backend discovery.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0010-deployments-replicasets.html">Deployments and ReplicaSets</a> — turn a selected set into a replicated workload that can change over time.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Ownership, query membership, placement, identity and readiness answer different questions.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0008-namespaces.html" rel="prev">← Previous: Namespaces: scope names inside a shared cluster</a><a href="0010-deployments-replicasets.html" rel="next">Next: Deployments and ReplicaSets: revisions and replica control →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

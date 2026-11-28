@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GitOps: version intent, pull, reconcile · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>GitOps: version intent, pull, reconcile</h1></header><p class="import-note">Lesson 44 of 58 · Delivery and release decisions · Prerequisite: <a href="0043-cicd-integration.html">Lesson 43</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0012-stage-6.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-44">Reading edition</a></p><p><strong>Problem → authoritative declarations → continuous attempts at convergence</strong> · About 45 minutes</p>
+<p><a href="0043-cicd-integration.html">Previous: CI/CD integration</a> · <a href="../index.html">Learning journey</a> · <a href="0045-control-plane-resilience.html">Next: control plane and etcd resilience</a></p>
+<p>Canvas frame <strong>44 · GitOps — version intent, pull, reconcile</strong></p>
+<h2 id="1--the-problem-the-cluster-can-drift-after-a-successful-deployment">1 · The problem: the cluster can drift after a successful deployment</h2>
+<p>Yesterday&#39;s delivery job applied approved <code>web</code> manifests. Today someone changes the image directly, another tool resets replicas, or a managed resource disappears. The last job result still says success while the cluster no longer matches the reviewed environment intent.</p>
+<p><strong>GitOps</strong> applies a set of operating principles to desired state: make it declarative, versioned with immutable history, automatically pulled by agents, and continuously reconciled with actual state. Keeping YAML in Git is only part of that model. [S1]</p>
+<p><strong>Analogy:</strong> An approved building plan is continuously compared with the managed structure, and an authorized caretaker attempts agreed repairs.</p>
+<p><strong>Where it breaks:</strong> If the approved plan is wrong, faithful repair can repeatedly recreate the wrong building. A history of plans also does not preserve everything stored inside it.</p>
+<p><strong>Web thread:</strong> A GitOps agent reconciles Deployment/Service declarations at one level. Deployment, ReplicaSet, scheduler and kubelet loops still perform their Kubernetes roles below it. GitOps does not replace those controllers.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 44"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Git intent</strong>Git commit c17 contains release A</div><div class="trace-actor"><strong>2. GitOps controller</strong>Desired A differs from manual B</div><div class="trace-actor"><strong>3. Live API state</strong>Controller applies A when configured</div><div class="trace-actor"><strong>4. Application outcome</strong>Synced, healthy and user-success are distinct</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Version desired input">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Observe source and live state">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Reconcile permitted drift">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Check separate outcomes">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A versioned source is useful only with a clear authoritative path and ownership.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Git intent: Version desired input.</strong> Git commit c17 contains release A. A versioned source is useful only with a clear authoritative path and ownership.</li><li><strong>GitOps controller: Observe source and live state.</strong> Desired A differs from manual B. Diffing reports a relationship; synchronization behavior depends on policy.</li><li><strong>Live API state: Reconcile permitted drift.</strong> Controller applies A when configured. Self-heal, pruning and sync gates are implementation/policy choices. A controller cannot resolve every incompatibility.</li><li><strong>Application outcome: Check separate outcomes.</strong> Synced, healthy and user-success are distinct. A manual hotfix may be reverted. Durable emergency changes need a deliberate path back to authoritative intent.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":44,"actors":["Git intent","GitOps controller","Live API state","Application outcome"],"steps":[{"actor":0,"title":"Version desired input","state":"Git commit c17 contains release A","why":"A versioned source is useful only with a clear authoritative path and ownership."},{"actor":1,"title":"Observe source and live state","state":"Desired A differs from manual B","why":"Diffing reports a relationship; synchronization behavior depends on policy."},{"actor":2,"title":"Reconcile permitted drift","state":"Controller applies A when configured","why":"Self-heal, pruning and sync gates are implementation/policy choices. A controller cannot resolve every incompatibility."},{"actor":3,"title":"Check separate outcomes","state":"Synced, healthy and user-success are distinct","why":"A manual hotfix may be reverted. Durable emergency changes need a deliberate path back to authoritative intent."}]}</script></section><section class="live-sim" data-sim="controller" aria-label="Repeatable reconciliation"><h3>Repeatable reconciliation</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/44-gitops.png" alt="Versioned desired state is pulled by a GitOps agent, compared with observed Kubernetes state, and applied according to explicit policy. Sync, resource health and user outcomes remain separate questions."></details>
+<p><a href="../diagrams/markdown/44-gitops.png">Full-size diagram</a> · <a href="../diagrams/44-gitops.svg">Vector SVG</a> · <a href="../diagrams/44-gitops.excalidraw">Editable frame</a></p>
+<h2 id="2--follow-the-two-reconciliation-levels">2 · Follow the two reconciliation levels</h2>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Desired state</th>
+<th>Observation and action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GitOps management</td>
+<td>Approved resource declarations plus rendering inputs</td>
+<td>Agent pulls, renders, compares managed state and attempts configured changes</td>
+</tr>
+<tr>
+<td>Kubernetes workloads</td>
+<td>API objects stored in the cluster</td>
+<td>Built-in controllers maintain workloads; scheduler assigns Pods; kubelet runs and reports them</td>
+</tr>
+</tbody></table>
+<p>A Deployment can replace a missing Pod even while the GitOps agent is unavailable, provided the existing Kubernetes control loops and capacity remain available. Adopting new repository intent is a different dependency path. Do not equate GitOps-agent availability with the immediate availability of every already running application. [S1, S5]</p>
+<p>Version control needs an operating policy. A Git commit can identify an immutable snapshot, while mutable branch tips, force pushes, unpinned chart dependencies and moving image tags can undermine an assumed review/history contract. Choose controlled inputs and the source-history policy that the platform intends to enforce. [S1, S6]</p>
+<h2 id="3--concrete-implementation-argo-cd-policy">3 · Concrete implementation: Argo CD policy</h2>
+<p>Argo CD is one implementation used here to make the model concrete; GitOps is broader than that product. Its automated-sync settings distinguish several actions: [S2]</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning in the consulted Argo CD documentation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>automated.enabled: true</code></td>
+<td>Enable automatic synchronization when the relevant application is out of sync</td>
+</tr>
+<tr>
+<td><code>selfHeal: true</code></td>
+<td>Enable reapplication for live-state drift under the documented sync behavior</td>
+</tr>
+<tr>
+<td><code>prune: true</code></td>
+<td>Permit automatic deletion of resources removed from desired state</td>
+</tr>
+<tr>
+<td><code>allowEmpty: true</code></td>
+<td>Relax the safety behavior that otherwise protects against an empty target set with automatic pruning</td>
+</tr>
+</tbody></table>
+<p>These settings are not all enabled merely by saying “we use GitOps.” Automated pruning and live-drift self-healing are separate choices; the official documentation describes defaults, retry semantics and multi-source caveats. Continuous reconciliation means repeated observation and <strong>attempts</strong>, not a guarantee that every failure is retried forever or that convergence always succeeds. [S2]</p>
+<p>The <a href="../labs/39-44-delivery/argocd-application.example.yaml">Application template</a> enables auto-sync and selfHeal, leaves pruning false, and uses an intentionally invalid repository URL until configured. It is not applied by the lab. Its namespace/project/access policy and repository path must be appropriate before use.</p>
+<p>When an Argo CD Application uses a Helm chart, Argo CD uses Helm to render manifests and owns the lifecycle. Independent Helm CLI upgrades of those same resources create competing ownership. [S4]</p>
+<h2 id="4--three-different-success-questions">4 · Three different success questions</h2>
+<ol>
+<li><strong>Synced?</strong> Does managed live resource intent match the rendered source according to the tool&#39;s comparison rules?</li>
+<li><strong>Healthy?</strong> Do resource-specific health checks indicate the intended controllers/resources progressed?</li>
+<li><strong>Useful?</strong> Does the original application operation actually succeed under the required conditions?</li>
+</ol>
+<p>An intentionally bad image can be the exact requested image: desired state may match while workload health is degraded. A resource can also look healthy while the application returns incorrect business results. Argo CD&#39;s documented resource-health assessments do not replace application SLOs or release analysis. [S2, S3]</p>
+<p>Likewise, a manual change may have temporarily restored service while leaving the authoritative source wrong. With self-healing, live-only <code>kubectl rollout undo</code> or image edits can be reverted toward that source. Recovery should update or revert the authoritative declaration, then verify sync, health and useful outcomes. Argo CD also documents restrictions on its own rollback operation while automated sync is enabled. [S2]</p>
+<h2 id="5--offline-exercise-identify-drift-and-the-effect-of-a-writer">5 · Offline exercise: identify drift and the effect of a writer</h2>
+<pre><code class="language-bash">python3 scripts/verify-delivery-lessons.py
+</code></pre>
+<p>The verifier compares simple dictionaries:</p>
+<pre><code class="language-text">desired: image=approved-a, replicas=1
+live:    image=manual-b,   replicas=3
+</code></pre>
+<p>It identifies both differences. Leaving the live dictionary alone preserves drift; applying the teaching model&#39;s desired values restores equality. This is an <strong>in-memory model</strong>, not an installed GitOps agent, API apply operation, automatic pull, health test or deletion-policy test.</p>
+<p>Use it to predict: if a human changes the live image but the agent still manages that image from unchanged desired state, which writer wins on the next successful configured self-heal? What happens if the desired image itself is bad?</p>
+<h2 id="6--optional-cluster-exercise-manual-reconciliation-before-installing-an-agent">6 · Optional cluster exercise: manual reconciliation before installing an agent</h2>
+<p>These commands were <strong>not run in this batch</strong>. When the dedicated cluster is running, prepare the fixtures, then:</p>
+<pre><code class="language-bash">source labs/39-44-delivery/env.sh
+k apply -f &quot;$COURSE_DELIVERY/gitops-desired.yaml&quot;
+k -n delivery-lab rollout status deployment/gitops-web --timeout=120s
+k -n delivery-lab set env deployment/gitops-web RELEASE=manual-b
+k -n delivery-lab scale deployment/gitops-web --replicas=3
+k -n delivery-lab get deployment gitops-web -o yaml
+k apply -f &quot;$COURSE_DELIVERY/gitops-desired.yaml&quot;
+k -n delivery-lab rollout status deployment/gitops-web --timeout=120s
+</code></pre>
+<p>Inspect the desired YAML, replicas and template environment after reapplying. This manually illustrates declarative reconciliation of fields present in the source. It is <strong>not GitOps</strong> by itself: no agent is automatically pulling or continuously reconciling the source. [S5]</p>
+<p>A real continuation would install and scope an agent, point it to an accessible reviewed source, observe the resolved revision and resource tree, introduce controlled drift, then verify actual self-healing and application behavior. Agent installation and access grants are separate platform setup; the current exercise creates neither. Use the <a href="https://github.com/argoproj/argo-cd/blob/stable/docs/getting_started.md">official getting-started source</a> when that dedicated continuation is desired.</p>
+<h2 id="7--tradeoffs-and-related-concepts">7 · Tradeoffs and related concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or risk</th>
+<th>Related solution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reviewable environment history</td>
+<td>Correctly applies a bad reviewed change too</td>
+<td>Promotion gates, policy and outcome checks</td>
+</tr>
+<tr>
+<td>Automatic drift repair</td>
+<td>Emergency live changes may be overwritten</td>
+<td>A defined emergency ownership/source-update procedure</td>
+</tr>
+<tr>
+<td>Declarative resource lifecycle</td>
+<td>Pruning can delete important resources</td>
+<td>Deliberate deletion policy and data-recovery design</td>
+</tr>
+<tr>
+<td>Repeatable chart rendering</td>
+<td>Uncontrolled dependencies or generated values can create drift</td>
+<td>Controlled rendering inputs and deterministic templates</td>
+</tr>
+<tr>
+<td>One desired-state source</td>
+<td>HPA or another owner may legitimately manage some fields</td>
+<td>Explicit field ownership and comparison/apply policy</td>
+</tr>
+<tr>
+<td>Git stores intent</td>
+<td>It does not back up database or volume contents</td>
+<td>Independent backup/restore and recovery testing</td>
+</tr>
+</tbody></table>
+<p>For HPA-managed replicas, decide how chart rendering, comparison and apply behavior delegate that field. An ignored diff alone should not be assumed to change every apply behavior. The simple course chart always renders replicas; it is not a complete HPA/GitOps ownership solution.</p>
+<p>At staff level, define the unit of ownership, source availability dependencies, review/promotion policy, convergence visibility, emergency control and disaster-recovery boundary. GitOps strengthens an intent-to-operation loop; it does not remove the need to design the intent or prove the outcome.</p>
+<h2 id="8--predict-before-checking">8 · Predict before checking</h2>
+<ol>
+<li>Does a repository of YAML alone satisfy all four OpenGitOps principles?</li>
+<li>Does enabling auto-sync automatically enable pruning and self-heal?</li>
+<li>Can an Application be Synced while a requested image is unusable?</li>
+<li>Is a live-only rollback durable if the managed source still requests the bad template?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Automatic pull and continuous reconciliation are also required.</li>
+<li>No. The implementation&#39;s policy settings are distinct.</li>
+<li>Yes. Matching intent and successful operation are different signals.</li>
+<li>Not reliably. A successful configured self-heal can restore the source&#39;s intent.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The dictionary drift model and example YAML parsing passed offline on <strong>28 November 2026</strong>. Argo CD was not installed or connected, and sync, self-heal, pruning, automatic pull and resource-health behavior were not executed. The course cluster API was unavailable. <a href="../labs/39-44-delivery/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<p>The OpenGitOps/Argo CD documentation sites returned HTTP 403 to the research client. The materials below were read from the projects&#39; <strong>official source repositories</strong> instead; they are primary documentation, not third-party summaries.</p>
+<ul>
+<li><strong>[S1]</strong> <a href="https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md">OpenGitOps principles</a> — declarative, versioned/immutable, automatically pulled and continuously reconciled state.</li>
+<li><strong>[S2]</strong> <a href="https://github.com/argoproj/argo-cd/blob/stable/docs/user-guide/auto_sync.md">Argo CD automated sync</a> — synchronization, self-healing, pruning, retries and rollback constraints.</li>
+<li><strong>[S3]</strong> <a href="https://github.com/argoproj/argo-cd/blob/stable/docs/operator-manual/health.md">Argo CD health assessment</a> — resource-specific health checks.</li>
+<li><strong>[S4]</strong> <a href="https://github.com/argoproj/argo-cd/blob/stable/docs/user-guide/helm.md">Argo CD Helm integration</a> — rendering and lifecycle ownership.</li>
+<li><strong>[S5]</strong> <a href="https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/">Kubernetes declarative object management</a> — desired manifests and apply behavior.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/docs/concepts/containers/images/">Kubernetes images</a> — tags and digest references.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0045-control-plane-resilience.html">Control plane and etcd resilience</a> — preserve the coordination paths on which delivery depends. Security and extension follow in <a href="0053-serviceaccounts-authentication.html">lessons 53–58</a>.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0043-cicd-integration.html" rel="prev">← Previous: CI/CD integration: promote evidence with an artifact</a><a href="0045-control-plane-resilience.html" rel="next">Next: Control plane and etcd resilience: preserve coordination →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

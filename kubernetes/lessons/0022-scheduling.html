@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scheduling: filter, score, and bind · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Scheduling: filter, score, and bind</h1></header><p class="import-note">Lesson 22 of 58 · Resources, placement and persistence · Prerequisite: <a href="0021-qos-eviction.html">Lesson 21</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-22">Reading edition</a></p><p><strong>Problem → feasible placement → execution handoff</strong> · About 35 minutes</p>
+<p><a href="0021-qos-eviction.html">Previous: QoS and eviction</a> · <a href="../index.html">Learning journey</a> · <a href="0023-affinity-topology.html">Next: affinity and topology spread</a></p>
+<p>Canvas frame <strong>22 · Scheduling — filter, score, bind</strong></p>
+<p><strong>Analogy:</strong> Scheduling is like checking requirements, ranking feasible stations, and assigning one before work starts.</p>
+<p><strong>Where it breaks:</strong> A bound Pod can still fail during image, storage, or application startup.</p>
+<p><strong>Web thread:</strong> The <code>web</code> Pod must fit a Node before its kubelet can run it. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-a-pod-exists-but-where-can-it-run">1 · The problem: a Pod exists, but where can it run?</h2>
+<p>Controllers create Pods to satisfy workload intent. The cluster may have many Nodes with different free request capacity, labels, taints, and access to storage. Someone must choose a machine that satisfies the Pod&#39;s requirements.</p>
+<p>Hard-coding machine names moves that responsibility into application configuration and makes replacement brittle. The <strong>scheduler</strong> watches unscheduled Pods and selects a feasible Node. It records assignment through the API; kubelet on that Node then handles execution. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 22"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Unscheduled Pod</strong>web: 500m CPU, pool=general</div><div class="trace-actor"><strong>2. Filter</strong>A lacks pool label; B has 250m free by requests</div><div class="trace-actor"><strong>3. Score and bind</strong>C passes filters → spec.nodeName=C</div><div class="trace-actor"><strong>4. Kubelet</strong>Pull image, mount storage, launch</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Request placement">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Reject infeasible Nodes">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Bind a feasible candidate">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Start assigned work">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The Pod exists without a Node assignment. Its requirements constrain feasible placement.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Unscheduled Pod: Request placement.</strong> web: 500m CPU, pool=general. The Pod exists without a Node assignment. Its requirements constrain feasible placement.</li><li><strong>Filter: Reject infeasible Nodes.</strong> A lacks pool label; B has 250m free by requests. A hard mismatch cannot be repaired by a high preference score.</li><li><strong>Score and bind: Bind a feasible candidate.</strong> C passes filters → spec.nodeName=C. Scoring ranks candidates. The API records the chosen assignment; no candidate means pending work.</li><li><strong>Kubelet: Start assigned work.</strong> Pull image, mount storage, launch. Binding is not readiness. Startup can still fail after scheduling succeeded.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":22,"actors":["Unscheduled Pod","Filter","Score and bind","Kubelet"],"steps":[{"actor":0,"title":"Request placement","state":"web: 500m CPU, pool=general","why":"The Pod exists without a Node assignment. Its requirements constrain feasible placement."},{"actor":1,"title":"Reject infeasible Nodes","state":"A lacks pool label; B has 250m free by requests","why":"A hard mismatch cannot be repaired by a high preference score."},{"actor":2,"title":"Bind a feasible candidate","state":"C passes filters → spec.nodeName=C","why":"Scoring ranks candidates. The API records the chosen assignment; no candidate means pending work."},{"actor":3,"title":"Start assigned work","state":"Pull image, mount storage, launch","why":"Binding is not readiness. Startup can still fail after scheduling succeeded."}]}</script></section><section class="live-sim" data-sim="schedule" aria-label="Scheduling constraints"><h3>Scheduling constraints</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/22-scheduling.png" alt="Scheduling diagram: unscheduled Pod enters filtering, feasible Nodes are scored, assignment is bound through the API, and the selected Node&#39;s kubelet starts execution. Infeasible Nodes are excluded before scoring."></details>
+<p><a href="../diagrams/22-scheduling.png">Full-size diagram</a> · <a href="../diagrams/22-scheduling.svg">Vector SVG</a> · <a href="../diagrams/22-scheduling.excalidraw">Editable frame</a></p>
+<p>The pipeline is a simplified decision model. Its boxes are not packet-processing hops or separate appliances.</p>
+<h2 id="2--separate-creation-assignment-and-startup">2 · Separate creation, assignment, and startup</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Main actor</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Create workload execution intent</td>
+<td>Deployment/Job/other controller</td>
+<td>Pod exists with owner references and a template-derived spec</td>
+</tr>
+<tr>
+<td>Choose a feasible Node</td>
+<td>Scheduler</td>
+<td>Scheduling conditions/events and eventual assignment</td>
+</tr>
+<tr>
+<td>Record assignment</td>
+<td>Scheduler binding through API</td>
+<td>Pod <code>spec.nodeName</code></td>
+</tr>
+<tr>
+<td>Prepare and run</td>
+<td>Kubelet/runtime/storage/network integrations</td>
+<td>Container state, events, phase, readiness</td>
+</tr>
+</tbody></table>
+<p>Binding does not prove image pull, volume mount, process startup, or application readiness succeeded. A bound Pod can still be Pending. Conversely, a Pod without a Node assignment cannot start an ordinary container on a Node merely because its Deployment exists. [S1]</p>
+<h2 id="3--filter-before-scoring">3 · Filter before scoring</h2>
+<p><strong>Filtering</strong> removes infeasible Nodes. Resource requests, node selection, required affinity, taints, storage topology, and other configured checks can matter. The remaining Nodes are candidates, not guaranteed healthy future execution environments.</p>
+<p><strong>Scoring</strong> ranks feasible candidates using configured rules. Preferences can influence this ranking. A preferred Node does not become eligible if it fails a hard requirement. The scheduler binds the selected placement through the API. [S1, S2]</p>
+<p>If no Node is feasible, the Pod can remain unscheduled and be retried as relevant state changes. “Lots of idle CPU” cannot fix a missing required label, an unavailable compatible volume, or an untolerated taint.</p>
+<blockquote>
+<p><strong>Optional advanced note:</strong> the scheduling framework adds queueing, pre-filter, reserve/permit, and binding extension points implemented by plugins; scheduling and binding cycles can fail and retry. Filter → score → bind is the useful beginner abstraction. [S2]</p>
+</blockquote>
+<p>Priority/preemption can sometimes make room by removing lower-priority work. It cannot invent a Node label or repair an incompatible storage topology. Preemption is not a universal escape hatch for an over-constrained design. [S3]</p>
+<h2 id="4--lab-distinguish-a-valid-assignment-from-a-selector-mismatch">4 · Lab: distinguish a valid assignment from a selector mismatch</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/scheduling.yaml&quot;
+k -n resources-lab wait --for=condition=Ready pod/scheduler-ok --timeout=90s
+k -n resources-lab get pods -o wide
+k -n resources-lab describe pod selector-miss
+</code></pre>
+<p><code>scheduler-ok</code> has small resource requests and no intentionally impossible placement requirement. <code>selector-miss</code> requires:</p>
+<pre><code class="language-yaml">nodeSelector:
+  learning.example.com/pool: not-present
+</code></pre>
+<p>No local Node has that label. Inspect the specific condition and event rather than interpreting Pending alone:</p>
+<pre><code class="language-bash">k -n resources-lab get pod selector-miss -o jsonpath=&#39;{.spec.nodeName}{&quot;\n&quot;}{.status.conditions}{&quot;\n&quot;}&#39;
+k get nodes --show-labels
+</code></pre>
+<p>Expect a <code>FailedScheduling</code> event saying the Node did not match the Pod&#39;s affinity/selector and that preemption is not helpful. Removing other Pods would not satisfy the missing label.</p>
+<p>The CPU-overrequest fixture in <a href="0020-requests-limits.html">Lesson 20</a> demonstrates a different filter failure. Same broad symptom, different constraint.</p>
+<h2 id="5--tradeoffs-and-related-concepts">5 · Tradeoffs and related concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Benefit</th>
+<th>Cost or gap</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Let the scheduler choose</td>
+<td>Portable placement across feasible Nodes</td>
+<td>Requires accurate budgets and constraints</td>
+</tr>
+<tr>
+<td>Hard placement requirements</td>
+<td>Enforces necessary compatibility or separation</td>
+<td>Can leave work unscheduled when capacity/topology changes</td>
+</tr>
+<tr>
+<td>Soft placement preferences</td>
+<td>Allows graceful compromise</td>
+<td>Does not guarantee the preferred placement</td>
+</tr>
+<tr>
+<td>Direct <code>nodeName</code></td>
+<td>Explicit assignment for special cases</td>
+<td>Bypasses scheduler checks; can interact badly with delayed storage binding</td>
+</tr>
+<tr>
+<td>Add capacity</td>
+<td>May provide more feasible space</td>
+<td>Does not fix contradictory constraints automatically</td>
+</tr>
+</tbody></table>
+<p>Ordinary scheduling assigns unscheduled Pods; it does not live-migrate running processes or continuously rebalance all existing Pods whenever a better Node appears. Controller-driven replacement, deliberate descheduling/rebalancing, and application recovery are separate mechanisms. [S1, S4]</p>
+<p>Diagnose <strong>feasible capacity for this workload</strong>: a pool can have spare CPU yet zero Nodes satisfying a GPU, zone, taint, and affinity combination.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Can an assigned Pod still be Pending?</li>
+<li>Can a preferred affinity rule rescue a Node that fails a required rule?</li>
+<li>Can deleting lower-priority Pods fix a missing required Node label?</li>
+<li>Does adding a better Node move every running Pod to it?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Yes. Startup work may still be incomplete.</li>
+<li>No. Preferences rank feasible Nodes.</li>
+<li>No. The label requirement remains unsatisfied.</li>
+<li>No. Ordinary scheduling does not continuously migrate running Pods.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The small Pod is assigned to the local Node and becomes Ready; the selector-mismatch Pod stays Pending with an empty <code>spec.nodeName</code> and a <code>PodScheduled=False</code> / <code>Unschedulable</code> condition. Running-Pod migration and multi-node ranking are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kubernetes scheduler</a> — assignment, feasibility, filtering, scoring, and binding.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/">Scheduling framework</a> — plugins, cycles, and retries.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/">Pod priority and preemption</a> — role and limits of preemption.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/">Assigning Pods to Nodes</a> — placement controls and execution-time scope.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0023-affinity-topology.html">Affinity and topology spread</a> — define which placement relationships matter.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0021-qos-eviction.html" rel="prev">← Previous: QoS and eviction: classify budgets, distinguish failure paths</a><a href="0023-affinity-topology.html" rel="next">Next: Affinity and topology spread: placement relationships →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

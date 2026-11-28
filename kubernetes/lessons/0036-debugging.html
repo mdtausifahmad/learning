@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Debugging: evidence across the request path · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Debugging: evidence across the request path</h1></header><p class="import-note">Lesson 36 of 58 · Safe change and operations · Prerequisite: <a href="0035-metrics-alerts.html">Lesson 35</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-36">Reading edition</a></p><p><strong>Problem → bounded hypotheses → verify the original symptom</strong> · About 40 minutes</p>
+<p><a href="0035-metrics-alerts.html">Previous: metrics and alerts</a> · <a href="../index.html">Learning journey</a> · <a href="0037-pod-autoscaling.html">Next: Pod autoscaling</a></p>
+<p>Canvas frame <strong>36 · Debugging — evidence across the request path</strong></p>
+<h2 id="1--the-problem-the-same-symptom-has-many-possible-causes">1 · The problem: the same symptom has many possible causes</h2>
+<p>The <code>web</code> request fails. Restarting everything might remove evidence while leaving an incorrect Service port unchanged. A Running Pod, successful DNS response or populated EndpointSlice each proves only one part of the system.</p>
+<p>Debugging is a method: scope the failing operation, form a hypothesis about one boundary, gather evidence, make a narrow repair, and repeat the original operation. Kubernetes exposes API state, conditions, events, logs and execution tools to support that method. [S1–S4]</p>
+<p><strong>Analogy:</strong> Trace a plumbing fault by testing pressure at successive accessible points.</p>
+<p><strong>Where it breaks:</strong> Distributed-system observations are asynchronous, and a diagnostic connection may use a different path or identity from the real client.</p>
+<p><strong>Web thread:</strong> Reconstruct the concepts already learned: client → name resolution → Service forwarding → eligible backend listener → application. EndpointSlices describe backend intent; they are not a server that every request passes through.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 36"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Original symptom</strong>Client cannot GET web:80</div><div class="trace-actor"><strong>2. DNS boundary</strong>web resolves to ClusterIP</div><div class="trace-actor"><strong>3. Service boundary</strong>Service targetPort=9999; app listens 8080</div><div class="trace-actor"><strong>4. Backend boundary</strong>Set targetPort=8080; original GET succeeds</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Name the failed outcome">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Test name resolution">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Inspect backend mapping">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Repair and retest">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Keep the request, caller, namespace and expected response concrete.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Original symptom: Name the failed outcome.</strong> Client cannot GET web:80. Keep the request, caller, namespace and expected response concrete.</li><li><strong>DNS boundary: Test name resolution.</strong> web resolves to ClusterIP. This narrows the hypothesis; it does not prove connection or application behavior.</li><li><strong>Service boundary: Inspect backend mapping.</strong> Service targetPort=9999; app listens 8080. A valid Service object can still describe the wrong data path.</li><li><strong>Backend boundary: Repair and retest.</strong> Set targetPort=8080; original GET succeeds. Verify the original symptom after the smallest supported repair. A green unrelated command is insufficient evidence.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":36,"actors":["Original symptom","DNS boundary","Service boundary","Backend boundary"],"steps":[{"actor":0,"title":"Name the failed outcome","state":"Client cannot GET web:80","why":"Keep the request, caller, namespace and expected response concrete."},{"actor":1,"title":"Test name resolution","state":"web resolves to ClusterIP","why":"This narrows the hypothesis; it does not prove connection or application behavior."},{"actor":2,"title":"Inspect backend mapping","state":"Service targetPort=9999; app listens 8080","why":"A valid Service object can still describe the wrong data path."},{"actor":3,"title":"Repair and retest","state":"Set targetPort=8080; original GET succeeds","why":"Verify the original symptom after the smallest supported repair. A green unrelated command is insufficient evidence."}]}</script></section><section class="live-sim" data-sim="service" aria-label="Service backend membership"><h3>Service backend membership</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/36-debugging.png" alt="Debugging tests separate name resolution, the Service backend port contract and the actual Pod listener, then repair targetPort and retest the original Service request."></details>
+<p><a href="../diagrams/markdown/36-debugging.png">Full-size diagram</a> · <a href="../diagrams/36-debugging.svg">Vector SVG</a> · <a href="../diagrams/36-debugging.excalidraw">Editable frame</a></p>
+<h2 id="2--start-with-identity-and-a-question">2 · Start with identity and a question</h2>
+<p>Record namespace, object UID, time, desired configuration and the exact failing client operation before intervening. Inspect the workload and Pod separately. A status label is a clue, not a complete cause. [S1, S2]</p>
+<table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Next useful question</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pod Pending, PodScheduled false</td>
+<td>What requests or hard placement constraints prevent assignment?</td>
+</tr>
+<tr>
+<td>Scheduled but container waiting</td>
+<td>Is image access, configuration, volume mount or startup blocking it?</td>
+</tr>
+<tr>
+<td>Repeated container restarts</td>
+<td>What were exit reason/code, previous logs and probe results?</td>
+</tr>
+<tr>
+<td>Running but not Ready</td>
+<td>Which readiness condition fails, and does it reflect the intended traffic contract?</td>
+</tr>
+<tr>
+<td>Ready but Service request fails</td>
+<td>Do selector, endpoints, protocol, targetPort, policy and listener agree?</td>
+</tr>
+<tr>
+<td>Kubernetes signals look healthy</td>
+<td>Does the actual application/dependency operation work?</td>
+</tr>
+</tbody></table>
+<p>Events can be useful and transient. Preserve their timestamps and messages; absence of an event is not proof that a failure never happened. Inspect current and previous container logs before a replacement erases local access to evidence. [S2, S3]</p>
+<h2 id="3--lab-dns-succeeds-but-the-service-targets-the-wrong-port">3 · Lab: DNS succeeds, but the Service targets the wrong port</h2>
+<p>Run <a href="../labs/30-38-operations/index.html">shared setup</a>, then:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k apply -f &quot;$COURSE_LAB/debug-service.yaml&quot;
+k -n operations-lab get pods -l app=web -o wide
+k -n operations-lab describe service debug-web
+k -n operations-lab get endpointslices -l kubernetes.io/service-name=debug-web -o yaml
+k -n operations-lab exec client -- nslookup -type=A debug-web.operations-lab.svc.cluster.local.
+k -n operations-lab exec client -- wget -qO- -T 3 http://debug-web.operations-lab.svc/
+</code></pre>
+<p>The name resolves, but the request fails. The fixture&#39;s Service selects the ready <code>web</code> Pods and sends traffic to <strong>8081</strong>, while the application listens on <strong>8080</strong>. Confirm the listener through a direct Pod request:</p>
+<pre><code class="language-bash">DEBUG_POD=&quot;$(course_ops_pod web)&quot;
+DEBUG_IP=&quot;$(k -n operations-lab get pod &quot;$DEBUG_POD&quot; -o jsonpath=&#39;{.status.podIP}&#39;)&quot;
+k -n operations-lab exec client -- wget -qO- -T 3 &quot;http://$DEBUG_IP:8080/&quot;
+k -n operations-lab describe pod &quot;$DEBUG_POD&quot;
+k -n operations-lab logs &quot;$DEBUG_POD&quot; -c web --tail=30 --timestamps
+</code></pre>
+<p>Direct success narrows the hypothesis. It does not by itself prove every Service, NetworkPolicy or external path works. Repair the observed contract and repeat the failing path:</p>
+<pre><code class="language-bash">k -n operations-lab patch service debug-web --type=json \
+  -p=&#39;[{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/spec/ports/0/targetPort&quot;,&quot;value&quot;:8080}]&#39;
+k -n operations-lab get endpointslices -l kubernetes.io/service-name=debug-web -o yaml
+k -n operations-lab exec client -- wget -qO- -T 3 http://debug-web.operations-lab.svc/
+</code></pre>
+<p>Allow controller propagation before interpreting the final request. The verifier polls until that same Service request works:</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section debugging
+</code></pre>
+<p>The YAML deliberately retains the broken port so the exercise can be reset by reapplying it. The live narrow repair should become a reviewed source fix in a real release workflow; another reconciler could otherwise put the error back.</p>
+<h2 id="4--choose-the-diagnostic-tool-for-the-boundary">4 · Choose the diagnostic tool for the boundary</h2>
+<p><code>kubectl exec</code> runs a command in an existing container and requires that executable to exist there. Minimal images may lack a shell or network tools. <code>kubectl debug</code> can add an ephemeral diagnostic container, create a debug copy or support Node debugging, subject to permissions and runtime capabilities. These are different interventions with different access and execution effects. [S3]</p>
+<p>This lab uses the existing separate client Pod. It does not add ephemeral containers or run privileged Node diagnostics. A successful port-forward would also exercise a different path from the original Service client, so use it to narrow a problem and then validate the original route. [S3, S4]</p>
+<h2 id="5--tradeoffs-and-remaining-problems">5 · Tradeoffs and remaining problems</h2>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Cost or limitation</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Inspect API state</td>
+<td>Reports may lag actual execution</td>
+<td>Correlate with direct, time-scoped observations</td>
+</tr>
+<tr>
+<td>Restart quickly</td>
+<td>Can erase evidence and hide recurrence</td>
+<td>Capture reason, logs and identity before repair</td>
+</tr>
+<tr>
+<td>Test a direct Pod endpoint</td>
+<td>Bypasses parts of the original route</td>
+<td>Retest the original client path</td>
+</tr>
+<tr>
+<td>Add powerful debug tooling</td>
+<td>Extra access and cluster mutation</td>
+<td>Scoped roles, controlled tools and a recorded hypothesis</td>
+</tr>
+<tr>
+<td>Fix a live field</td>
+<td>Desired-state automation may overwrite it</td>
+<td>Review and reconcile the authoritative manifest</td>
+</tr>
+</tbody></table>
+<p>At staff level, reduce investigation time with a maintained dependency map, known probes and runbooks that explain what each observation proves. Preserve uncertainty: a single successful request is evidence for that time, source and path, not proof of every route under load.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Does successful DNS resolution prove the application port is correct?</li>
+<li>Does a Ready endpoint guarantee the Service&#39;s targetPort matches the listener?</li>
+<li>Does direct Pod success verify the Service forwarding path?</li>
+<li>What must the final retest exercise?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Lookup and connection are separate operations.</li>
+<li>No. Readiness may check a different port/path.</li>
+<li>No. It narrows the failure boundary.</li>
+<li>The original failing operation through its original route and relevant client identity.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, DNS resolved, the wrong-port Service request failed, and Pod-IP port 8080 succeeded. EndpointSlices showed target port 8081 before repair. Changing targetPort to 8080 restored the original Service request. Ephemeral-container and Node-debug paths were not tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/tasks/debug/debug-application/">Debug applications</a> — investigation entry points.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/">Debug Pods</a> — state, events and execution failures.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/">Debug running Pods</a> — exec, ephemeral containers, copied Pods and Node diagnostics.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/">Debug Services</a> — DNS, Service settings, selectors and backend tests.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0037-pod-autoscaling.html">Pod autoscaling</a> — distinguish desired replica count from per-Pod resource size.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0035-metrics-alerts.html" rel="prev">← Previous: Metrics and alerts: samples to actionable signals</a><a href="0037-pod-autoscaling.html" rel="next">Next: Pod autoscaling: replicas and resource size →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

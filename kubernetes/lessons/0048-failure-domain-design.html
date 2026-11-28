@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Failure-domain design: separate correlated failures · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Failure-domain design: separate correlated failures</h1></header><p class="import-note">Lesson 48 of 58 · Resilience and platform judgment · Prerequisite: <a href="0047-upgrades-api-compatibility.html">Lesson 47</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-48">Reading edition</a></p><p><strong>Problem → independent placement → useful surviving capacity</strong> · About 40 minutes</p>
+<p><a href="0047-upgrades-api-compatibility.html">Previous: upgrades and API compatibility</a> · <a href="../index.html">Learning journey</a> · <a href="0049-multi-tenancy.html">Next: multi-tenancy</a></p>
+<p>Canvas frame <strong>48 · Failure domains — separate correlated failures</strong></p>
+<h2 id="1--the-problem-three-copies-can-fail-together">1 · The problem: three copies can fail together</h2>
+<p><code>web</code> has three healthy replicas, but all run in one zone. A zone outage removes all three. Alternatively, the Pods span zones while every instance needs a database or volume available only in the lost zone. Replica count measures copies; it does not establish independence or useful service after a correlated failure. [S1]</p>
+<p>Earlier lessons supplied topology labels, affinity and spread. Staff-level design starts a step earlier: <strong>which event must this service survive, at what degraded capacity, and with what data guarantee?</strong> Only then can you choose placement, reserve capacity and dependency topology.</p>
+<p><strong>Analogy:</strong> Keep emergency supplies in different buildings.</p>
+<p><strong>Where it breaks:</strong> Separate addresses help little if every building shares the same flooded road or power source. Kubernetes topology labels describe placement domains; they do not certify physical independence.</p>
+<p><strong>Web thread:</strong> Follow the entire operation: user → entry point → <code>web</code> → data service, with DNS, identity and platform coordination as dependencies where needed.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 48"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Failure domains</strong>Zone east can fail as one event</div><div class="trace-actor"><strong>2. Placement</strong>Two replicas east; one west</div><div class="trace-actor"><strong>3. Surviving resources</strong>Only one west replica survives</div><div class="trace-actor"><strong>4. Dependencies</strong>Database or storage may still be east-only</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Name correlated failures">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Inspect actual placement">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Remove a whole domain">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Follow the full dependency graph">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Replicas count instances; domains identify shared failure boundaries.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Failure domains: Name correlated failures.</strong> Zone east can fail as one event. Replicas count instances; domains identify shared failure boundaries.</li><li><strong>Placement: Inspect actual placement.</strong> Two replicas east; one west. A spread intention needs labels, eligible capacity and observed placement.</li><li><strong>Surviving resources: Remove a whole domain.</strong> Only one west replica survives. Check usable resource headroom and required rollout/recovery capacity in surviving domains.</li><li><strong>Dependencies: Follow the full dependency graph.</strong> Database or storage may still be east-only. Application spread alone does not establish end-to-end resilience.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":48,"actors":["Failure domains","Placement","Surviving resources","Dependencies"],"steps":[{"actor":0,"title":"Name correlated failures","state":"Zone east can fail as one event","why":"Replicas count instances; domains identify shared failure boundaries."},{"actor":1,"title":"Inspect actual placement","state":"Two replicas east; one west","why":"A spread intention needs labels, eligible capacity and observed placement."},{"actor":2,"title":"Remove a whole domain","state":"Only one west replica survives","why":"Check usable resource headroom and required rollout/recovery capacity in surviving domains."},{"actor":3,"title":"Follow the full dependency graph","state":"Database or storage may still be east-only","why":"Application spread alone does not establish end-to-end resilience."}]}</script></section><section class="live-sim" data-sim="domains" aria-label="Correlated zone failure"><h3>Correlated zone failure</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/48-failure-domain-design.png" alt="Six web replicas across three zones; after losing one zone aggregate capacity survives, but hard spread and storage restrictions can still prevent replacement."></details>
+<p><a href="../diagrams/markdown/48-failure-domain-design.png">Full-size diagram</a> · <a href="../diagrams/48-failure-domain-design.svg">Vector SVG</a> · <a href="../diagrams/48-failure-domain-design.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-overlay-failure-boundaries-on-the-existing-map">2 · Architecture fit: overlay failure boundaries on the existing map</h2>
+<p>A failure domain is a set of resources that can become unavailable together under a chosen event. Host, rack, zone and region are useful candidates. A shared DNS service, network path, configuration error or deployment can create correlated failure beyond those physical boundaries.</p>
+<p>Kubernetes uses labels such as <code>topology.kubernetes.io/zone</code> and <code>kubernetes.io/hostname</code> to express placement relationships. Scheduling constraints act on available, eligible topology; the cloud, network and storage implementations supply the real infrastructure behavior. [S1, S2]</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Question to answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Control plane and etcd</td>
+<td>Does a communicating voting majority survive, and can clients reach a healthy API endpoint?</td>
+</tr>
+<tr>
+<td>Worker capacity</td>
+<td>Can surviving Nodes host the required requests under all relevant constraints?</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>Are replicas independent enough, and can they serve degraded demand?</td>
+</tr>
+<tr>
+<td>Storage/data</td>
+<td>Are the required data and consistency guarantees available in surviving domains?</td>
+</tr>
+<tr>
+<td>Traffic/dependencies</td>
+<td>Can users reach the application and can it reach each required dependency?</td>
+</tr>
+</tbody></table>
+<p>This is the architecture from <a href="0045-control-plane-resilience.html">45</a>, now evaluated under an explicit event. A control plane spread across zones does not automatically spread application data.</p>
+<h2 id="3--mechanism-count-eligible-capacity-then-test-placement">3 · Mechanism: count eligible capacity, then test placement</h2>
+<p>The exercise has three zones, each with <strong>four usable workload slots and two running <code>web</code> replicas</strong>. Desired replicas are six. Losing zone A leaves four running replicas and eight total slots across B and C.</p>
+<p>Eight slots can hold six replicas in aggregate. Replacement still depends on individual Node fit, labels, taints, placement policy, storage and any shared dependency. A slot here is a teaching simplification for an already compatible resource bundle, not a scheduler primitive.</p>
+<p>Now choose this hard topology-spread policy: <code>maxSkew: 1</code>, <code>minDomains: 3</code>, <code>whenUnsatisfiable: DoNotSchedule</code>. Assume only B and C remain eligible domains and each has two matching Pods. With fewer eligible domains than <code>minDomains</code>, the global minimum used for skew becomes <strong>zero</strong>. Adding a Pod to B produces <code>3 - 0 = 3</code>, exceeding the permitted skew of one. Placement is blocked in this case despite spare aggregate capacity. [S2]</p>
+<p>This is why “spread across three zones” needs an explicit degraded-mode decision. Prefer a soft rule when accepting skew is the intended failure behavior, or design a reviewed policy transition. Neither option guarantees placement: the remaining scheduler filters still apply. <code>minDomains</code> is used with <code>DoNotSchedule</code>; it is not an instruction to manufacture another zone.</p>
+<h2 id="4--data-topology-and-maintenance-policies-have-different-jobs">4 · Data topology and maintenance policies have different jobs</h2>
+<p>A storage backend may restrict a volume to particular topology. <code>WaitForFirstConsumer</code> lets supported provisioning/binding account for Pod scheduling constraints, but it does not turn a zone-bound disk into cross-zone replicated data. Choose storage replication and recovery according to the application&#39;s consistency and recovery needs. [S3]</p>
+<p>A PDB governs covered voluntary evictions; it cannot stop a zone outage. Likewise, a running replica outside the failed zone is useful only if it can obtain the data and dependencies needed for its operation. Revisit <a href="0025-persistent-storage.html">storage</a>, <a href="0033-disruption-budgets.html">disruption budgets</a> and <a href="0046-backup-disaster-recovery.html">disaster recovery</a> together.</p>
+<h2 id="5--lab-find-the-gap-between-arithmetic-and-recovery">5 · Lab: find the gap between arithmetic and recovery</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section failure_domains
+</code></pre>
+<p>Read the <a href="../labs/45-52-staff/spread.example.yaml">spread fragment</a>. The model checks eight surviving slots against six desired replicas and reproduces the selected hard-spread skew calculation. It does not implement scheduler eligibility, evict Pods, attach volumes or induce a zone outage.</p>
+<p>In the <a href="../labs/45-52-staff/design-review.html">design worksheet</a>, draw one line around each shared dependency. For a declared zone failure, mark every lost capability before counting replacement Pods. Record both immediate surviving throughput and eventual recovery capacity; they can differ substantially.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Tradeoff</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hard cross-zone placement</td>
+<td>Protects distribution but can block degraded replacement</td>
+<td>Explicit degraded-mode policy and rehearsal</td>
+</tr>
+<tr>
+<td>Soft spread</td>
+<td>Allows more placement but weaker distribution</td>
+<td>Verify actual placement and monitor concentration</td>
+</tr>
+<tr>
+<td>Cross-zone data replication</td>
+<td>Extra latency, traffic cost and consistency choices</td>
+<td>Match the data system&#39;s guarantees to the operation</td>
+</tr>
+<tr>
+<td>Reserve capacity</td>
+<td>Recurring cost</td>
+<td>Size against an explicit failure and change scenario</td>
+</tr>
+<tr>
+<td>Multiple clusters/regions</td>
+<td>More fleet and data coordination work</td>
+<td>Use when the required boundary justifies the complexity</td>
+</tr>
+</tbody></table>
+<p>At staff level, document the failure assumption, surviving user capacity, transition behavior and owner of any policy change. “Multi-zone” alone is too vague to review.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Do three replicas in one zone establish zone resilience?</li>
+<li>Do eight surviving slots prove all six desired replicas can run?</li>
+<li>In the selected two-eligible-domain example, what skew does the next placement produce?</li>
+<li>Does topology-aware volume provisioning supply a data-replication protocol?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No; their placement shares that failure domain.</li>
+<li>No; placement and dependency constraints can still block them.</li>
+<li>Three: target count three minus global minimum zero.</li>
+<li>No. Provisioning topology and replicated application data are separate mechanisms.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The capacity and selected skew checks passed offline on <strong>28 November 2026</strong>. No actual zone failure, scheduler decision, storage attachment or useful-request recovery was tested. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/setup/best-practices/multiple-zones/">Running in multiple zones</a> — control plane, Nodes, networking and storage considerations.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/">Pod topology spread constraints</a> — eligibility, skew, hard/soft behavior and <code>minDomains</code>.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/storage/storage-classes/">StorageClasses</a> — binding mode and allowed topology.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0049-multi-tenancy.html">Multi-tenancy</a> — decide which boundaries teams or customers need when infrastructure is shared.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0047-upgrades-api-compatibility.html" rel="prev">← Previous: Upgrades and API compatibility: manage change over time</a><a href="0049-multi-tenancy.html" rel="next">Next: Multi-tenancy: choose the sharing boundary →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

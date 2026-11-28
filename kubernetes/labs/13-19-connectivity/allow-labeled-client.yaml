@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-labeled-client
+  namespace: connectivity-lab
+spec:
+  podSelector:
+    matchLabels:
+      app: net-web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # Both requirements below belong to ONE peer: namespace AND Pod label.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: connectivity-lab
+          podSelector:
+            matchLabels:
+              access: allowed
+      ports:
+        - protocol: TCP
+          port: 8080

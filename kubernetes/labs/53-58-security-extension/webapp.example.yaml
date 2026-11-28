@@ -1,0 +1,9 @@
+# Synthetic course instance, not a deployable application.
+apiVersion: course.example/v1
+kind: WebApp
+metadata:
+  name: web
+  namespace: apps
+spec:
+  replicas: 3
+  image: registry.example.invalid/course/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

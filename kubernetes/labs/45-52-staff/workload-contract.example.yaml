@@ -1,0 +1,10 @@
+# Plain teaching input for a local renderer. Not an installed CRD or Kubernetes API.
+contractVersion: v1
+service: web
+namespace: platform-example
+owner: catalogue-team
+image: registry.example.invalid/course/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+replicas: 3
+cpuMillis: 1000
+memoryMiB: 512
+sloRef: web-eligible-requests

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Resources and persistence lab · Lessons 20–29 · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Resources and persistence lab · Lessons 20–29</h1></header><h1 id="resources-and-persistence-lab--lessons-2029">Resources and persistence lab · Lessons 20–29</h1>
+<p>Use the local cluster from <a href="../../lessons/0007-local-cluster-kubectl.html">Lesson 07</a>. Every helper and verifier request supplies the dedicated kubeconfig and <code>kind-k8s-visual-lab</code> context. These examples use the namespace <code>resources-lab</code> and public teaching data.</p>
+<p>Read the individual lesson, predict the outcome, then run its experiment. Basic volume lifetimes are introduced inside Lesson 25 before PV/PVC and StorageClass mechanics.</p>
+<h2 id="prepare-and-inspect">Prepare and inspect</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k get nodes -o wide
+k get storageclasses
+</code></pre>
+<p><code>env.sh</code> defines three helpers:</p>
+<ul>
+<li><code>k</code> — <code>kubectl</code> pinned to the course kubeconfig and context.</li>
+<li><code>course_resource_pod APP</code> — prints the <strong>name</strong> (not IP) of one ready, non-terminating Pod labelled <code>app=APP</code>; it fails rather than waits if none is ready.</li>
+<li><code>course_replacement_pod APP OLD_UID</code> — waits up to 120 seconds for a ready Pod whose UID differs from <code>OLD_UID</code>, then prints its name. Use it after deleting a managed Pod; rollout status alone can report stale readiness.</li>
+</ul>
+<p>The recorded installation has one Kubernetes v1.37.0 Linux Node, 2 allocatable CPUs, and a <code>standard</code> StorageClass using local-path provisioning with WaitForFirstConsumer and Delete reclaim policy. These are observed local settings, not requirements of every Kubernetes cluster. The storage manifests explicitly request this installed class.</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Fixtures / observation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../../lessons/0020-requests-limits.html">20 · Requests and limits</a></td>
+<td><code>resources.yaml</code>: oversized request, readable cgroup limits, bounded container OOM</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0021-qos-eviction.html">21 · QoS and eviction</a></td>
+<td><code>qos.yaml</code>, <code>eviction.json</code>: classification and explicit Eviction subresource</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0022-scheduling.html">22 · Scheduling</a></td>
+<td><code>scheduling.yaml</code>: valid assignment and impossible selector</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0023-affinity-topology.html">23 · Affinity and spread</a></td>
+<td><code>affinity.yaml</code>, <code>spread.yaml</code>: one-domain constraints and co-location</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0024-taints-tolerations.html">24 · Taints and tolerations</a></td>
+<td><code>taints.yaml</code>: bounded temporary NoSchedule experiment</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0025-persistent-storage.html">25 · Persistent storage</a></td>
+<td><code>pvc.yaml</code>, <code>volume-reader.yaml</code>: PVC versus emptyDir across replacement</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0026-statefulsets.html">26 · StatefulSets</a></td>
+<td><code>statefulset.yaml</code>: member identity, distinct claims, retention and reuse</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0027-jobs.html">27 · Jobs</a></td>
+<td><code>jobs.yaml</code>: indexed successes and intentional bounded failure</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0028-cronjobs.html">28 · CronJobs</a></td>
+<td><code>cronjob.yaml</code>: starts suspended; actual scheduled Job verified separately</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0029-daemonsets.html">29 · DaemonSets</a></td>
+<td><code>daemonset.yaml</code>: eligible Node coverage and agent replacement</td>
+</tr>
+</tbody></table>
+<p>Do not apply the whole directory indiscriminately. Eviction is a subresource operation, some Pods deliberately remain Pending or terminate unsuccessfully, and each experiment has its own reset/cleanup behavior.</p>
+<h2 id="automated-observations">Automated observations</h2>
+<pre><code class="language-bash">python3 scripts/verify-resource-lessons.py
+</code></pre>
+<p>Or repeat one section:</p>
+<pre><code class="language-bash">python3 scripts/verify-resource-lessons.py --section storage
+</code></pre>
+<p>Supported sections: <code>resources</code>, <code>qos</code>, <code>scheduling</code>, <code>placement</code>, <code>taints</code>, <code>storage</code>, <code>statefulsets</code>, <code>jobs</code>, <code>cronjobs</code>, <code>daemonsets</code>.</p>
+<p>The verifier uses Python&#39;s standard library and the existing kubectl. It checks that its target is the named single-node course cluster. It:</p>
+<ul>
+<li>Resets only named resource/QoS/scheduling teaching Pods and named teaching Jobs when their sections run.</li>
+<li>Constrains the OOM writer to a <strong>32 MiB container memory limit</strong>; it does not induce Node-wide pressure.</li>
+<li>Adds only the owned teaching <strong>NoSchedule</strong> taint, removes it in <code>finally</code>, and verifies its removal. It never applies NoExecute.</li>
+<li>Cleans up the affinity/spread demonstration after recording its expected ready/Pending split.</li>
+<li>Writes public marker files to PVCs and compares them after Pod replacement. StatefulSet markers are independent of its startup-generated identity file.</li>
+<li>Temporarily unsuspends <code>heartbeat</code>, observes a new controller-owned scheduled Job, then suspends it in <code>finally</code> and verifies completion.</li>
+<li>Checks that prior course <code>web</code> Deployments retain their ready replicas.</li>
+</ul>
+<p>Results are in <a href="verification.json">verification.json</a>. The record contains observations and explicit limits, not Secret contents. The complete set of sections passed on <strong>22 November 2026</strong>; StatefulSet marker checks were then strengthened and that section passed again.</p>
+<h2 id="expected-final-state">Expected final state</h2>
+<p><code>request-too-large</code> and <code>selector-miss</code> can remain Pending intentionally. <code>bounded-oom</code> is terminated, the failure Job is Failed, and the Indexed Job is Complete. These outcomes demonstrate different contracts. The BestEffort fixture is absent after API eviction because it is a standalone Pod.</p>
+<p>The teaching taint is removed; both taint fixtures can then run. <code>heartbeat</code> is suspended. PVCs, the storage reader, the two StatefulSet members, and the DaemonSet agent remain for inspection. Finished Job fixtures have a one-day TTL. Other sections can be reset explicitly by their verifier section.</p>
+<p>The class uses <strong>Delete</strong> PV reclaim policy. This lab intentionally retains PVCs and their data. Deleting <code>resources-lab</code>, <code>course-data</code>, or the StatefulSet&#39;s retained claims is not the cleanup demonstrated here; it can release/delete the backing teaching volumes. Removing a reader Pod does not delete its claim.</p>
+<h2 id="what-these-checks-do-and-do-not-establish">What these checks do and do not establish</h2>
+<table>
+<thead>
+<tr>
+<th>Tested</th>
+<th>Not tested</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Oversized request blocked and container OOM observed</td>
+<td>Node-pressure eviction order or CPU throttling performance</td>
+</tr>
+<tr>
+<td>QoS classes and API eviction</td>
+<td>PDB interaction under induced failures</td>
+</tr>
+<tr>
+<td>One-domain affinity/spread and temporary taint filtering</td>
+<td>Multi-node ranking, zone failure, NoExecute timing</td>
+</tr>
+<tr>
+<td>PVC marker survives Pod replacement; emptyDir marker disappears</td>
+<td>Node/cluster loss, replicated storage, backup/restore, filesystem quota enforcement</td>
+</tr>
+<tr>
+<td>StatefulSet UID replacement and claim/data reuse</td>
+<td>Database consensus, replication, fencing, or failover</td>
+</tr>
+<tr>
+<td>Job indexes and retry exhaustion</td>
+<td>Exactly-once business effects</td>
+</tr>
+<tr>
+<td>Actual CronJob controller creates a scheduled Job</td>
+<td>Overlap and missed-schedule failure scenarios</td>
+</tr>
+<tr>
+<td>One eligible DaemonSet agent and replacement</td>
+<td>Node addition/removal or real telemetry delivery</td>
+</tr>
+</tbody></table>
+<p>Each lesson links the official Kubernetes sources for its documented behavior. An observed local path is not promoted to a universal implementation guarantee.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="../13-19-connectivity/index.html" rel="prev">← Previous: Connectivity and configuration lab · Lessons 13–19</a><a href="../30-38-operations/index.html" rel="next">Next: Lessons 30–38 · Safe change and operation →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

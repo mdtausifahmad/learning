@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Local cluster setup and kubectl: provision, target, observe · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Local cluster setup and kubectl: provision, target, observe</h1></header><p class="import-note">Lesson 7 of 58 · Foundations: intent becomes execution · Prerequisite: <a href="0006-api-objects-spec-status.html">Lesson 6</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-7">Reading edition</a></p><p><strong>Hands-on lab</strong> · Local cluster · About 45 minutes</p>
+<p><a href="0006-api-objects-spec-status.html">Previous: API objects, spec, and status</a> · <a href="../index.html">Learning journey</a> · Canvas frame <strong>07 · Local cluster &amp; kubectl — provision, target, observe</strong></p>
+<p>After this lesson, use the <a href="../reference/0001-01-07-synthesis.html">stage synthesis</a> to trace an API request to a running Pod.</p>
+<p><strong>Analogy:</strong> Choosing a kubectl context is like selecting a destination before using a remote control.</p>
+<p><strong>Where it breaks:</strong> A context name is local configuration, not proof the destination is safe or reachable.</p>
+<p><strong>Web thread:</strong> The lab context targets the local cluster where the <code>web</code> examples run. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="1--the-problem-diagrams-need-somewhere-to-test-our-predictions">1 · The problem: diagrams need somewhere to test our predictions</h2>
+<p>What does a real API object look like, and who replaces a deleted replica? A container alone lacks Kubernetes&#39; API server, scheduler, and controllers; a shared cluster adds other workloads and access policies. We use <strong>kind</strong> to create a local cluster and <strong>kubectl</strong> to read or change its objects. Installing kubectl alone does not create a cluster. [S1, S4]</p>
+<p>Goal: <strong>create a cluster, apply a Deployment, inspect it, verify HTTP, and predict how Kubernetes reacts.</strong></p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 7"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Podman</strong>Podman machine running</div><div class="trace-actor"><strong>2. kind</strong>kind cluster k8s-visual-lab</div><div class="trace-actor"><strong>3. kubectl context</strong>kubeconfig + kind-k8s-visual-lab</div><div class="trace-actor"><strong>4. Course namespace</strong>visual-lab/web has two replicas</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Provide local containers">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Create the named cluster">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Select an explicit target">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Declare and inspect">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>On macOS, the container engine runs in a Linux VM. A Node container is not an application Pod.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Podman: Provide local containers.</strong> Podman machine running. On macOS, the container engine runs in a Linux VM. A Node container is not an application Pod.</li><li><strong>kind: Create the named cluster.</strong> kind cluster k8s-visual-lab. kind runs Kubernetes Nodes as containers. The example is local and single-node.</li><li><strong>kubectl context: Select an explicit target.</strong> kubeconfig + kind-k8s-visual-lab. Context chooses cluster, user and default namespace. Check it before every experiment.</li><li><strong>Course namespace: Declare and inspect.</strong> visual-lab/web has two replicas. Inspect API objects, placement and readiness separately. Run commands from the kubernetes course directory.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":7,"actors":["Podman","kind","kubectl context","Course namespace"],"steps":[{"actor":0,"title":"Provide local containers","state":"Podman machine running","why":"On macOS, the container engine runs in a Linux VM. A Node container is not an application Pod."},{"actor":1,"title":"Create the named cluster","state":"kind cluster k8s-visual-lab","why":"kind runs Kubernetes Nodes as containers. The example is local and single-node."},{"actor":2,"title":"Select an explicit target","state":"kubeconfig + kind-k8s-visual-lab","why":"Context chooses cluster, user and default namespace. Check it before every experiment."},{"actor":3,"title":"Declare and inspect","state":"visual-lab/web has two replicas","why":"Inspect API objects, placement and readiness separately. Run commands from the kubernetes course directory."}]}</script></section><section class="live-sim" data-sim="reconcile" aria-label="Desired state and replacement"><h3>Desired state and replacement</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/07-local-cluster-kubectl.png" alt="Excalidraw: kubectl reads a dedicated kubeconfig and sends HTTPS requests to a local API server; kind provisions a node container inside Podman&#39;s Linux VM; control-plane and workload roles share that node; the lab proceeds through provision, target, declare, and observe."></details>
+<p><a href="../diagrams/07-local-cluster-kubectl.png">Full-size diagram</a> · <a href="../diagrams/07-local-cluster-kubectl.svg">Vector SVG</a> · <a href="../diagrams/07-local-cluster-kubectl.excalidraw">Editable Excalidraw frame</a></p>
+<p>Follow the kubectl request and kind provision arrows, then the nested boxes: <strong>Mac → Linux VM → kind node container → Kubernetes roles and workloads</strong>. These are containment boundaries, not independent failure domains.</p>
+<h2 id="2--understand-the-local-architecture">2 · Understand the local architecture</h2>
+<p>We use kind for a repeatable, disposable cluster. Multiple kind nodes can help practise placement, but they still share the laptop&#39;s hardware and failure domain. [S4, S5]</p>
+<h3 id="architecture-on-macos">Architecture on macOS</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>macOS</td>
+<td>Runs the terminal, kubectl, and kind clients</td>
+</tr>
+<tr>
+<td>Podman Linux VM</td>
+<td>Supplies the Linux kernel and outer container engine</td>
+</tr>
+<tr>
+<td>kind node container</td>
+<td>Acts as a Kubernetes node; contains the components for this lab</td>
+</tr>
+<tr>
+<td>kubelet + <strong>containerd</strong> inside the node</td>
+<td>Manage Kubernetes container execution</td>
+</tr>
+<tr>
+<td>Deployment → ReplicaSet → Pods</td>
+<td>Represent and manage the application workload</td>
+</tr>
+</tbody></table>
+<h2 id="3--prerequisites-and-lab-files">3 · Prerequisites and lab files</h2>
+<p>Run commands from the repository root. You need:</p>
+<ul>
+<li>macOS with Podman installed and a running Podman machine.</li>
+<li><code>kubectl</code> within one minor version of the cluster&#39;s Kubernetes version.</li>
+<li>kind v0.33.0 available at <code>./.local/bin/kind</code>.</li>
+<li>Internet access for the first node-image download.</li>
+<li>Enough local CPU and memory to run a single-node cluster.</li>
+</ul>
+<p>The lab pins kind v0.33.0 and Kubernetes v1.37.0 in the node image (arm64 and amd64). Check your tools and Podman machine:</p>
+<pre><code class="language-bash">kubectl version --client
+./.local/bin/kind version
+podman machine list
+podman info
+</code></pre>
+<p>If kind is not installed, use the expandable steps. The checksum below is for Apple Silicon; Intel Mac users should use the matching binary and checksum from the official instructions.</p>
+<details>
+<summary>Install kind v0.33.0 for Apple Silicon</summary>
+
+<pre><code class="language-bash">mkdir -p .local/bin
+curl -L --fail https://kind.sigs.k8s.io/dl/v0.33.0/kind-darwin-arm64 \
+  -o .local/bin/kind
+printf &#39;%s  %s\n&#39; \
+  &#39;0c8c7dbe5e23594a198b786c4bc13dacc101fa6196b0cb0b23a1ca44e61f4b4f&#39; \
+  &#39;.local/bin/kind&#39; | shasum -a 256 -c -
+chmod +x .local/bin/kind
+</code></pre>
+<p>For Intel Macs, get the matching binary and checksum from the <a href="https://kind.sigs.k8s.io/docs/user/quick-start/#installation">official kind installation instructions</a> and save it at <code>./.local/bin/kind</code>. For kubectl, follow the <a href="https://kubernetes.io/docs/tasks/tools/install-kubectl-macos/">macOS installation instructions</a>. Verify checksums before running binaries. [S3, S4, S13]</p>
+</details>
+
+<p>Start a stopped Podman machine with <code>podman machine start</code>. If none exists, run <code>podman machine init</code> and then start it. Rootless Podman has additional host requirements; see its documentation if kind cannot provision the node. [S4, S7, S14]</p>
+<p>The lab files:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Who consumes it?</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../labs/07-local-cluster/kind.yaml">kind.yaml</a></td>
+<td>kind</td>
+<td>Defines one control-plane node and a loopback API endpoint</td>
+</tr>
+<tr>
+<td><a href="../labs/07-local-cluster/namespace.yaml">namespace.yaml</a></td>
+<td>Kubernetes API</td>
+<td>Creates the lab&#39;s <code>learn</code> namespace</td>
+</tr>
+<tr>
+<td><a href="../labs/07-local-cluster/web.yaml">web.yaml</a></td>
+<td>Kubernetes API</td>
+<td>Declares two replicas of the example HTTP application</td>
+</tr>
+<tr>
+<td><code>labs/07-local-cluster/.state/kubeconfig</code></td>
+<td>kubectl</td>
+<td>Generated local cluster access settings and credentials</td>
+</tr>
+</tbody></table>
+<p>The first file is <strong>kind tool configuration</strong>, not a Kubernetes resource. Pass it to <code>kind create cluster --config</code>; do not submit it with <code>kubectl apply</code>. The other files are Kubernetes manifests. [S5]</p>
+<p>Kubernetes supports kubectl within one minor version of the API server. [S6]</p>
+<h2 id="4--create-and-explicitly-target-the-learning-cluster">4 · Create and explicitly target the learning cluster</h2>
+<p>Define these shell variables and helper in each terminal used for the lab:</p>
+<pre><code class="language-bash">LAB_DIR=&quot;$PWD/labs/07-local-cluster&quot;
+LAB_KUBECONFIG=&quot;$LAB_DIR/.state/kubeconfig&quot;
+mkdir -p &quot;$LAB_DIR/.state&quot;
+
+k() {
+  kubectl --kubeconfig &quot;$LAB_KUBECONFIG&quot; \
+    --context kind-k8s-visual-lab &quot;$@&quot;
+}
+</code></pre>
+<p><code>k</code> expands to kubectl with this kubeconfig and context, forwarding the remaining arguments unchanged.</p>
+<p>Check whether the cluster already exists:</p>
+<pre><code class="language-bash">KIND_EXPERIMENTAL_PROVIDER=podman ./.local/bin/kind get clusters
+</code></pre>
+<p>If <code>k8s-visual-lab</code> is not listed, create it:</p>
+<pre><code class="language-bash">KIND_EXPERIMENTAL_PROVIDER=podman ./.local/bin/kind create cluster \
+  --name k8s-visual-lab \
+  --config &quot;$LAB_DIR/kind.yaml&quot; \
+  --kubeconfig &quot;$LAB_KUBECONFIG&quot; \
+  --wait 180s
+</code></pre>
+<p>If it already exists but the dedicated kubeconfig is missing, export it:</p>
+<pre><code class="language-bash">KIND_EXPERIMENTAL_PROVIDER=podman ./.local/bin/kind export kubeconfig \
+  --name k8s-visual-lab \
+  --kubeconfig &quot;$LAB_KUBECONFIG&quot;
+</code></pre>
+<p>The initial node-image download may take time. <code>--wait</code> covers cluster/control-plane readiness, not application health. [S4]</p>
+<p>Inspect the target and its components:</p>
+<pre><code class="language-bash">k config current-context
+k config get-contexts
+k cluster-info
+k version
+k get nodes -o wide
+k get pods -n kube-system
+</code></pre>
+<p>Look for context <code>kind-k8s-visual-lab</code> and node <code>k8s-visual-lab-control-plane</code>. A <code>Ready</code> node is evidence about node readiness. It does not prove our application has been created, can start, or serves correct responses.</p>
+<h3 id="why-kubeconfig-and-context-matter">Why kubeconfig and context matter</h3>
+<p>A kubeconfig records cluster endpoints and authentication settings. A <strong>context groups a cluster, a user, and a default namespace</strong>; it selects settings but does not grant authorization. [S8]</p>
+<p>By default, kubectl can use <code>$HOME/.kube/config</code>. Our flags select the dedicated file and context without changing your usual default. <code>-n learn</code> selects the namespace for namespaced resources. [S8]</p>
+<p>Treat the kubeconfig as credentials. <code>.state/</code> and downloaded tools are ignored by Git; share the manifests, not the access file.</p>
+<h2 id="5--read-kubectl-as-a-sentence">5 · Read kubectl as a sentence</h2>
+<pre><code class="language-text">kubectl [target flags] VERB RESOURCE[/NAME] [operation flags]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Command in this lab</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>k get nodes</code></td>
+<td>List cluster-scoped Nodes</td>
+</tr>
+<tr>
+<td><code>k -n learn get deployment/web -o yaml</code></td>
+<td>Read one Deployment as YAML</td>
+</tr>
+<tr>
+<td><code>k apply -f &quot;$LAB_DIR/web.yaml&quot;</code></td>
+<td>Create or update objects from the file</td>
+</tr>
+<tr>
+<td><code>k -n learn logs deployment/web</code></td>
+<td>Read logs from one selected Pod</td>
+</tr>
+</tbody></table>
+<p><code>get</code> reads API records, <code>apply</code> changes intent, and <code>logs</code> retrieves execution evidence. Logs do not aggregate every replica. [S1, S9, S15]</p>
+<h2 id="6--declare-two-replicas-then-inspect-the-evidence">6 · Declare two replicas, then inspect the evidence</h2>
+<p>This excerpt from <a href="../labs/07-local-cluster/kind.yaml">kind.yaml</a> pins one control-plane node and its image:</p>
+<pre><code class="language-yaml">networking:
+  apiServerAddress: &quot;127.0.0.1&quot;
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+</code></pre>
+<p>Keep the API address on loopback; do not expose it on a shared network. Change the node image tag and digest together, using an image compatible with your kind version. Kind applies these settings when creating the cluster. [S5]</p>
+<p>These key settings from <a href="../labs/07-local-cluster/web.yaml">web.yaml</a> are an excerpt, not a complete manifest:</p>
+<pre><code class="language-yaml">spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/e2e-test-images/agnhost:2.53
+          command: [&quot;/agnhost&quot;]
+          args: [&quot;netexec&quot;, &quot;--http-port=8080&quot;]
+</code></pre>
+<p>For this exercise, safely change the replica count. Change the image only if it supports the same command and HTTP endpoint; adjust the command, arguments, or port as needed for another application.</p>
+<p>Apply the namespace first and then the application:</p>
+<pre><code class="language-bash">k apply -f &quot;$LAB_DIR/namespace.yaml&quot;
+k apply -f &quot;$LAB_DIR/web.yaml&quot;
+k -n learn rollout status deployment/web --timeout=180s
+k -n learn get deployment,replicaset,pods -o wide
+k -n learn get deployment/web -o yaml
+</code></pre>
+<p>The <code>agnhost netexec</code> HTTP server is from the official Hello Minikube tutorial. This lab calls it <code>web</code> and uses two single-container replicas. [S10]</p>
+<p>Open <a href="../labs/07-local-cluster/web.yaml">web.yaml</a> beside the API output. Find:</p>
+<ul>
+<li><strong>Metadata:</strong> the Deployment&#39;s namespace, name, UID, and generation.</li>
+<li><strong>Spec:</strong> <code>replicas: 2</code>, the selector, and the Pod template.</li>
+<li><strong>Status:</strong> observed generation, ready replicas, and conditions.</li>
+<li><strong>Related objects:</strong> the Deployment&#39;s ReplicaSet and its Pods. [S9]</li>
+</ul>
+<p>The labels and selector connect these objects. <code>containerPort: 8080</code> records a port; it does not publish it on your Mac.</p>
+<p>Optionally inspect the fields from <a href="0006-api-objects-spec-status.html">Lesson 06</a> in one line:</p>
+<details>
+<summary>Show a compact JSONPath query</summary>
+
+<pre><code class="language-bash">k -n learn get deployment/web -o jsonpath=&#39;generation={.metadata.generation}{&quot;\n&quot;}desired={.spec.replicas}{&quot;\n&quot;}observed={.status.observedGeneration}{&quot;\n&quot;}ready={.status.readyReplicas}{&quot;\n&quot;}&#39;
+</code></pre>
+<p>You can also ask the API schema about a field:</p>
+<pre><code class="language-bash">k explain deployment.spec.replicas
+</code></pre>
+</details>
+
+<p>Reported fields can lag or be absent after a change. Watch progress instead of assuming each command shows every intermediate state:</p>
+<pre><code class="language-bash">k -n learn get pods -w
+</code></pre>
+<p>Stop the watch with <strong>Ctrl+C</strong>. You stop that client process; the cluster and controllers continue running. [S1, S9]</p>
+<h2 id="7--verify-a-real-request-through-a-temporary-tunnel">7 · Verify a real request through a temporary tunnel</h2>
+<p>In one terminal, keep this command running:</p>
+<pre><code class="language-bash">k -n learn port-forward --address 127.0.0.1 deployment/web 18080:8080
+</code></pre>
+<p>In another terminal:</p>
+<pre><code class="language-bash">curl --fail http://127.0.0.1:18080/hostname
+</code></pre>
+<p>The response identifies the selected Pod&#39;s hostname. Port-forward selects one Pod, not every replica. Stop it with <strong>Ctrl+C</strong>; if the Pod terminates, run the command again. [S11]</p>
+<p>Port-forward is temporary and does not create a Service or public access path. The test application is for learning only. [S10, S11]</p>
+<p>The manifest intentionally has no application-specific readiness probe yet. A successful rollout is Kubernetes&#39; reported workload progress under this configuration; the HTTP check adds a separate observation. Neither proves every possible user journey or dependency works.</p>
+<h2 id="8--predict-change-and-compare">8 · Predict, change, and compare</h2>
+<h3 id="experiment-a-imperative-scale-versus-the-file">Experiment A: imperative scale versus the file</h3>
+<p>Predict the values before each inspection:</p>
+<pre><code class="language-bash">k -n learn scale deployment/web --replicas=3
+k -n learn rollout status deployment/web --timeout=180s
+k -n learn get deployment/web
+
+k apply -f &quot;$LAB_DIR/web.yaml&quot;
+k -n learn rollout status deployment/web --timeout=180s
+k -n learn get deployment/web
+</code></pre>
+<p>The scale command changes the live target to three, but the file still declares two. Reapplying it requests two again; an imperative change does not update the YAML. [S9]</p>
+<p>Humans, autoscalers, and delivery tools need clear ownership when they control the same field. Server-side apply and GitOps help manage this but cannot reconcile incompatible intentions.</p>
+<h3 id="experiment-b-delete-one-pod-not-the-desired-workload">Experiment B: delete one Pod, not the desired workload</h3>
+<p>Stop the tunnel first, then capture a managed Pod&#39;s identity and delete that Pod:</p>
+<pre><code class="language-bash">LAB_POD=&quot;$(k -n learn get pods -l app=web -o jsonpath=&#39;{.items[0].metadata.name}&#39;)&quot;
+k -n learn get pod &quot;$LAB_POD&quot; -o custom-columns=NAME:.metadata.name,UID:.metadata.uid
+k -n learn delete pod &quot;$LAB_POD&quot;
+k -n learn get pods -l app=web -w
+</code></pre>
+<p>Stop the watch once the replacement is ready. List names and UIDs again:</p>
+<pre><code class="language-bash">k -n learn get pods -l app=web -o custom-columns=NAME:.metadata.name,UID:.metadata.uid
+</code></pre>
+<p>The ReplicaSet reconciles the replica target by creating a replacement Pod. It has a new UID and usually a new generated name. The old Pod is not resurrected. This is a test of managed-Pod replacement, not a test of physical node-failure tolerance. [S9]</p>
+<h3 id="experiment-c-stop-the-client">Experiment C: stop the client</h3>
+<p>Close a <code>get pods -w</code> client or stop the port-forward process. In a new terminal, redefine the helper from section 4 and inspect the Deployment. Why are its replicas still there?</p>
+<p>Desired state and controllers live in the cluster, so kubectl can exit while reconciliation continues. Port forwarding depends on its client process.</p>
+<h2 id="9--debug-the-boundary-that-failed">9 · Debug the boundary that failed</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Next useful evidence</th>
+<th>What it narrows down</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>kind cannot provision</td>
+<td><code>podman machine list</code>, <code>podman info</code>, kind output</td>
+<td>Podman VM, provider, or image setup. [S4, S7, S14]</td>
+</tr>
+<tr>
+<td>kubectl cannot reach API</td>
+<td><code>k config current-context</code>, <code>k cluster-info</code>; check kubeconfig exists</td>
+<td>Target, connectivity, or API availability. [S8]</td>
+</tr>
+<tr>
+<td>TLS or auth error</td>
+<td>Selected cluster/user settings and exact error</td>
+<td>Access configuration or policy. Do not bypass certificate checks. [S8]</td>
+</tr>
+<tr>
+<td>Pod stays <code>Pending</code></td>
+<td><code>k -n learn describe pod POD_NAME</code>; inspect <code>PodScheduled</code> and events</td>
+<td><code>False</code>/<code>Unschedulable</code> means waiting for placement. If scheduled, inspect container state and image-pull events; image downloads can also leave it Pending.</td>
+</tr>
+<tr>
+<td><code>ErrImagePull</code> / <code>ImagePullBackOff</code></td>
+<td>Pod events, image name, node registry access</td>
+<td>Image retrieval; an image in the host store may not be in the node runtime. [S4]</td>
+</tr>
+<tr>
+<td>Container starts then fails</td>
+<td><code>k -n learn logs POD_NAME -c web</code>; add <code>--previous</code> if needed</td>
+<td>Application process failure; inspect status and configuration. [S15]</td>
+</tr>
+<tr>
+<td>Rollout succeeds but HTTP fails</td>
+<td>Port-forward output, selected Pod, logs, response</td>
+<td>Tunnel or application behavior beyond reported rollout progress. [S11]</td>
+</tr>
+</tbody></table>
+<p>Use <code>k -n learn get events --sort-by=.metadata.creationTimestamp</code> as an additional view. Events are diagnostic observations, not a complete durable audit history.</p>
+<h2 id="10--what-this-local-cluster-cannot-prove">10 · What this local cluster cannot prove</h2>
+<p>This lab demonstrates API behavior, reconciliation, and one HTTP request—not production capacity, cloud load balancers, storage durability, security policy, or independent failure-domain resilience. Those require representative infrastructure.</p>
+<h2 id="11--keep-practising-or-remove-this-lab">11 · Keep practising or remove this lab</h2>
+<p>You may leave the cluster and application running for the next lesson. Stop a port-forward with Ctrl+C when finished. Deleting the application and deleting the cluster have different scopes:</p>
+<pre><code class="language-bash"># Removes only the declared Deployment and its managed workload.
+k delete -f &quot;$LAB_DIR/web.yaml&quot;
+
+# Optional: removes the entire dedicated kind cluster and its local cluster data.
+KIND_EXPERIMENTAL_PROVIDER=podman ./.local/bin/kind delete cluster \
+  --name k8s-visual-lab \
+  --kubeconfig &quot;$LAB_KUBECONFIG&quot;
+</code></pre>
+<p>These commands are optional. Do not delete the shared Podman VM to clean up one cluster. The manifests recreate the lab; future application data needs its own recovery plan. [S4]</p>
+<h2 id="12--explain-it-back">12 · Explain it back</h2>
+<ol>
+<li>What does kind create that installing kubectl does not?</li>
+<li>In this setup, which role belongs to Podman and which to containerd?</li>
+<li>Which file and context will <code>k</code> use? What does <code>-n learn</code> change?</li>
+<li>Why can <code>apply</code> return before an HTTP request succeeds?</li>
+<li>After scaling to three, why does reapplying <code>web.yaml</code> return the target to two?</li>
+<li>Why does deleting a managed Pod produce a replacement, while closing kubectl does not stop the workload?</li>
+</ol>
+<details>
+<summary>Check your mental model</summary>
+
+<ol>
+<li>A cluster with node containers and Kubernetes components; kubectl is only an API client.</li>
+<li>Podman supplies the outer node container; containerd inside it runs Kubernetes containers.</li>
+<li>The dedicated lab kubeconfig and <code>kind-k8s-visual-lab</code> context; <code>-n learn</code> selects the namespace.</li>
+<li>An accepted write records intent; reconciliation and application behavior still have to succeed.</li>
+<li>Scaling changes live state, not the file, which still requests two replicas.</li>
+<li>The ReplicaSet maintains its target independently of the kubectl process.</li>
+</ol>
+</details>
+
+<h2 id="official-sources">Official sources</h2>
+<p>Kubernetes facts use the official Kubernetes documentation. kind and Podman implementation details use their projects&#39; official documentation. The diagram, scenarios, and lab modifications are original teaching material. Sources consulted on 22 November 2026.</p>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/tasks/tools/">Kubernetes tools</a> — kubectl and local cluster tools.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/tools/install-kubectl-macos/">Install and set up kubectl on macOS</a> — installation and verification.</li>
+<li><strong>[S4]</strong> <a href="https://kind.sigs.k8s.io/docs/user/quick-start/">kind quick start</a> — providers, cluster creation, dedicated kubeconfig, image handling, and deletion.</li>
+<li><strong>[S5]</strong> <a href="https://kind.sigs.k8s.io/docs/user/configuration/">kind configuration</a> — node roles, multi-node setups, and API endpoint configuration.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/releases/version-skew-policy/#kubectl">Version skew policy</a> — supported kubectl/API server version difference.</li>
+<li><strong>[S7]</strong> <a href="https://docs.podman.io/en/latest/markdown/podman-machine.1.html">Podman machine</a> — Linux VM on macOS.</li>
+<li><strong>[S8]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/">Organizing cluster access using kubeconfig files</a> — contexts, defaults, flags, and file-selection rules.</li>
+<li><strong>[S9]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — managed replicas, scaling, manifests, and rollout progress.</li>
+<li><strong>[S10]</strong> <a href="https://kubernetes.io/docs/tutorials/hello-minikube/">Hello Minikube</a> — official <code>agnhost:2.53</code> example and HTTP server command.</li>
+<li><strong>[S11]</strong> <a href="https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/">Port forwarding</a> and <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/">kubectl port-forward reference</a> — selected Pod, client lifetime, and local binding.</li>
+<li><strong>[S13]</strong> <a href="https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0">kind v0.33.0 release</a> — binary asset checksum, supported platforms, and pinned node image digest.</li>
+<li><strong>[S14]</strong> <a href="https://kind.sigs.k8s.io/docs/user/rootless/">kind rootless providers</a> — provider-specific requirements and troubleshooting.</li>
+<li><strong>[S15]</strong> <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/">kubectl logs reference</a> — Pod selection, container selection, and previous-container logs.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0008-namespaces.html">namespaces</a> — how we scope names, organize workloads, and understand the limits of that boundary.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0006-api-objects-spec-status.html" rel="prev">← Previous: API objects, spec, and status: a shared record of intent and progress</a><a href="0008-namespaces.html" rel="next">Next: Namespaces: scope names inside a shared cluster →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

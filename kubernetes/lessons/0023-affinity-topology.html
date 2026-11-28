@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Affinity and topology spread: placement relationships · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Affinity and topology spread: placement relationships</h1></header><p class="import-note">Lesson 23 of 58 · Resources, placement and persistence · Prerequisite: <a href="0022-scheduling.html">Lesson 22</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-23">Reading edition</a></p><p><strong>Problem → relationship rules → failure-domain placement</strong> · About 45 minutes</p>
+<p><a href="0022-scheduling.html">Previous: scheduling</a> · <a href="../index.html">Learning journey</a> · <a href="0024-taints-tolerations.html">Next: taints and tolerations</a></p>
+<p>Canvas frame <strong>23 · Affinity &amp; spread — placement relationships</strong></p>
+<p><strong>Analogy:</strong> Affinity is like seating preferences and topology spread is like balancing groups across rooms.</p>
+<p><strong>Where it breaks:</strong> Labels and eligible domains determine the calculation, and a hard rule can leave work waiting.</p>
+<p><strong>Web thread:</strong> Spread <code>web</code> replicas across failure domains only when the required labels and capacity exist. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-three-replicas-can-share-one-failure">1 · The problem: three replicas can share one failure</h2>
+<p>The application has three replicas, but all run on one machine. A single machine failure removes them together. Another application needs a helper near an existing component, while a hardware-specific task needs a particular Node pool.</p>
+<p>Replica count expresses how many Pods should exist. It does not fully express the placement relationships that make those replicas useful. <strong>Node affinity</strong>, <strong>Pod affinity/anti-affinity</strong>, and <strong>topology spread constraints</strong> supply different relationship rules to the scheduler. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 23"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pod requirement</strong>Spread web across zones</div><div class="trace-actor"><strong>2. Topology labels</strong>A/B labeled zone=east/west</div><div class="trace-actor"><strong>3. Eligible domains</strong>Hard maxSkew rule with missing capacity</div><div class="trace-actor"><strong>4. Scheduler</strong>Filters and scores reflect configured rules</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: State the objective">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Describe the topology">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Count eligible placement">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Select a feasible Node">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>First identify the correlated failure you want to survive.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pod requirement: State the objective.</strong> Spread web across zones. First identify the correlated failure you want to survive.</li><li><strong>Topology labels: Describe the topology.</strong> A/B labeled zone=east/west. Rules operate on labels and matching Pods, not on a physical-world guarantee from a zone string.</li><li><strong>Eligible domains: Count eligible placement.</strong> Hard maxSkew rule with missing capacity. Strict constraints can leave Pods Pending. Soft preferences trade separation for availability of placement.</li><li><strong>Scheduler: Select a feasible Node.</strong> Filters and scores reflect configured rules. Successful initial spreading does not guarantee surviving storage, downstream systems or enough capacity after failure.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":23,"actors":["Pod requirement","Topology labels","Eligible domains","Scheduler"],"steps":[{"actor":0,"title":"State the objective","state":"Spread web across zones","why":"First identify the correlated failure you want to survive."},{"actor":1,"title":"Describe the topology","state":"A/B labeled zone=east/west","why":"Rules operate on labels and matching Pods, not on a physical-world guarantee from a zone string."},{"actor":2,"title":"Count eligible placement","state":"Hard maxSkew rule with missing capacity","why":"Strict constraints can leave Pods Pending. Soft preferences trade separation for availability of placement."},{"actor":3,"title":"Select a feasible Node","state":"Filters and scores reflect configured rules","why":"Successful initial spreading does not guarantee surviving storage, downstream systems or enough capacity after failure."}]}</script></section><section class="live-sim" data-sim="schedule" aria-label="Scheduling constraints"><h3>Scheduling constraints</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/23-affinity-topology.png" alt="Affinity and topology spread diagram: Node-label requirements, relationships with existing Pods, and distribution across labeled domains are separate placement tools. Example zone counts show a hard skew calculation."></details>
+<p><a href="../diagrams/23-affinity-topology.png">Full-size diagram</a> · <a href="../diagrams/23-affinity-topology.svg">Vector SVG</a> · <a href="../diagrams/23-affinity-topology.excalidraw">Editable frame</a></p>
+<p>The three-zone drawing is an explanatory example. The local experiment has one hostname domain; it demonstrates blocking behavior, not multi-zone resilience.</p>
+<h2 id="2--choose-the-question-before-choosing-the-field">2 · Choose the question before choosing the field</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Question</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nodeSelector</code></td>
+<td>Does this Node have all these exact labels?</td>
+<td>Simple Node compatibility</td>
+</tr>
+<tr>
+<td>Node affinity</td>
+<td>Which Node-label expressions are required or preferred?</td>
+<td>Hardware/pool constraints with richer matching</td>
+</tr>
+<tr>
+<td>Pod affinity</td>
+<td>Should this Pod be near selected existing Pods in a topology domain?</td>
+<td>Deliberate co-location</td>
+</tr>
+<tr>
+<td>Pod anti-affinity</td>
+<td>Should it avoid domains containing selected Pods?</td>
+<td>Separation by hostname or another supported domain</td>
+</tr>
+<tr>
+<td>Topology spread</td>
+<td>How uneven may matching Pod counts be across eligible domains?</td>
+<td>Balance across machines/zones</td>
+</tr>
+</tbody></table>
+<p>A <strong>domain</strong> is a value of a Node label named by <code>topologyKey</code>: for example, one hostname or one zone. The label is a platform contract. Missing, inconsistent, or incorrectly assigned labels can change the result. Pod affinity selects Pods; topology spread also uses a Pod selector to define what gets counted. They do not automatically mean “all replicas of my application.” [S1, S2]</p>
+<h3 id="hard-requirements-and-preferences">Hard requirements and preferences</h3>
+<p><code>requiredDuringSchedulingIgnoredDuringExecution</code> affects whether placement is feasible. <code>preferredDuringSchedulingIgnoredDuringExecution</code> influences ranking among feasible Nodes. “Preferred” does not guarantee the outcome. “IgnoredDuringExecution” means a later label change does not itself evict an already running Pod under that affinity rule. [S1]</p>
+<p>If both <code>nodeSelector</code> and Node affinity are set, both must be satisfied. Within Node affinity, alternative <code>nodeSelectorTerms</code> are ORed; expressions within a term are ANDed. Read the nesting rather than assuming every list means the same Boolean operation. [S1]</p>
+<p>Both forms live under the Pod template&#39;s <code>spec.affinity</code>:</p>
+<pre><code class="language-yaml">affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:  # hard: Node must match
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/arch
+          operator: In
+          values: [amd64, arm64]
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution: # soft: avoid if possible
+    - weight: 100
+      podAffinityTerm:
+        topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            app: web
+</code></pre>
+<p>Node affinity matches <strong>Node labels</strong>; Pod (anti-)affinity matches <strong>Pod labels</strong> inside a <code>topologyKey</code> domain. The lab below uses the hard (<code>required…</code>) anti-affinity form.</p>
+<h2 id="3--understand-topology-spread39s-count">3 · Understand topology spread&#39;s count</h2>
+<p>A representative hard constraint is:</p>
+<pre><code class="language-yaml">topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector:
+      matchLabels:
+        app: web
+</code></pre>
+<p>For <code>DoNotSchedule</code>, skew compares the matching Pod count in the target domain after placement with the <strong>global minimum</strong>, under the documented eligible-domain rules. With counts A=2, B=2, C=1 and <code>maxSkew: 1</code>, placing another matching Pod into A gives 3−1=2, exceeding the bound. Placing it into C gives 2−1=1, passing this constraint. Other scheduling requirements still apply. [S2]</p>
+<p><code>ScheduleAnyway</code> instead uses imbalance as a placement preference. <code>minDomains</code> can make the global minimum zero when fewer eligible domains exist than required for that calculation. It does not conjure new Nodes or simply mean “start nothing until there are N zones.” Node-affinity/taint inclusion policies and the selector affect the counted set. Multiple hard constraints must all pass. [S2]</p>
+<h2 id="4--lab-observe-the-cost-of-strict-rules-on-one-node">4 · Lab: observe the cost of strict rules on one Node</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/affinity.yaml&quot; -f &quot;$COURSE_LAB/spread.yaml&quot;
+k -n resources-lab wait --for=condition=Ready pod/affinity-client --timeout=90s
+k -n resources-lab get pods -o wide
+</code></pre>
+<p>The <a href="../labs/20-29-resources/affinity.yaml">affinity fixture</a> creates two <code>anti-demo</code> replicas with required anti-affinity against the same application label on <code>kubernetes.io/hostname</code>. Only one can run on the single eligible Node. The other stays unscheduled. <code>affinity-client</code> requires co-location with an <code>anti-demo</code> Pod and can join the Node containing the first replica.</p>
+<p>The <a href="../labs/20-29-resources/spread.yaml">spread fixture</a> requests two replicas with <code>maxSkew: 1</code>, <code>minDomains: 2</code>, hostname topology, and <code>DoNotSchedule</code>. There is one eligible domain, so the global minimum for this calculation is zero. One matching Pod can run; placing the second would give skew 2 and is blocked.</p>
+<pre><code class="language-bash">k -n resources-lab describe deployment anti-demo
+k -n resources-lab describe deployment spread-demo
+k -n resources-lab get pods -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase
+</code></pre>
+<p>Inspect the individual Pending Pod&#39;s events for the actual rejected constraint. Remove this placement experiment afterward:</p>
+<pre><code class="language-bash">k -n resources-lab delete deployment anti-demo spread-demo
+k -n resources-lab delete pod affinity-client --ignore-not-found
+</code></pre>
+<p>The automated check already cleaned up these fixtures after recording the result. Reapply them to explore again.</p>
+<h2 id="5--tradeoffs-and-remaining-problems">5 · Tradeoffs and remaining problems</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Gain</th>
+<th>Cost / next concern</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hard separation</td>
+<td>Enforces a failure-domain placement rule</td>
+<td>Recovery can stall when a domain is lost or full</td>
+</tr>
+<tr>
+<td>Preferred separation</td>
+<td>Allows useful work during constrained capacity</td>
+<td>Reduced separation may lower resilience</td>
+</tr>
+<tr>
+<td>Co-location</td>
+<td>Can support locality goals</td>
+<td>Couples failure domains and may increase contention</td>
+</tr>
+<tr>
+<td>Balanced Pod counts</td>
+<td>Explicit distribution objective</td>
+<td>Equal counts do not guarantee equal traffic or equal resource use</td>
+</tr>
+<tr>
+<td>Rich Pod relationship rules</td>
+<td>Expresses workload dependencies</td>
+<td>Scheduling cost and metadata complexity increase at scale</td>
+</tr>
+</tbody></table>
+<p>Test rules under <strong>domain loss and rolling updates</strong>, not only steady state: a hard rule that blocks a surge Pod can stall a rollout. Anti-affinity spreads Pods; it does not replicate data or implement quorum.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Two replicas have hard hostname anti-affinity and only one eligible hostname. Can both run?</li>
+<li>Does a preferred rule guarantee separation?</li>
+<li>Does an affinity rule marked IgnoredDuringExecution evict a running Pod when a label changes?</li>
+<li>With fewer domains than <code>minDomains</code>, is the global minimum necessarily the smallest existing domain count?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No.</li>
+<li>No. It affects scoring.</li>
+<li>No. That rule&#39;s placement requirement is not continuous eviction enforcement.</li>
+<li>No. Under the documented hard-spread calculation, the minimum becomes zero.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>Hard anti-affinity allows one <code>anti-demo</code> replica and leaves one Pending; <code>affinity-client</code> co-locates and becomes Ready; the hard spread example also runs one replica and blocks one with only one eligible hostname domain. Multi-node distribution is not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/">Assigning Pods to Nodes</a> — Node/Pod affinity, hard/soft rules, matching, and scale considerations.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/">Pod topology spread constraints</a> — skew, eligible domains, selectors, and <code>minDomains</code>.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0024-taints-tolerations.html">Taints and tolerations</a> — permit selected workloads onto otherwise repelling Nodes.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0022-scheduling.html" rel="prev">← Previous: Scheduling: filter, score, and bind</a><a href="0024-taints-tolerations.html" rel="next">Next: Taints and tolerations: permission to place →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

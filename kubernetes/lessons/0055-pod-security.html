@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pod security: constrain workload execution · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Pod security: constrain workload execution</h1></header><p class="import-note">Lesson 55 of 58 · Security and extension · Prerequisite: <a href="0054-rbac.html">Lesson 54</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0014-stage-8.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-55">Reading edition</a></p><p><strong>Problem → an execution contract → admission and runtime controls</strong> · About 45 minutes</p>
+<p><a href="0054-rbac.html">Previous: RBAC</a> · <a href="../index.html">Learning journey</a> · <a href="0056-admission-policy.html">Next: admission and policy</a></p>
+<p>Canvas frame <strong>55 · Pod security — constrain workload execution</strong></p>
+<h2 id="1--the-problem-permission-to-create-a-workload-can-affect-its-host">1 · The problem: permission to create a workload can affect its host</h2>
+<p>A team is authorized to create a Deployment. Its template asks for a privileged container or host access that the platform does not support for ordinary <code>web</code> applications. RBAC has answered who may submit the request; it has not defined which execution privileges are acceptable.</p>
+<p>Pod security combines a declared security context, admission constraints and the runtime&#39;s implementation. Kubernetes Pod Security Standards (PSS) define reusable profiles, and Pod Security Admission (PSA) can apply them at namespace scope. These mechanisms address specific risks; they do not establish complete application safety or tenant isolation. [S1–S3]</p>
+<p><strong>Analogy:</strong> A building permit lets someone request construction; the building code limits what can be built, and the actual building must still be inspected.</p>
+<p><strong>Where it breaks:</strong> Matching a field-level profile does not prove that an image is trustworthy, the kernel is invulnerable or the application&#39;s data access is appropriate.</p>
+<p><strong>Web thread:</strong> <code>web</code> should run with the privileges it needs. A monitoring agent with host requirements needs a separately justified execution contract, rather than silently broadening every application&#39;s permissions.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 55"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Authorized write</strong>Caller may request Pod creation</div><div class="trace-actor"><strong>2. Admission profile</strong>Restricted policy checks request settings</div><div class="trace-actor"><strong>3. Container settings</strong>non-root, drop ALL, no privilege escalation</div><div class="trace-actor"><strong>4. Runtime</strong>Runtime, kernel and host remain dependencies</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Accept caller eligibility">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Evaluate selected profile">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Reduce runtime powers">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Verify actual isolation">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>API permission does not determine whether the requested execution configuration is acceptable.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Authorized write: Accept caller eligibility.</strong> Caller may request Pod creation. API permission does not determine whether the requested execution configuration is acceptable.</li><li><strong>Admission profile: Evaluate selected profile.</strong> Restricted policy checks request settings. Profile version, enforce/warn/audit mode, namespace labels and exemptions matter.</li><li><strong>Container settings: Reduce runtime powers.</strong> non-root, drop ALL, no privilege escalation. These settings address selected mechanisms; a single flag does not make a workload secure.</li><li><strong>Runtime: Verify actual isolation.</strong> Runtime, kernel and host remain dependencies. Admission acceptance is not proof of runtime confinement, image safety or complete tenant isolation.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":55,"actors":["Authorized write","Admission profile","Container settings","Runtime"],"steps":[{"actor":0,"title":"Accept caller eligibility","state":"Caller may request Pod creation","why":"API permission does not determine whether the requested execution configuration is acceptable."},{"actor":1,"title":"Evaluate selected profile","state":"Restricted policy checks request settings","why":"Profile version, enforce/warn/audit mode, namespace labels and exemptions matter."},{"actor":2,"title":"Reduce runtime powers","state":"non-root, drop ALL, no privilege escalation","why":"These settings address selected mechanisms; a single flag does not make a workload secure."},{"actor":3,"title":"Verify actual isolation","state":"Runtime, kernel and host remain dependencies","why":"Admission acceptance is not proof of runtime confinement, image safety or complete tenant isolation."}]}</script></section><section class="live-sim" data-sim="rbac" aria-label="RBAC scope and additive grants"><h3>RBAC scope and additive grants</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/55-pod-security.png" alt="Pod Security Standards describe profiles, namespace admission modes determine response, and kubelet/runtime implement the admitted security context."></details>
+<p><a href="../diagrams/markdown/55-pod-security.png">Full-size diagram</a> · <a href="../diagrams/55-pod-security.svg">Vector SVG</a> · <a href="../diagrams/55-pod-security.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-keep-three-jobs-separate">2 · Architecture fit: keep three jobs separate</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Security context and related Pod fields</td>
+<td>Declare process identity, privilege, capability and other supported execution settings</td>
+</tr>
+<tr>
+<td>Pod Security Admission or other admission policy</td>
+<td>Check proposed objects against the applicable rules before admitting them</td>
+</tr>
+<tr>
+<td>Kubelet, container runtime and operating system</td>
+<td>Implement supported runtime behavior for the admitted workload</td>
+</tr>
+</tbody></table>
+<p>Kubernetes offers Pod-level and container-level security context fields; some settings are only valid at one level. Container-level settings take precedence for applicable overlapping fields. Know whether the configuration targets Linux or Windows and which runtime features exist. [S3]</p>
+<p>Pod Security Standards define <strong>Privileged</strong>, <strong>Baseline</strong> and <strong>Restricted</strong> profiles. Privileged is broadly permissive, Baseline prevents known privilege escalations while supporting common workloads, and Restricted applies stronger hardening requirements. Check the exact policy version and OS-specific requirements rather than treating a profile name as an unchanging promise. [S1]</p>
+<h2 id="3--mechanism-choose-profile-response-and-version">3 · Mechanism: choose profile, response and version</h2>
+<p>PSA namespace labels select a level independently for each mode:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Effect for a matching violation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>enforce</code></td>
+<td>Rejects violating Pods</td>
+</tr>
+<tr>
+<td><code>warn</code></td>
+<td>Allows with a user-facing warning</td>
+</tr>
+<tr>
+<td><code>audit</code></td>
+<td>Allows with an audit annotation; retained evidence depends on audit configuration</td>
+</tr>
+</tbody></table>
+<p>A namespace can use different levels in different modes, making staged adoption possible. Version labels such as <code>pod-security.kubernetes.io/enforce-version: v1.37</code> pin the policy version. The examples use the v1.37 documentation consulted on <strong>28 November 2026</strong>; deployments running another release need that release&#39;s rules. [S1, S2]</p>
+<p>A subtle but operationally important boundary: <strong>PSA enforce applies to Pod objects, not to their higher-level workload objects</strong>. Audit and warn also examine workload templates. A Deployment may therefore be accepted while its ReplicaSet cannot create violating Pods. Diagnose the controller&#39;s creation failures instead of assuming accepted Deployment intent implies admitted execution. [S2]</p>
+<p>Changing namespace policy does not rewrite an existing running process into conformance or automatically evict all existing violating Pods. Review existing workloads and replacements. Exemptions can skip checks and need explicit ownership; exempting broad controller identities can undermine the intended coverage. [S2, S4]</p>
+<h2 id="4--read-a-linux-execution-example-carefully">4 · Read a Linux execution example carefully</h2>
+<p>The <a href="../labs/53-58-security-extension/pod-security.example.yaml">Pod example</a> declares:</p>
+<pre><code class="language-yaml">securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  seccompProfile:
+    type: RuntimeDefault
+</code></pre>
+<p>Its container sets <code>allowPrivilegeEscalation: false</code>, drops all Linux capabilities and uses <code>readOnlyRootFilesystem: true</code>, with a writable <code>emptyDir</code> at <code>/tmp</code>.</p>
+<p>These choices have different effects. Non-root execution and disabled privilege escalation limit particular process powers. Capability dropping removes selected kernel privileges. A seccomp profile constrains system calls according to its implementation. A read-only root filesystem limits writes there, while other mounted writable volumes remain writable. [S1, S3]</p>
+<p><code>readOnlyRootFilesystem</code> is additional hardening in this example, not a universal requirement of the Restricted profile. The example also does not reproduce every PSS check. Inspect all ordinary, init and ephemeral containers, host namespace/volume fields and the exact version&#39;s other rules.</p>
+<p>An image may need writable paths or expect a different UID; those are compatibility questions to verify. The teaching image uses a synthetic digest at <code>registry.example.invalid</code>, so no runtime compatibility is claimed.</p>
+<h2 id="5--lab-find-selected-violations-without-claiming-full-conformance">5 · Lab: find selected violations without claiming full conformance</h2>
+<pre><code class="language-bash">python3 scripts/verify-security-lessons.py --section pod_security
+</code></pre>
+<p>The local checker inspects a <strong>Linux field subset</strong>: Pod non-root/seccomp settings and selected container privilege/capability fields. It accepts the teaching example, detects a privileged container, and detects missing hardening on an added init container.</p>
+<p>It is intentionally not a complete PSS validator. It does not implement all inheritance, exemptions, OS differences, profile versions or admission semantics. A pass means those selected assertions held; it does not prove that PSA would accept the Pod or that a process ran safely.</p>
+<p>Use the <a href="../labs/53-58-security-extension/design-review.html">review worksheet</a> to record the platform&#39;s supported profile/version, justified exceptions, image requirements and runtime evidence. Connect it to <a href="0049-multi-tenancy.html">multi-tenancy</a> before claiming a boundary between untrusted tenants.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Cost or gap</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stronger execution constraints</td>
+<td>Some images or agents need changes</td>
+<td>Supported image contract and narrow owned exceptions</td>
+</tr>
+<tr>
+<td>Pin policy versions</td>
+<td>Stable behavior needs planned updates</td>
+<td>Upgrade rehearsal and versioned policy review</td>
+</tr>
+<tr>
+<td>Use only warn/audit</td>
+<td>Observes violations while allowing them</td>
+<td>Deliberate enforcement transition and coverage checks</td>
+</tr>
+<tr>
+<td>Depend on field conformance</td>
+<td>Does not cover network, identity or every exploit</td>
+<td>RBAC, credential control, NetworkPolicy and runtime isolation appropriate to the trust model</td>
+</tr>
+<tr>
+<td>Broad exemption</td>
+<td>Can bypass intended protection</td>
+<td>Minimal scope, accountable owner and periodic review</td>
+</tr>
+</tbody></table>
+<p>At staff level, assign owners for policy changes, exception lifetimes, blocked rollout response and host/runtime patching. A centrally enforced profile without a support path can turn routine replacement into an outage.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Can PSA allow a Deployment object but reject its generated Pods?</li>
+<li>Does warn mode enforce rejection?</li>
+<li>Is a read-only root filesystem required by every Restricted profile?</li>
+<li>Does a passing field subset prove full tenant isolation?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Yes. Enforce applies to the resulting Pod objects.</li>
+<li>No. It emits warnings and allows the request on that basis.</li>
+<li>No. It is extra hardening in this course example.</li>
+<li>No. Profile checks and isolation guarantees require broader design and evidence.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The selected field checks passed offline on <strong>28 November 2026</strong>. No namespace policy was applied, no real PSA decision was observed and no container/runtime behavior was tested. <a href="../labs/53-58-security-extension/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/security/pod-security-standards/">Pod Security Standards</a> — profiles, exact controls, versions and OS considerations.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/security/pod-security-admission/">Pod Security Admission</a> — modes, templates and exemptions.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/configure-pod-container/security-context/">Configure a security context</a> — process/runtime settings and their effects.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-namespace-labels/">Enforce standards with namespace labels</a> — label-based rollout and existing workload considerations.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0056-admission-policy.html">Admission and policy</a> — generalize from Pod profiles to other supported constraints on API changes.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Authentication, additive authorization, admission, runtime controls and controller effects are distinct boundaries.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0054-rbac.html" rel="prev">← Previous: RBAC: grant actions at an explicit scope</a><a href="0056-admission-policy.html" rel="next">Next: Admission and policy: guard API changes →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

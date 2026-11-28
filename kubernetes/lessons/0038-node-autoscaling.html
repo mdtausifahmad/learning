@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Node autoscaling: feasible capacity and cost · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Node autoscaling: feasible capacity and cost</h1></header><p class="import-note">Lesson 38 of 58 · Safe change and operations · Prerequisite: <a href="0037-pod-autoscaling.html">Lesson 37</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-38">Reading edition</a></p><p><strong>Problem → provider-backed machine supply → deliberate consolidation</strong> · About 40 minutes</p>
+<p><a href="0037-pod-autoscaling.html">Previous: Pod autoscaling</a> · <a href="../index.html">Learning journey</a></p>
+<p>Canvas frame <strong>38 · Node autoscaling — feasible capacity and cost</strong></p>
+<h2 id="1--the-problem-more-desired-pods-do-not-create-more-machines">1 · The problem: more desired Pods do not create more machines</h2>
+<p>HPA requests more <code>web</code> replicas, but every current Node is full or too small. The scheduler cannot assign those Pods. Repeatedly asking the Deployment for more replicas only adds more unsatisfied demand.</p>
+<p><strong>Node autoscaling</strong> provisions or adjusts machine capacity through an installed implementation and provider integration. It can also consolidate capacity when workloads can be placed more efficiently. Workload demand and machine supply are separate control loops. [S1, S2]</p>
+<p><strong>Analogy:</strong> More staff shifts need suitable buildings and equipment, not only more names on the roster.</p>
+<p><strong>Where it breaks:</strong> Machines have startup delays, constrained offerings, quotas, topology and storage requirements. Supply cannot instantly satisfy every requested shape.</p>
+<p><strong>Web thread:</strong> HPA changes replica intent; workload controllers create Pods; the scheduler exposes placement failures; the node autoscaler reasons about feasible supply; the provider creates machines; Nodes join; the scheduler still makes the binding decision.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 38"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pending demand</strong>Request 3 CPU; existing Node has 2</div><div class="trace-actor"><strong>2. Node autoscaler</strong>Choose a compatible 4-CPU Node type</div><div class="trace-actor"><strong>3. Provider</strong>Provider request → machine boot</div><div class="trace-actor"><strong>4. New Node</strong>Node Ready → scheduler places Pod</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Observe an unschedulable Pod">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Simulate candidate capacity">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Provision a machine">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Make capacity usable">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>More replicas cannot fix an individual Pod that cannot fit.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pending demand: Observe an unschedulable Pod.</strong> Request 3 CPU; existing Node has 2. More replicas cannot fix an individual Pod that cannot fit.</li><li><strong>Node autoscaler: Simulate candidate capacity.</strong> Choose a compatible 4-CPU Node type. Labels, taints, topology, limits and available provider inventory affect feasibility.</li><li><strong>Provider: Provision a machine.</strong> Provider request → machine boot. A configured autoscaler and provider integration are required; quota and boot delays remain.</li><li><strong>New Node: Make capacity usable.</strong> Node Ready → scheduler places Pod. Networking, agents, storage and application startup still matter. Consolidation is a separate potentially disruptive change.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":38,"actors":["Pending demand","Node autoscaler","Provider","New Node"],"steps":[{"actor":0,"title":"Observe an unschedulable Pod","state":"Request 3 CPU; existing Node has 2","why":"More replicas cannot fix an individual Pod that cannot fit."},{"actor":1,"title":"Simulate candidate capacity","state":"Choose a compatible 4-CPU Node type","why":"Labels, taints, topology, limits and available provider inventory affect feasibility."},{"actor":2,"title":"Provision a machine","state":"Provider request → machine boot","why":"A configured autoscaler and provider integration are required; quota and boot delays remain."},{"actor":3,"title":"Make capacity usable","state":"Node Ready → scheduler places Pod","why":"Networking, agents, storage and application startup still matter. Consolidation is a separate potentially disruptive change."}]}</script></section><section class="live-sim" data-sim="schedule" aria-label="Scheduling constraints"><h3>Scheduling constraints</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/38-node-autoscaling.png" alt="Pending demand is evaluated against allowed Node offerings, provisioned through a provider, then scheduled after Nodes join. Consolidation separately evaluates relocation, disruption controls and recovery."></details>
+<p><a href="../diagrams/markdown/38-node-autoscaling.png">Full-size diagram</a> · <a href="../diagrams/38-node-autoscaling.svg">Vector SVG</a> · <a href="../diagrams/38-node-autoscaling.excalidraw">Editable frame</a></p>
+<h2 id="2--provision-a-feasible-node-then-make-it-useful">2 · Provision a feasible Node, then make it useful</h2>
+<p>An ordinary reactive provisioning loop examines unschedulable Pod demand, resource requests and placement constraints against permitted Node configurations. Provider-specific implementations differ: some adjust preconfigured Node groups; others choose and provision suitable configurations dynamically. Kubernetes documentation describes implementations such as Cluster Autoscaler and Karpenter; neither is installed merely by creating an HPA. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Handoff</th>
+<th>What can block useful capacity?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pending Pods → candidate Node shape</td>
+<td>Requests, required labels/affinity, taints/tolerations, topology and volume constraints</td>
+</tr>
+<tr>
+<td>Candidate → permitted provisioning</td>
+<td>Node-pool bounds, policies, provider quota and allowed offerings</td>
+</tr>
+<tr>
+<td>Provider request → backing machine</td>
+<td>Provider availability, capacity and startup time</td>
+</tr>
+<tr>
+<td>Machine → usable Kubernetes Node</td>
+<td>Bootstrap, registration, networking, agents and usable allocatable resources</td>
+</tr>
+<tr>
+<td>Node → useful application capacity</td>
+<td>Scheduling, image pull, volume attach, startup and readiness</td>
+</tr>
+</tbody></table>
+<p>Adding more copies of an incompatible shape cannot satisfy a Pod requiring a label or storage topology that those Nodes do not provide. Raw measured CPU utilization alone is not the ordinary input that determines whether a pending Pod can fit. Requests and scheduling constraints matter even when current measured utilization is low. [S1]</p>
+<p>Remember Node overhead: system reservations, Pod overhead and DaemonSets consume capacity. A machine with four nominal CPUs does not necessarily expose all four as allocatable application capacity. Node growth also starts more eligible DaemonSet Pods. [S1]</p>
+<h2 id="3--consolidation-is-another-operational-change">3 · Consolidation is another operational change</h2>
+<p>Removing unused or underutilized capacity can reduce cost, but a nonempty Node&#39;s workloads may need relocation. Feasibility, PDBs, graceful termination, storage and application recovery all matter. Different implementations have different disruption policies and limitations; verify the chosen product&#39;s contract. [S1]</p>
+<p>A PDB can block a covered eviction; it does not create the replacement capacity or prevent involuntary provider failure. A local volume can constrain relocation. A long application warmup can make frequent consolidation expensive even if the scheduler predicts a fit.</p>
+<p>The staff-level decision is a balance between spare headroom, provisioning delay, disruption frequency, cost and failure-domain risk. Avoid assuming that the cheapest steady placement is the safest operating policy during bursts or maintenance.</p>
+<h2 id="4--lab-a-deliberately-impossible-fit-on-the-static-local-node">4 · Lab: a deliberately impossible fit on the static local Node</h2>
+<p>Run <a href="../labs/30-38-operations/index.html">shared setup</a>, then:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,MEMORY:.status.allocatable.memory
+k apply -f &quot;$COURSE_LAB/capacity-waiter.yaml&quot;
+k -n operations-lab get pod capacity-waiter -o wide
+k -n operations-lab describe pod capacity-waiter
+k -n operations-lab get pod capacity-waiter -o jsonpath=&#39;{.status.conditions}{&quot;\n&quot;}&#39;
+</code></pre>
+<p>The Pod requests three CPUs; the recorded single-node kind cluster has only two allocatable CPUs. It remains Pending with an Insufficient cpu scheduling reason. Neither low measured host CPU nor waiting longer changes that per-Node fit.</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section node_autoscaling
+</code></pre>
+<p>This is a <strong>capacity-mismatch experiment</strong>, not a cloud provisioning test. The static kind cluster has no provider-backed node autoscaling configured. A future complete experiment must install a suitable implementation, permit a feasible Node offering and show the whole path from unschedulable Pod to useful application capacity. [S1]</p>
+<p>The fixture remains Pending as evidence. When you finish studying it, it can be removed explicitly:</p>
+<pre><code class="language-bash">k -n operations-lab delete pod capacity-waiter
+</code></pre>
+<p>That command removes only the teaching Pod and is not automatically run by the verifier.</p>
+<h2 id="5--tradeoffs-and-related-concepts">5 · Tradeoffs and related concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add supply for pending demand</td>
+<td>Provider and readiness delay</td>
+<td>Minimum headroom and suitable startup behavior</td>
+</tr>
+<tr>
+<td>Choose a larger machine</td>
+<td>Cost and a larger failure impact</td>
+<td>Workload sizing and failure-domain design</td>
+</tr>
+<tr>
+<td>Consolidate spare capacity</td>
+<td>Relocation and warmup disruption</td>
+<td>PDBs, graceful termination and controlled policy</td>
+</tr>
+<tr>
+<td>Fit requests efficiently</td>
+<td>Requests may misrepresent actual needs</td>
+<td>Usage evidence and coordinated VPA policy</td>
+</tr>
+<tr>
+<td>Scale for demand</td>
+<td>A dependency or quota may remain the bottleneck</td>
+<td>End-to-end capacity budgets and backpressure</td>
+</tr>
+<tr>
+<td>Scale a Node pool</td>
+<td>Impossible placement constraints remain impossible</td>
+<td>Scheduling diagnostics and allowed-offering design</td>
+</tr>
+</tbody></table>
+<p>Choose node autoscaling when infrastructure supply can change and a provider integration can satisfy the workload. Choose resource/request repair when demand was wrongly declared. Change placement constraints only when that change preserves the application&#39;s intended guarantees. Adding Nodes cannot repair every Pending Pod.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Will ten more two-CPU Nodes fit a single Pod requesting three CPUs?</li>
+<li>Does creating more HPA replicas itself provision machines?</li>
+<li>Can a label or volume-topology mismatch survive a successful Node addition?</li>
+<li>Does a newly registered Node prove the original user operation recovered?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. A Pod&#39;s placement must fit on one suitable Node; requests are not split across Nodes.</li>
+<li>No. A separate autoscaler/provider integration is needed.</li>
+<li>Yes. The new capacity must satisfy the actual constraints.</li>
+<li>No. Verify Node usability, Pod placement, startup, readiness and the original operation.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, capacity-waiter remained Pending because its three-CPU request exceeded the static Node&#39;s two allocatable CPUs. The cluster still had one Node. Provider provisioning, Node-group changes, cloud quota behavior and consolidation were not tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/">Node autoscaling</a> — provisioning, consolidation, requests, constraints and implementation responsibilities.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/">Workload autoscaling</a> — horizontal/vertical demand adjustment versus infrastructure supply.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">Horizontal Pod autoscaling</a> — the replica-count loop.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0039-deployment-strategies.html">Deployment strategy selection</a> — choose rolling, canary or blue/green change based on compatibility, risk, capacity and promotion evidence.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0037-pod-autoscaling.html" rel="prev">← Previous: Pod autoscaling: replicas and resource size</a><a href="0039-deployment-strategies.html" rel="next">Next: Deployment strategy selection: choose the change contract →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

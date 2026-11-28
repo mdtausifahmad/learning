@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pod lifecycle: identity, phases, container attempts, and termination · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Pod lifecycle: identity, phases, container attempts, and termination</h1></header><p class="import-note">Lesson 11 of 58 · The application model · Prerequisite: <a href="0010-deployments-replicasets.html">Lesson 10</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0008-stage-2.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-11">Reading edition</a></p><p><strong>Problem → separate state layers → diagnose the right boundary</strong> · About 35 minutes</p>
+<p><a href="0010-deployments-replicasets.html">Previous: Deployments and ReplicaSets</a> · <a href="../index.html">Learning journey</a> · <a href="0012-probes-readiness.html">Next: probes and readiness</a></p>
+<p>Canvas frame <strong>11 · Pod lifecycle — identity, phases &amp; termination</strong></p>
+<p><strong>Analogy:</strong> A Pod is like a parcel with one tracking identity and replaceable delivery attempts.</p>
+<p><strong>Where it breaks:</strong> A container restart preserves the Pod object while replacement creates a new Pod UID.</p>
+<p><strong>Web thread:</strong> Compare the <code>web</code> Pod UID with its container restart count to tell replacement from restart. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-02">stage map</a></p>
+<h2 id="1--the-problem-one-status-word-hides-several-different-events">1 · The problem: one status word hides several different events</h2>
+<p>An operator says “the Pod restarted.” They might mean the application process exited and kubelet started another container in the same Pod. They might mean the controller deleted one Pod and created a replacement. Those events have different identities, causes, and consequences.</p>
+<p>Likewise, <code>Running</code>, <code>CrashLoopBackOff</code>, <code>Terminating</code>, and <code>Ready=False</code> describe different layers of evidence. Treating them as one state machine leads to wrong diagnoses.</p>
+<p>Kubernetes exposes <strong>Pod identity, a coarse phase, container states, and conditions</strong>. Read them together to determine whether work is waiting for placement, failing execution, retrying, becoming ready, or shutting down. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 11"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pod object</strong>Pod UID p1; phase Pending</div><div class="trace-actor"><strong>2. Scheduler</strong>p1.spec.nodeName = node-a</div><div class="trace-actor"><strong>3. Container attempt</strong>UID p1; restartCount 0 → 1</div><div class="trace-actor"><strong>4. Replacement Pod</strong>Delete p1 → create UID p2</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Create an identity">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Bind to one Node">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Restart a container">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Replace the Pod">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A Pod object can exist before it has a Node or any running container.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pod object: Create an identity.</strong> Pod UID p1; phase Pending. A Pod object can exist before it has a Node or any running container.</li><li><strong>Scheduler: Bind to one Node.</strong> p1.spec.nodeName = node-a. Assignment is for this Pod lifetime; Pending can include work after assignment.</li><li><strong>Container attempt: Restart a container.</strong> UID p1; restartCount 0 → 1. A new container attempt can occur inside the same Pod. Running does not imply Ready.</li><li><strong>Replacement Pod: Replace the Pod.</strong> Delete p1 → create UID p2. A controller may create a new Pod. The old Pod does not move with its identity to another Node.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":11,"actors":["Pod object","Scheduler","Container attempt","Replacement Pod"],"steps":[{"actor":0,"title":"Create an identity","state":"Pod UID p1; phase Pending","why":"A Pod object can exist before it has a Node or any running container."},{"actor":1,"title":"Bind to one Node","state":"p1.spec.nodeName = node-a","why":"Assignment is for this Pod lifetime; Pending can include work after assignment."},{"actor":2,"title":"Restart a container","state":"UID p1; restartCount 0 → 1","why":"A new container attempt can occur inside the same Pod. Running does not imply Ready."},{"actor":3,"title":"Replace the Pod","state":"Delete p1 → create UID p2","why":"A controller may create a new Pod. The old Pod does not move with its identity to another Node."}]}</script></section><section class="live-sim" data-sim="probes" aria-label="Probe responsibilities"><h3>Probe responsibilities</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/11-pod-lifecycle.png" alt="Pod lifecycle diagram: common Pod phase transitions, separate container states, Unknown as an observation problem, and the difference between restarting a container and replacing a Pod identity."></details>
+<p><a href="../diagrams/11-pod-lifecycle.png">Full-size diagram</a> · <a href="../diagrams/11-pod-lifecycle.svg">Vector SVG</a> · <a href="../diagrams/11-pod-lifecycle.excalidraw">Editable frame</a></p>
+<p>The phase graph shows common progressions, not every event or an obligation for a watch client to observe each step. <code>Unknown</code> represents unavailable state information; it is not a required stage between Running and completion.</p>
+<h2 id="2--start-with-identity-and-assignment">2 · Start with identity and assignment</h2>
+<p>A Pod has a name and a server-assigned UID. The UID identifies its incarnation. A Pod is scheduled once in its lifetime; an existing Pod does not move between Nodes. A controller can arrange a <strong>replacement Pod</strong>, which has a new UID even if a familiar name is reused. [S1]</p>
+<p>Kubelet can start replacement containers within the same Pod according to restart policy. The container ID and restart count can change while the Pod UID remains the same. Container restarts are not a mechanism for preserving application memory or guaranteeing recovery of local container data. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>What to compare</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Is this the same Pod object?</td>
+<td><code>metadata.uid</code></td>
+</tr>
+<tr>
+<td>Has its container been restarted?</td>
+<td>Container <code>restartCount</code>, <code>containerID</code>, <code>state</code>, and <code>lastState</code></td>
+</tr>
+<tr>
+<td>Where is this Pod assigned?</td>
+<td><code>spec.nodeName</code></td>
+</tr>
+<tr>
+<td>Why did its process exit?</td>
+<td>Container termination reason, exit code, logs, and events</td>
+</tr>
+<tr>
+<td>Can it serve traffic?</td>
+<td>Readiness-related observations and application evidence</td>
+</tr>
+</tbody></table>
+<h2 id="3--pod-phase-is-deliberately-coarse">3 · Pod phase is deliberately coarse</h2>
+<table>
+<thead>
+<tr>
+<th><code>.status.phase</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Pending</strong></td>
+<td>Accepted by the system, but one or more containers are not ready to run; this includes time waiting for scheduling and image preparation</td>
+</tr>
+<tr>
+<td><strong>Running</strong></td>
+<td>Bound to a Node; containers have been created, and at least one is running, starting, or restarting</td>
+</tr>
+<tr>
+<td><strong>Succeeded</strong></td>
+<td>All containers terminated successfully and will not restart</td>
+</tr>
+<tr>
+<td><strong>Failed</strong></td>
+<td>All containers have terminated, at least one failed (non-zero exit or terminated by the system), and none will be restarted</td>
+</tr>
+<tr>
+<td><strong>Unknown</strong></td>
+<td>Pod state could not be obtained, typically due to communication problems with its Node</td>
+</tr>
+</tbody></table>
+<p>Phase is a summary, not a complete health verdict or a comprehensive state-machine trace. A Running Pod can be unready or have a repeatedly failing container. A Pending Pod may already be assigned to a Node and be waiting for an image or another setup step. [S1]</p>
+<p><code>kubectl get pods</code> displays a human-oriented <strong>STATUS</strong> column. It can show useful reasons such as <code>CrashLoopBackOff</code>, or deletion status such as <code>Terminating</code>. Those strings are not additional values of <code>.status.phase</code>. Fetch the API field when that distinction matters. [S1]</p>
+<h2 id="4--container-states-and-restart-policy-explain-attempts">4 · Container states and restart policy explain attempts</h2>
+<p>Each container is <strong>Waiting</strong>, <strong>Running</strong>, or <strong>Terminated</strong>. Waiting includes reasons such as image retrieval or retry backoff. Terminated state records information such as reason and exit code. <code>lastState</code> helps explain the previous attempt after another one starts. [S1]</p>
+<p>For the ordinary containers in our lab, with no per-container overrides:</p>
+<table>
+<thead>
+<tr>
+<th>Pod-level <code>restartPolicy</code></th>
+<th>Exit 0</th>
+<th>Nonzero exit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Always</code></td>
+<td>Restart</td>
+<td>Restart</td>
+</tr>
+<tr>
+<td><code>OnFailure</code></td>
+<td>Do not restart for this successful completion</td>
+<td>Restart</td>
+</tr>
+<tr>
+<td><code>Never</code></td>
+<td>Do not restart</td>
+<td>Do not restart</td>
+</tr>
+</tbody></table>
+<p>The default is <code>Always</code>. Repeated failures introduce backoff; the actual backoff behavior can depend on kubelet configuration and feature gates. <code>CrashLoopBackOff</code> describes that retry situation. Restarting a container does not fix its bad configuration or guarantee a useful outcome. [S1]</p>
+<details>
+<summary>Advanced: sidecars and container restart rules</summary>
+
+<p>Kubernetes-native sidecars and supported container-level restart policies/rules have additional semantics. This lesson&#39;s Pods use ordinary app containers without those overrides, so the simple table applies to the lab. Do not apply it to every init, sidecar, or restart-rule configuration. [S1]</p>
+</details>
+
+<h2 id="5--conditions-answer-more-specific-questions">5 · Conditions answer more specific questions</h2>
+<p>Pod conditions include observations such as <code>PodScheduled</code>, <code>Initialized</code>, <code>ContainersReady</code>, and <code>Ready</code>. Current Kubernetes also reports <code>PodReadyToStartContainers</code> for sandbox/network preparation. Each condition has its own contract; <code>Initialized=True</code> alone does not mean an application is serving requests. [S1, S2]</p>
+<p><code>Ready</code> combines container readiness and any configured readiness gates. Therefore, a running container and a Ready Pod are different milestones. The next lesson shows how probes contribute to these observations and what happens to ordinary Service backend eligibility.</p>
+<h2 id="6--graceful-deletion-has-a-deadline">6 · Graceful deletion has a deadline</h2>
+<p>For ordinary graceful Pod deletion, reason about several related actions:</p>
+<ol>
+<li>The API records the deletion request and grace information.</li>
+<li>Node-local termination and control-plane endpoint updates proceed through their respective actors; do not assume one synchronous global sequence.</li>
+<li>Kubelet runs a configured <code>preStop</code> hook when applicable; the termination grace countdown includes that hook&#39;s time.</li>
+<li>The runtime normally sends <code>SIGTERM</code> (or the configured stop signal) to the container&#39;s main process. Applications must handle that signal and finish useful shutdown work within the remaining budget.</li>
+<li>Remaining processes can be forcibly killed with <code>SIGKILL</code> when the grace period expires. [S1]</li>
+</ol>
+<p>The usual default Pod grace period is 30 seconds. There are documented details for hook extensions, sidecars, stop signals, and force deletion. Use the actual Pod/container configuration when diagnosing behavior.</p>
+<p>Graceful shutdown also needs application behavior: stop accepting new work, drain where appropriate, finish or safely abandon work, and persist necessary state. Other systems may observe readiness and termination asynchronously; their network-discovery behavior is covered in the connectivity lessons. A grace period is not an exactly-once processing guarantee. Force deletion can remove the API record without proving that an unreachable process has stopped. [S1]</p>
+<h2 id="7--lab-terminal-work-versus-retrying-work">7 · Lab: terminal work versus retrying work</h2>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/08-12-application/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/lifecycle.yaml&quot;
+k -n visual-dev get pods -l app=lifecycle-sample -w
+</code></pre>
+<p>Stop the watch with Ctrl+C after the short examples have run. The standalone Pods use a small BusyBox container and deliberately different process outcomes:</p>
+<table>
+<thead>
+<tr>
+<th>Pod</th>
+<th>Policy</th>
+<th>Command outcome</th>
+<th>Expected observation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>success-demo</td>
+<td>Never</td>
+<td>Exit 0</td>
+<td>Pod phase Succeeded</td>
+</tr>
+<tr>
+<td>failure-demo</td>
+<td>Never</td>
+<td>Exit 7</td>
+<td>Pod phase Failed; terminated container exit code 7</td>
+</tr>
+<tr>
+<td>restart-demo</td>
+<td>Always</td>
+<td>Repeated exit 7</td>
+<td>Container retries/backoff; Pod phase can remain Running</td>
+</tr>
+</tbody></table>
+<p>Inspect the actual fields:</p>
+<pre><code class="language-bash">k -n visual-dev get pod success-demo failure-demo restart-demo -o custom-columns=NAME:.metadata.name,UID:.metadata.uid,PHASE:.status.phase
+k -n visual-dev get pod restart-demo -o yaml
+k -n visual-dev describe pod restart-demo
+k -n visual-dev logs restart-demo -c task --previous
+</code></pre>
+<p>Look at <code>state.waiting.reason</code>, <code>restartCount</code>, <code>lastState.terminated.exitCode</code>, conditions, and events. A watch can miss short-lived attempts; the API fields and previous-container logs provide additional evidence. [S1]</p>
+<p>The examples are standalone Pods. There is no ReplicaSet to replace a deleted one. Compare that with the managed <code>web</code> Pods from the previous lesson.</p>
+<p>Remove the intentional crash-loop example when finished:</p>
+<pre><code class="language-bash">k -n visual-dev delete pod restart-demo --ignore-not-found
+</code></pre>
+<p>Reapplying <code>lifecycle.yaml</code> recreates the crash-loop example for another experiment. The completed success/failure examples remain inspectable. Use Jobs when you need managed finite-work completion and retries; these bare Pods isolate lifecycle behavior for teaching.</p>
+<h2 id="8--tradeoffs-and-the-next-mechanisms">8 · Tradeoffs and the next mechanisms</h2>
+<table>
+<thead>
+<tr>
+<th>What lifecycle reporting provides</th>
+<th>What remains difficult</th>
+<th>Related concept</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A coarse phase</td>
+<td>Determining why progress stopped</td>
+<td>Container state, conditions, events, and logs</td>
+</tr>
+<tr>
+<td>Automatic container restart</td>
+<td>Distinguishing recovery from endless retries</td>
+<td>Restart-rate alerts, previous logs, and root-cause fixes</td>
+</tr>
+<tr>
+<td>A stable Pod identity across attempts</td>
+<td>Replacing work after a Pod or Node failure</td>
+<td>Controllers, new Pod UIDs, placement, and durable state</td>
+</tr>
+<tr>
+<td>Graceful termination</td>
+<td>Coordination with traffic, dependencies, and unfinished work</td>
+<td>Probes, endpoint draining, disruption policy, idempotence, and fencing where needed</td>
+</tr>
+<tr>
+<td>Finite successful/failed completion</td>
+<td>Scheduling and retrying an actual batch workload</td>
+<td>Jobs and CronJobs</td>
+</tr>
+</tbody></table>
+<p>Define what “recovered” means for the user or work item. A new process, a Ready Pod, and completed business work are separate outcomes.</p>
+<h2 id="9--predict-before-checking">9 · Predict before checking</h2>
+<ol>
+<li>Can <code>CrashLoopBackOff</code> appear while <code>.status.phase</code> is <code>Running</code>?</li>
+<li>Must a container restart change the Pod UID?</li>
+<li>Does <code>Pending</code> prove the scheduler has not assigned a Node?</li>
+<li>Does deleting an unmanaged bare Pod cause kubelet to create a replacement Pod object?</li>
+<li>Is all of <code>terminationGracePeriodSeconds</code> available after a long <code>preStop</code> hook?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Yes. Container retry state and Pod phase describe different layers.</li>
+<li>No. A replacement container can run in the same Pod incarnation.</li>
+<li>No. Check <code>nodeName</code>, events, and container setup state.</li>
+<li>No. A workload controller would need to create a replacement; kubelet does not invent that desired workload.</li>
+<li>No. Hook execution uses the grace budget, subject to the documented termination details.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p><code>success-demo</code> reaches Succeeded, <code>failure-demo</code> reaches Failed with exit code 7, and <code>restart-demo</code> shows container retries while its Pod phase can remain Running. See the <a href="0012-probes-readiness.html">Lesson 12</a> lab for a container restart with an unchanged Pod UID.</p>
+<p><a href="../labs/08-12-application/verification.json">Recorded lab checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod lifecycle</a> — identity, scheduling, phases, container states, restart behavior and overrides, conditions, termination, and force deletion.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/">Pod API</a> and <a href="https://kubernetes.io/docs/concepts/workloads/pods/">Pods</a> — specification, status, and execution unit.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/">EndpointSlices</a> — endpoint readiness, serving, and termination conditions.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0012-probes-readiness.html">probes and readiness</a> — choose useful signals and attach the appropriate action to failure.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Ownership, query membership, placement, identity and readiness answer different questions.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0010-deployments-replicasets.html" rel="prev">← Previous: Deployments and ReplicaSets: revisions and replica control</a><a href="0012-probes-readiness.html" rel="next">Next: Probes and readiness: start, route, and restart →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

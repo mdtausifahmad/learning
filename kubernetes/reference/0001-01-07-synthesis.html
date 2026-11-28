@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Synthesis · From an API request to a running Pod · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Synthesis · From an API request to a running Pod</h1></header><h1 id="synthesis--from-an-api-request-to-a-running-pod">Synthesis · From an API request to a running Pod</h1>
+<p>Use this trace after Lessons 01–07. It stays at the level of API objects, control-plane actors, Nodes, and Pods; workload controllers are introduced in the next stage.</p>
+<p><img src="../diagrams/01-07-synthesis.png" alt="Excalidraw: kubectl submits a bare Pod specification to the API server; etcd persists API state, the scheduler records a feasible Node assignment, and kubelet with the runtime starts containers and reports status through the API."></p>
+<p><a href="../diagrams/01-07-synthesis.png">Full-size diagram</a> · <a href="../diagrams/01-07-synthesis.svg">Vector SVG</a> · <a href="../diagrams/01-07-synthesis.excalidraw">Editable Excalidraw</a></p>
+<p>The arrows describe asynchronous handoffs, not one synchronous function call. An accepted API request does not prove that the Pod was scheduled, started, or became useful.</p>
+<p><strong>Prediction:</strong> If the API server stores the request but no Node has enough requested capacity, which step remains incomplete? What evidence distinguishes that from an image-pull failure?</p>
+<p><a href="../index.html">Back to the learning journey</a> · <a href="../lessons/0007-local-cluster-kubectl.html">Lesson 07</a></p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><span>Start of this section</span><a href="0002-08-12-synthesis.html" rel="next">Next: Synthesis · Keep the `web` workload understandable →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Probes and readiness: start, route, and restart · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Probes and readiness: start, route, and restart</h1></header><p class="import-note">Lesson 12 of 58 · The application model · Prerequisite: <a href="0011-pod-lifecycle.html">Lesson 11</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0008-stage-2.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-12">Reading edition</a></p><p><strong>Problem → choose a signal → choose its consequence</strong> · About 40 minutes</p>
+<p><a href="0011-pod-lifecycle.html">Previous: Pod lifecycle</a> · <a href="../index.html">Learning journey</a></p>
+<p>Canvas frame <strong>12 · Probes &amp; readiness — start, route, restart</strong></p>
+<p>After this lesson, use the <a href="../reference/0002-08-12-synthesis.html">stage synthesis</a> to trace the managed <code>web</code> workload from namespace to Pod signals.</p>
+<p><strong>Analogy:</strong> A startup check is a loading gate, readiness is an open-for-work sign, and liveness is a request to recover a stuck process.</p>
+<p><strong>Where it breaks:</strong> Probe results are delayed observations, not proof of end-to-end user success.</p>
+<p><strong>Web thread:</strong> Use different probe questions for <code>web</code> startup, ability to serve, and recoverable failure. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-02">stage map</a></p>
+<h2 id="1--the-problem-a-process-exists-but-can-we-use-it">1 · The problem: a process exists, but can we use it?</h2>
+<p>The process is running, yet it is still loading data. Later it cannot serve new requests because a dependency is unavailable. In a different failure, it is deadlocked and would recover if restarted.</p>
+<p>A process-exists check cannot distinguish those situations. Restarting every unready instance can make an outage worse. Sending traffic to every running instance can expose users to predictable failures.</p>
+<p>Kubernetes container probes address three questions with different consequences: <strong>startup</strong> asks whether initialization completed; <strong>readiness</strong> asks whether the instance can accept traffic; <strong>liveness</strong> asks whether the container should be terminated and recovered according to restart policy. The kubelet performs these configured checks. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 12"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Startup probe</strong>startup not yet successful</div><div class="trace-actor"><strong>2. Readiness probe</strong>Ready True → False</div><div class="trace-actor"><strong>3. Endpoint consumer</strong>Endpoint ready=false</div><div class="trace-actor"><strong>4. Liveness probe</strong>Failure threshold reached → restart</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Wait for startup">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Fail readiness">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Propagate eligibility">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Fail liveness">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>When configured, startup probing gates the other probes until it succeeds; repeated failure can restart the container.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Startup probe: Wait for startup.</strong> startup not yet successful. When configured, startup probing gates the other probes until it succeeds; repeated failure can restart the container.</li><li><strong>Readiness probe: Fail readiness.</strong> Ready True → False. A running process can become ineligible for ordinary Service traffic without being restarted.</li><li><strong>Endpoint consumer: Propagate eligibility.</strong> Endpoint ready=false. Consumers learn asynchronously. Existing connections and special Service settings require separate reasoning.</li><li><strong>Liveness probe: Fail liveness.</strong> Failure threshold reached → restart. Use a condition for which restart is useful. Restarting every instance for a shared dependency outage can amplify failure.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":12,"actors":["Startup probe","Readiness probe","Endpoint consumer","Liveness probe"],"steps":[{"actor":0,"title":"Wait for startup","state":"startup not yet successful","why":"When configured, startup probing gates the other probes until it succeeds; repeated failure can restart the container."},{"actor":1,"title":"Fail readiness","state":"Ready True → False","why":"A running process can become ineligible for ordinary Service traffic without being restarted."},{"actor":2,"title":"Propagate eligibility","state":"Endpoint ready=false","why":"Consumers learn asynchronously. Existing connections and special Service settings require separate reasoning."},{"actor":3,"title":"Fail liveness","state":"Failure threshold reached → restart","why":"Use a condition for which restart is useful. Restarting every instance for a shared dependency outage can amplify failure."}]}</script></section><section class="live-sim" data-sim="probes" aria-label="Probe responsibilities"><h3>Probe responsibilities</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/12-probes-readiness.png" alt="Probes diagram: startup gates readiness and liveness; readiness reports whether the application can serve, while liveness can cause a container restart according to policy."></details>
+<p><a href="../diagrams/12-probes-readiness.png">Full-size diagram</a> · <a href="../diagrams/12-probes-readiness.svg">Vector SVG</a> · <a href="../diagrams/12-probes-readiness.excalidraw">Editable frame</a></p>
+<p>Read the three questions before following their actions. This lesson focuses on probe and Pod signals; the later connectivity lessons explain how other systems consume readiness.</p>
+<h2 id="2--three-probes-three-contracts">2 · Three probes, three contracts</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Question</th>
+<th>What failure does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Startup</strong></td>
+<td>Has this container completed startup?</td>
+<td>Until success, configured liveness and readiness probes do not run. Reaching its failure threshold causes termination, followed by restart-policy handling.</td>
+</tr>
+<tr>
+<td><strong>Readiness</strong></td>
+<td>Can this container serve now?</td>
+<td>Reports not ready after the configured failure threshold. This failure alone does not restart the container.</td>
+</tr>
+<tr>
+<td><strong>Liveness</strong></td>
+<td>Is this container in a state where termination/restart is the appropriate recovery?</td>
+<td>Reaching its failure threshold causes termination, followed by restart-policy handling.</td>
+</tr>
+</tbody></table>
+<p>Under our lab&#39;s ordinary <code>restartPolicy: Always</code>, liveness failure restarts the container. That is normally a new container attempt within the same Pod UID, not the creation of a replacement Pod object. [S1, S2]</p>
+<p>Readiness can fail and recover repeatedly over the lifetime of the same Pod. Startup is a gate for each container startup; it is not a substitute for ongoing readiness or liveness checks. Without a configured readiness probe, Kubernetes cannot infer the application-specific readiness check you wished existed. [S1, S2]</p>
+<h3 id="probe-methods-measure-different-things">Probe methods measure different things</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Success evidence</th>
+<th>Limitation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTTP</td>
+<td>Response status in the documented successful range, 200–399</td>
+<td>A shallow endpoint can return success while useful work fails</td>
+</tr>
+<tr>
+<td>TCP</td>
+<td>A connection can be established to the specified port</td>
+<td>An accepting socket does not prove the application can complete requests</td>
+</tr>
+<tr>
+<td>Exec</td>
+<td>Command exits with code 0</td>
+<td>Starts a process for each check; implementation and overhead matter</td>
+</tr>
+<tr>
+<td>gRPC</td>
+<td>The supported health-check protocol reports healthy</td>
+<td>Requires a compatible application endpoint and supported configuration</td>
+</tr>
+</tbody></table>
+<p>Pick the method and semantics for the question. A successful TCP connection can be adequate for one startup boundary and insufficient for a business-critical readiness decision. [S1]</p>
+<h2 id="3--architecture-fit-a-readiness-report-must-reach-a-consumer">3 · Architecture fit: a readiness report must reach a consumer</h2>
+<ol>
+<li>The Pod spec contains probe configuration.</li>
+<li>Kubelet evaluates container probes and reports container and Pod observations.</li>
+<li>Pod readiness also considers other containers and any configured readiness gates. [S1, S2]</li>
+</ol>
+<p>Readiness is an application-specific observation, not a universal guarantee that users can complete requests. How connectivity systems consume this signal is covered in Lesson 14.</p>
+<h2 id="4--configure-timing-around-the-workload">4 · Configure timing around the workload</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it controls</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>initialDelaySeconds</code></td>
+<td>Initial wait before that probe starts, subject to startup-probe gating</td>
+</tr>
+<tr>
+<td><code>periodSeconds</code></td>
+<td>Probe frequency configuration</td>
+</tr>
+<tr>
+<td><code>timeoutSeconds</code></td>
+<td>How long a check may take</td>
+</tr>
+<tr>
+<td><code>failureThreshold</code></td>
+<td>Consecutive failures needed before the probe&#39;s failure consequence</td>
+</tr>
+<tr>
+<td><code>successThreshold</code></td>
+<td>Consecutive successes needed to count recovery; must be 1 for startup and liveness</td>
+</tr>
+<tr>
+<td><code>terminationGracePeriodSeconds</code></td>
+<td>Grace for relevant probe-triggered termination, with documented Pod/probe-level rules</td>
+</tr>
+</tbody></table>
+<p>The defaults are not a service-level objective. Choose thresholds from startup distributions, realistic load, tolerated delay, and the cost of false positives. A startup budget based on <code>failureThreshold × periodSeconds</code> is a useful sizing approximation, not a precise wall-clock restart guarantee. Probe duration, execution scheduling, and termination work affect observation and recovery. [S1, S6]</p>
+<p>Key fields from the <code>web</code> container&#39;s probe configuration in the lab manifest:</p>
+<pre><code class="language-yaml">startupProbe:
+  httpGet:
+    path: /
+    port: http
+  periodSeconds: 2
+  failureThreshold: 20
+readinessProbe:
+  exec:
+    command: [&quot;/bin/sh&quot;, &quot;-c&quot;, &quot;test -f /tmp/ready&quot;]
+  periodSeconds: 2
+  failureThreshold: 1
+livenessProbe:
+  exec:
+    command: [&quot;/bin/sh&quot;, &quot;-c&quot;, &quot;test -f /tmp/live&quot;]
+  periodSeconds: 2
+  failureThreshold: 3
+</code></pre>
+<h2 id="5--lab-make-readiness-and-liveness-fail-independently">5 · Lab: make readiness and liveness fail independently</h2>
+<p>The <a href="../labs/08-12-application/probes.yaml">probe manifest</a> defines a standalone Pod, a tiny HTTP server, and a Service. The Pod has no ReplicaSet, so a container restart here demonstrates kubelet behavior without controller-driven Pod replacement.</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/08-12-application/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/probes.yaml&quot;
+k -n visual-dev wait --for=condition=Ready pod/probe-demo --timeout=120s
+</code></pre>
+<p>The startup script waits five seconds before starting HTTP on port 8080. Its startup probe checks HTTP <code>/</code>, with a generous 20 failures at a two-second period. Once startup succeeds, readiness checks <code>/tmp/ready</code> and liveness checks <code>/tmp/live</code> using exec commands. These files are <strong>teaching failure switches</strong>, not a recommended production health design. A real application should report the appropriate application state.</p>
+<p>Capture baseline identity and count:</p>
+<pre><code class="language-bash">k -n visual-dev get pod probe-demo -o yaml
+</code></pre>
+<p>Find <code>metadata.uid</code>, <code>status.phase</code>, container <code>started</code>, <code>ready</code>, and <code>restartCount</code>. Before failure, the probe container has completed startup and the Pod is ready.</p>
+<h3 id="a--fail-readiness">A · Fail readiness</h3>
+<pre><code class="language-bash">k -n visual-dev exec probe-demo -c web -- rm /tmp/ready
+k -n visual-dev wait --for=condition=Ready=false pod/probe-demo --timeout=30s
+k -n visual-dev get pod probe-demo -o yaml
+</code></pre>
+<p>Expected: Pod phase remains <code>Running</code>; Pod readiness becomes false; the restart count is unchanged. Readiness failure did not request a container restart.</p>
+<p>Restore the signal:</p>
+<pre><code class="language-bash">k -n visual-dev exec probe-demo -c web -- touch /tmp/ready
+k -n visual-dev wait --for=condition=Ready pod/probe-demo --timeout=30s
+</code></pre>
+<p>Read the EndpointSlice again until its endpoint reports ready. The same Pod can recover ordinary eligibility.</p>
+<h3 id="b--fail-liveness">B · Fail liveness</h3>
+<pre><code class="language-bash">k -n visual-dev exec probe-demo -c web -- rm /tmp/live
+k -n visual-dev get pod probe-demo -w
+</code></pre>
+<p>Observe the restart count increase, then wait for readiness to return. Stop the watch with Ctrl+C and inspect:</p>
+<pre><code class="language-bash">k -n visual-dev wait --for=condition=Ready pod/probe-demo --timeout=60s
+k -n visual-dev get pod probe-demo -o yaml
+k -n visual-dev describe pod probe-demo
+</code></pre>
+<p>The container restarts under <code>Always</code>. The boot script recreates both files and starts HTTP again after its delay. The Pod UID stays the same; the container attempt and restart count change. Startup gating applies to that new attempt too. Inspect events for the failed probe and termination/restart evidence.</p>
+<h3 id="c--verify-service-access-after-recovery">C · Verify Service access after recovery</h3>
+<p>Once the endpoint is ready again:</p>
+<pre><code class="language-bash">k -n visual-dev exec probe-demo -c web -- wget -qO- http://probe-demo.visual-dev.svc
+</code></pre>
+<p>Expected response: <code>probe lab is serving</code>.</p>
+<p>The namespace-qualified name avoids a lab naming trap: this Pod and Service share <code>probe-demo</code> as a name, and inside this Pod the short hostname can resolve to the Pod itself through local host entries. The Service listens on port 80 and targets the Pod&#39;s port 8080. Qualified Service DNS makes the intended target explicit. This check adds a real HTTP observation beyond reading readiness fields. [S5]</p>
+<h2 id="6--tradeoffs-a-wrong-probe-can-amplify-failure">6 · Tradeoffs: a wrong probe can amplify failure</h2>
+<table>
+<thead>
+<tr>
+<th>Design choice</th>
+<th>Failure mode</th>
+<th>Better question or related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Use one deep dependency check for all probe types</td>
+<td>A shared database outage makes every instance restart, adding load without repairing the database</td>
+<td>Should dependency failure make this instance unready, or would restarting actually help? Separate live/ready semantics.</td>
+</tr>
+<tr>
+<td>Aggressive liveness timeout</td>
+<td>Busy but recoverable instances are killed under load</td>
+<td>Use load-aware evidence, sensible timeouts, startup protection, and restart metrics.</td>
+</tr>
+<tr>
+<td>Readiness checks only that a process/socket exists</td>
+<td>Traffic is admitted before useful requests can complete</td>
+<td>Design an application readiness contract with clear costs and dependencies.</td>
+</tr>
+<tr>
+<td>Readiness checks every downstream system deeply</td>
+<td>A small failure can make the entire fleet unready</td>
+<td>Consider degraded behavior, dependency importance, and failure propagation.</td>
+</tr>
+<tr>
+<td>Assume readiness drains everything instantly</td>
+<td>In-flight work fails during removal or termination</td>
+<td>Graceful shutdown, traffic draining, client retries, idempotence, and observability.</td>
+</tr>
+<tr>
+<td>Frequent exec probes at scale</td>
+<td>Probe process creation consumes resources</td>
+<td>Use a suitably cheap mechanism and account for its measurement cost.</td>
+</tr>
+</tbody></table>
+<p>Use startup probes for startup protection when startup characteristics need a separate budget. Use readiness to control suitability for traffic. Add liveness when it detects a failure for which termination/restart is a useful recovery action. Adding all three automatically is not a substitute for defining those contracts. [S1]</p>
+<p>Before adding a probe, ask: <strong>What exact fault does the signal detect? What false positives occur under load? What action follows? Can that action worsen a shared outage? How do we observe the customer outcome?</strong></p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Readiness fails while liveness succeeds. Should the restart count rise because of readiness failure?</li>
+<li>Startup has not succeeded. Should the configured liveness probe already be killing slow initialization?</li>
+<li>Liveness fails under this lab&#39;s <code>Always</code> policy. Must the Pod UID change?</li>
+<li>Can an unready Pod still answer a direct request to its process?</li>
+<li>Does an EndpointSlice with <code>ready: true</code> prove the last customer transaction succeeded?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Readiness failure alone does not restart it.</li>
+<li>No. A configured startup probe gates the other two until it succeeds.</li>
+<li>No. Kubelet normally restarts the container within the same Pod.</li>
+<li>Yes. Readiness reports suitability for ordinary consumers; it does not stop the process or block every path.</li>
+<li>No. It is an eligibility observation with a defined contract. Verify the user-facing operation separately.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>Readiness failure makes the endpoint ineligible without restarting the container. Liveness failure increases the restart count while preserving the Pod UID; startup and readiness recover, and the qualified Service request returns <code>probe lab is serving</code>.</p>
+<p>The lab uses ordinary Service readiness behavior and a single-node local cluster. It does not validate every network implementation, connection-draining strategy, or production health contract.</p>
+<p><a href="../labs/08-12-application/verification.json">Recorded lab checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">Configure liveness, readiness, and startup probes</a> — probe methods, gating, timing, thresholds, and consequences.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod lifecycle</a> — kubelet, restart policy, container state, conditions, and readiness gates.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a> — selector-based access to changing Pods.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/">EndpointSlices</a> — readiness, serving, termination, and <code>publishNotReadyAddresses</code> behavior.</li>
+<li><strong>[S5]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a> — qualified Service names and namespace context. The local-hostname collision was observed in this lab.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/">Probe concepts</a> and <a href="https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/">Pod API</a> — probe contracts and configuration field rules.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0013-pod-networking.html">Pod networking</a> — understand Pod IPs, communication, and the network model; then <a href="0014-services-endpointslices.html">Services and EndpointSlices</a> build the stable access path in detail.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Ownership, query membership, placement, identity and readiness answer different questions.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0011-pod-lifecycle.html" rel="prev">← Previous: Pod lifecycle: identity, phases, container attempts, and termination</a><a href="0013-pod-networking.html" rel="next">Next: Pod networking: one Pod IP and shared network space →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

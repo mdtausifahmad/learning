@@ -1,0 +1,13 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: debug-web
+  namespace: operations-lab
+spec:
+  selector:
+    app: web
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8081

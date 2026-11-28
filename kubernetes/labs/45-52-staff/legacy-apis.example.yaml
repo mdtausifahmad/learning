@@ -1,0 +1,16 @@
+# Historical input for an offline scanner. Do not apply.
+apiVersion: policy/v1beta1
+kind: PodDisruptionBudget
+metadata: {name: legacy-budget}
+spec:
+  minAvailable: 1
+  selector: {}
+---
+# This Ingress form is also historical input; no admission is being tested.
+apiVersion: networking.k8s.io/v1beta1
+kind: Ingress
+metadata: {name: legacy-entry}
+spec:
+  backend:
+    serviceName: web
+    servicePort: 80

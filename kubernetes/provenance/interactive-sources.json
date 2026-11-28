@@ -1,0 +1,73 @@
+[
+  {
+    "name": "controllers",
+    "url": "https://kubernetes.io/docs/concepts/architecture/controller/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": "rollers Edit this page Create child page Create an issue Print entire section Controllers In robotics and automation, a control loop is a non-terminating loop that regulates the state of a system. Here is one example of a control loop: a thermostat in a room. When you set the temperature, that's telling the thermostat about your desired state . The actual room temperature is the current state . The thermostat acts to bring the current state closer to the desired state, by turning equipment on or off. In Kubernetes, controllers are control loops that watch the state of your cluster , then make or request changes where needed. Each controller tries to move the current cluster state closer to the desired state. Controller pattern A controller tracks at least one ",
+    "reviewed_claim": "Controllers watch state and act toward desired state."
+  },
+  {
+    "name": "scheduler",
+    "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": "led (unscheduled) pods. Since containers in pods - and pods themselves - can have different requirements, the scheduler filters out any nodes that don't meet a Pod's specific scheduling needs. Alternatively, the API lets you specify a node for a Pod when you create it, but this is unusual and is only done in special cases. In a cluster, Nodes that meet the scheduling requirements for a Pod are called feasible nodes. If none of the nodes are suitable, the pod remains unscheduled until the scheduler is able to place it. The scheduler finds feasible Nodes for a Pod and then runs a set of functions to score the feasible Nodes and picks a Node with the highest score among the feasible ones to run the Pod. The scheduler then notifies the API server about this decisi",
+    "reviewed_claim": "Filter for feasible Nodes, then score candidates; none feasible leaves unscheduled work."
+  },
+  {
+    "name": "services",
+    "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": "e Deploy a Release Using a Canary Deployment tutorial. The set of Pods targeted by a Service is usually determined by a selector that you define. To learn about other ways to define Service endpoints, see Services without selectors . If your workload speaks HTTP, you might choose to use an Ingress to control how web traffic reaches that workload. Ingress is not a Service type, but it acts as the entry point for your cluster. An Ingress lets you consolidate your routing rules into a single resource, so that you can expose multiple components of your workload, running separately in your cluster, behind a single listener. The Gateway API for Kubernetes provides extra capabilities beyond Ingress and Service. You can add Gateway to your cluster - it is a family of ",
+    "reviewed_claim": "Service target Pods are usually identified by a selector."
+  },
+  {
+    "name": "probes",
+    "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/",
+    "retrieved_on": "2026-11-28",
+    "error": "<urlopen error [Errno 8] nodename nor servname provided, or not known>",
+    "reviewed_claim": null
+  },
+  {
+    "name": "network-policy",
+    "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": " Reply traffic for those allowed connections will also be implicitly allowed. The effects of those egress lists combine additively. By default, a pod is non-isolated for ingress; all inbound connections are allowed. A pod is isolated for ingress if there is any NetworkPolicy that both selects the pod and has \"Ingress\" in its policyTypes ; we say that such a policy applies to the pod for ingress. When a pod is isolated for ingress, the only allowed connections into the pod are those from the pod's node and those allowed by the ingress list of some NetworkPolicy that applies to the pod for ingress. Reply traffic for those allowed connections will also be implicitly allowed. The effects of those ingress lists combine additively. Network policies do not conflict; ",
+    "reviewed_claim": "Allow rules combine additively; ingress and egress isolation are independent."
+  },
+  {
+    "name": "rolling-updates",
+    "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": " Pods when calculating the number of availableReplicas , which must be between replicas - maxUnavailable and replicas + maxSurge . As a result, you might notice that there are more Pods than expected during a rollout, and that the total resources consumed by the Deployment is more than replicas + maxSurge until the terminationGracePeriodSeconds of the terminating Pods expires. Rollover (aka multiple updates in-flight) Each time a new Deployment is observed by the Deployment controller, a ReplicaSet is created to bring up the desired Pods. If the Deployment is updated, the existing ReplicaSet that controls Pods whose labels match .spec.selector but whose template does not match .spec.template is scaled down. Eventually, the new ReplicaSet is scaled to .spec.rep",
+    "reviewed_claim": "Surge/availability budgets and terminating-Pod overlap have distinct accounting."
+  },
+  {
+    "name": "hpa",
+    "url": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": "dAutoscaler controller operates on the ratio between desired metric value and current metric value: $$\\begin{equation*} desiredReplicas = ceil\\left\\lceil currentReplicas \\times \\frac{currentMetricValue}{desiredMetricValue} \\right\\rceil \\end{equation*}$$ For example, if the current metric value is 200m , and the desired value is 100m , the number of replicas will be doubled, since \\( { 200.0 \\div 100.0 } = 2.0 \\). If the current value is instead 50m , you'll halve the number of replicas, since \\( { 50.0 \\div 100.0 } = 0.5 \\). The control plane skips any scaling action if the ratio is sufficiently close to 1.0 (within a configurable tolerance , 0.1 by default). When a targetAverageValue or targetAverageUtilization is specified, the currentMetricValue is computed",
+    "reviewed_claim": "Simplified desired replica calculation is a ratio; real behavior includes tolerance and further policy."
+  },
+  {
+    "name": "rbac",
+    "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": " and ClusterRole An RBAC Role or ClusterRole contains rules that represent a set of permissions. Permissions are purely additive (there are no \"deny\" rules). A Role always sets permissions within a particular namespace ; when you create a Role, you have to specify the namespace it belongs in. ClusterRole, by contrast, is a non-namespaced resource. The resources have different names (Role and ClusterRole) because a Kubernetes object always has to be either namespaced or not namespaced; it can't be both. ClusterRoles have several uses. You can use a ClusterRole to: define permissions on namespaced resources and be granted access within individual namespace(s) define permissions on namespaced resources and be granted access across all namespaces define permission",
+    "reviewed_claim": "Grants are additive and RoleBinding scope is namespaced."
+  },
+  {
+    "name": "etcd",
+    "url": "https://etcd.io/docs/v3.6/faq/",
+    "status": 200,
+    "retrieved_on": "2026-11-28",
+    "excerpt": "with amd64 architecture; see supported platform for more. Why an odd number of cluster members? An etcd cluster needs a majority of nodes, a quorum, to agree on updates to the cluster state. For a cluster with n members, quorum is (n/2)+1. For any odd-sized cluster, adding one node will always increase the number of nodes necessary for quorum. Although adding a node to an odd-sized cluster appears better since there are more machines, the fault tolerance is worse since exactly the same number of nodes may fail without losing quorum but there are more nodes that can fail. If the cluster is in a state where it can&rsquo;t tolerate any more failures, adding a node before removing nodes is dangerous because if the new node fails to register with the cluster (e.g.,",
+    "reviewed_claim": "Updates require a majority of configured members."
+  }
+]

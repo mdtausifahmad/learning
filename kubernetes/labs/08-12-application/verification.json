@@ -1,0 +1,67 @@
+{
+  "namespaces": {
+    "dev_uid": "702b463c-af0d-4b38-8bce-f79ecc40663c",
+    "prod_uid": "7d14a5d5-814b-4739-a0c6-b61b77c75542",
+    "nodes": [
+      "k8s-visual-lab-control-plane"
+    ]
+  },
+  "selectors": {
+    "app=selector-sample,environment in (dev,staging)": [
+      "sample-a",
+      "sample-b"
+    ],
+    "app=selector-sample,environment!=dev": [
+      "sample-b",
+      "sample-c"
+    ],
+    "app=selector-sample,environment,environment!=dev": [
+      "sample-b"
+    ],
+    "deployment_metadata_label_created_revision": false
+  },
+  "deployments": {
+    "scale_created_revision": false,
+    "template_change_activated_different_replicaset": true,
+    "created_new_replicaset_uid": false,
+    "replicasets": [
+      {
+        "name": "web-5c7fdd5c98",
+        "uid": "44700c03-4a7d-4744-8a28-174900f20612",
+        "target": 0
+      },
+      {
+        "name": "web-f667b7887",
+        "uid": "fb83ad29-761a-4bf0-bb63-07e533dc317e",
+        "target": 2
+      }
+    ]
+  },
+  "lifecycle": {
+    "success_phase": "Succeeded",
+    "failure_exit": 7,
+    "crash_phase": "Running",
+    "crash_reason": "CrashLoopBackOff",
+    "crash_restart_count": 6
+  },
+  "readiness": {
+    "phase": "Running",
+    "ready": false,
+    "endpoint_ready": [
+      false
+    ],
+    "restart_count_unchanged": true
+  },
+  "liveness": {
+    "same_pod_uid": true,
+    "pod_uid": "67e96330-300c-4b9a-83fb-883dfc9c3382",
+    "restarts_before": 2,
+    "restarts_after": 3,
+    "ready": true,
+    "service_http_reply": "probe lab is serving"
+  },
+  "cleanup": {
+    "deliberate_crash_pod_deleted": true,
+    "prior_learn_web_ready": 2
+  }
+}

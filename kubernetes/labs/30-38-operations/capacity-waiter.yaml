@@ -1,0 +1,22 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: capacity-waiter
+  namespace: operations-lab
+spec:
+  restartPolicy: Never
+  containers:
+  - name: waiter
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: '3'
+        memory: 8Mi
+      limits:
+        cpu: '3'
+        memory: 32Mi

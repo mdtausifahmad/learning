@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Custom controllers and operators: reconcile domain intent · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Custom controllers and operators: reconcile domain intent</h1></header><p class="import-note">Lesson 58 of 58 · Security and extension · Prerequisite: <a href="0057-crds.html">Lesson 57</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0014-stage-8.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-58">Reading edition</a></p><p><strong>Problem → repeatable reconciliation → an owned application lifecycle</strong> · About 55 minutes</p>
+<p><a href="0057-crds.html">Previous: CRDs</a> · <a href="../index.html">Learning journey</a></p>
+<p>Canvas frame <strong>58 · Controllers and operators — reconcile domain intent</strong></p>
+<h2 id="1--the-problem-accepted-intent-needs-an-implementation">1 · The problem: accepted intent needs an implementation</h2>
+<p>A WebApp object is stored successfully, but no <code>web</code> workload appears. The new type&#39;s schema defines acceptable input; it has not supplied code that creates a Deployment, notices drift or handles deletion.</p>
+<p>A custom controller repeatedly observes current state and acts to move it toward desired state. An operator applies domain-specific knowledge to application operation through this pattern, often using custom resources. Installing a generic loop does not automatically supply safe upgrades, backup consistency or failover logic. [S1, S2]</p>
+<p><strong>Analogy:</strong> A caretaker repeatedly checks the desired building state and performs the maintenance needed to approach it.</p>
+<p><strong>Where it breaks:</strong> A controller can crash between actions, observe stale data and race with other actors. It needs a recovery protocol, not an assumption that each instruction executes once.</p>
+<p><strong>Web thread:</strong> A course WebApp controller manages a Deployment and Service. A richer database operator might also manage data-safe backup, restore and upgrades; those require additional domain guarantees.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 58"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Custom intent</strong>WebApp web replicas=2; child has 1</div><div class="trace-actor"><strong>2. Observe and compare</strong>Desired child Deployment replicas=2</div><div class="trace-actor"><strong>3. Idempotent effects</strong>Second reconciliation makes no extra child</div><div class="trace-actor"><strong>4. Deletion protocol</strong>Cleanup succeeds → remove owned finalizer</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Read desired and actual state">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Compute the missing change">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Apply repeatably">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Finish deletion safely">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Reconciliation may repeat after retries, restarts or duplicate notifications.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Custom intent: Read desired and actual state.</strong> WebApp web replicas=2; child has 1. Reconciliation may repeat after retries, restarts or duplicate notifications.</li><li><strong>Observe and compare: Compute the missing change.</strong> Desired child Deployment replicas=2. Derive actions from observed state rather than assuming a one-time event sequence.</li><li><strong>Idempotent effects: Apply repeatably.</strong> Second reconciliation makes no extra child. Use deterministic identity and ownership. External side effects need their own idempotency and recovery boundary.</li><li><strong>Deletion protocol: Finish deletion safely.</strong> Cleanup succeeds → remove owned finalizer. A finalizer is a deletion protocol marker, not executing code. Failed cleanup can deliberately leave deletion pending.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":58,"actors":["Custom intent","Observe and compare","Idempotent effects","Deletion protocol"],"steps":[{"actor":0,"title":"Read desired and actual state","state":"WebApp web replicas=2; child has 1","why":"Reconciliation may repeat after retries, restarts or duplicate notifications."},{"actor":1,"title":"Compute the missing change","state":"Desired child Deployment replicas=2","why":"Derive actions from observed state rather than assuming a one-time event sequence."},{"actor":2,"title":"Apply repeatably","state":"Second reconciliation makes no extra child","why":"Use deterministic identity and ownership. External side effects need their own idempotency and recovery boundary."},{"actor":3,"title":"Finish deletion safely","state":"Cleanup succeeds → remove owned finalizer","why":"A finalizer is a deletion protocol marker, not executing code. Failed cleanup can deliberately leave deletion pending."}]}</script></section><section class="live-sim" data-sim="controller" aria-label="Repeatable reconciliation"><h3>Repeatable reconciliation</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/58-controllers-operators.png" alt="A controller observes current WebApp and children, acts within ownership and reports observations; finalizers coordinate cleanup and operators add domain-specific lifecycle behavior."></details>
+<p><a href="../diagrams/markdown/58-controllers-operators.png">Full-size diagram</a> · <a href="../diagrams/58-controllers-operators.svg">Vector SVG</a> · <a href="../diagrams/58-controllers-operators.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-a-controller-is-an-api-client">2 · Architecture fit: a controller is an API client</h2>
+<p>Controllers commonly watch relevant resources, enqueue keys and reconcile the current desired/observed state for each key. Watches and queues are triggers for work, not an exactly-once business command log. The official sample controller demonstrates Kubernetes client/informer/queue patterns; the course&#39;s smaller in-memory model does not implement that infrastructure. [S1, S5]</p>
+<p>A controller can run as an ordinary Deployment on worker Nodes. Its ServiceAccount, RBAC, Pod security and admission dependencies all affect its ability to operate. Revisit <a href="0053-serviceaccounts-authentication.html">53</a> through <a href="0056-admission-policy.html">56</a>: creating a CRD does not bypass those controls. [S2]</p>
+<table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Parent intent</td>
+<td>Which resource and generation are being reconciled?</td>
+</tr>
+<tr>
+<td>Owned children</td>
+<td>Which fields/resources may this controller change?</td>
+</tr>
+<tr>
+<td>External system</td>
+<td>How can it discover or safely repeat a partially completed action?</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>What was observed, for which desired generation, and with what confidence?</td>
+</tr>
+<tr>
+<td>Deletion</td>
+<td>Which cleanup must finish before the parent&#39;s final removal?</td>
+</tr>
+</tbody></table>
+<h2 id="3--mechanism-make-convergence-repeatable">3 · Mechanism: make convergence repeatable</h2>
+<p>A useful loop reads current state, handles deletion when applicable, ensures required managed resources, reports observations and retries when more work is needed. It must tolerate repeated invocation and partial completion. [S1, S5]</p>
+<p>In a real API implementation, resource versions and optimistic concurrency require handling conflicts by re-reading current state. Informer caches may lag. A read followed by a write is not an atomic transaction across several Kubernetes objects or an external provider. Leader coordination can limit active actors in a deployment, but it does not by itself make every external effect exactly once.</p>
+<p>The course model shows this sequence:</p>
+<ol>
+<li>Add the controller&#39;s cleanup finalizer before ensuring an external allocation.</li>
+<li>Use the parent&#39;s stable UID as the model provider&#39;s idempotency key.</li>
+<li>Ensure one modeled Deployment and Service with the expected owner.</li>
+<li>Reconcile child drift and later desired generations.</li>
+<li>Report processed generation and <strong>unknown</strong> readiness while no runtime readiness has been observed.</li>
+</ol>
+<p>A real implementation must persist its finalizer before beginning the protected external effect, and the external provider must support a suitable idempotency/discovery strategy. A Python set keyed by UID demonstrates that idea; it does not prove a real provider&#39;s guarantees.</p>
+<h2 id="4--ownership-is-a-control-boundary">4 · Ownership is a control boundary</h2>
+<p>Owner references relate dependent API objects to owners and support garbage collection. They do not grant API permission or make an arbitrary external resource recoverable. Namespaced owner/dependent scope rules also constrain valid relationships. [S4]</p>
+<p>For an existing child with a different owner UID, the course loop reports a conflict rather than silently adopting it. In practice, define adoption, naming collisions and managed-field ownership explicitly. Changing a child that Helm, GitOps or another controller also owns can create an endless reconciliation fight. Revisit <a href="0044-gitops.html">44</a> and <a href="0052-platform-interfaces-ownership.html">52</a>.</p>
+<p>Our tiny loop can update one child before discovering a conflict on another. That is deliberate evidence of the missing multi-object transaction: error handling and subsequent reconciliation must account for partial progress. Production code needs explicit status/retry handling for each such boundary.</p>
+<h2 id="5--finalizers-are-a-protocol-not-executable-code">5 · Finalizers are a protocol, not executable code</h2>
+<p>A finalizer is a key on an object. When deletion is requested, the API server sets <code>deletionTimestamp</code> and retains the object while finalizers remain. The responsible controller performs its required cleanup and removes its own key after success. The key does not execute the cleanup itself. [S3]</p>
+<p>If that controller is unavailable or cleanup keeps failing, deletion can remain blocked. Define how operators diagnose the failure, restore the responsible controller and assess the state before any manual finalizer removal. Removing a key without completing its cleanup can leave orphaned external resources or violate data-lifecycle expectations. [S3]</p>
+<p>Owner-reference garbage collection and application-aware external cleanup are different mechanisms. An object disappearing from the API does not prove a database backup, cloud allocation or billing side effect was handled.</p>
+<h2 id="6--an-operator-owns-domain-operation">6 · An operator owns domain operation</h2>
+<p>The official operator pattern describes automating application-specific activities such as deployment, backup/restore, upgrades and related lifecycle tasks. Those decisions require the application&#39;s consistency rules, compatibility constraints and recovery acceptance checks. [S2]</p>
+<p>For a data service, scaling replicas is not automatically safe membership change; a storage snapshot is not automatically a consistent backup; restarting an old image is not automatically a reversible schema migration. Connect operator design to <a href="0046-backup-disaster-recovery.html">46 · recovery</a>, <a href="0047-upgrades-api-compatibility.html">47 · upgrades</a> and <a href="0051-slos.html">51 · SLOs</a>.</p>
+<p>Operate the operator too: bounded retry/backoff, actionable status, metrics, least privilege, bounded watch scope, upgrade compatibility and recovery ownership. A highly available controller that repeatedly performs the wrong operation is still unsafe automation.</p>
+<h2 id="7--lab-interrupt-and-repeat-the-loop">7 · Lab: interrupt and repeat the loop</h2>
+<pre><code class="language-bash">python3 scripts/verify-security-lessons.py --section controllers
+</code></pre>
+<p>Read <code>reconcile()</code> in the <a href="../lab-tools/verify-security-lessons.py">exercise source</a>. The exercise checks:</p>
+<ul>
+<li>A simulated exception after external ensure, followed by retry without a duplicate allocation.</li>
+<li>Stable repeated reconciliation and repair of an edited replica count.</li>
+<li>A new generation being reflected in status, without fabricating Ready=True.</li>
+<li>Detection of another owner&#39;s Service.</li>
+<li>Idempotent external cleanup and removal of this model&#39;s finalizer after deletion is requested.</li>
+</ul>
+<p>The interruption is a Python exception, not a real process restart. State lives in dictionaries and a set. The model has no API concurrency, watches, real provider, workqueue/backoff, leader election or Kubernetes garbage collection. It does not remove the modeled children or parent as a garbage collector would; it only checks its selected controller actions.</p>
+<p>Use the <a href="../labs/53-58-security-extension/design-review.html">design worksheet</a> to add the missing failure boundaries before proposing a deployed controller. The final useful-service check remains separate from “reconcile returned successfully.”</p>
+<h2 id="8--tradeoffs-and-staff-level-decisions">8 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Tradeoff</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Continuous reconciliation</td>
+<td>Adds another operating system component</td>
+<td>Use a renderer when one-shot generation is enough</td>
+</tr>
+<tr>
+<td>Own many resources/fields</td>
+<td>More conflicts and privilege scope</td>
+<td>Narrow managed contract and explicit ownership</td>
+</tr>
+<tr>
+<td>Create external effects</td>
+<td>Partial failure and duplicate/orphan risk</td>
+<td>Stable identity, provider idempotency/discovery and recovery records</td>
+</tr>
+<tr>
+<td>Require finalization</td>
+<td>Can block deletion when owner fails</td>
+<td>Monitored cleanup and a reviewed repair path</td>
+</tr>
+<tr>
+<td>Automate domain operation</td>
+<td>Can repeat a domain mistake at scale</td>
+<td>Tested invariants, staged rollout and recovery evidence</td>
+</tr>
+</tbody></table>
+<h2 id="9--predict-before-checking">9 · Predict before checking</h2>
+<ol>
+<li>Should receiving the same trigger twice create two external allocations?</li>
+<li>Can a finalizer key execute cleanup without a controller?</li>
+<li>Does an owner reference grant the controller RBAC access?</li>
+<li>Does observed generation two imply the application is Ready?</li>
+<li>Does leader election guarantee exactly-once external side effects?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Not for this desired-state contract; ensure the same intended allocation safely.</li>
+<li>No. It is a coordination key.</li>
+<li>No. Permission is a separate API authorization decision.</li>
+<li>No. Read the current condition and verify useful behavior.</li>
+<li>No. External effects still need their own recovery/idempotency design.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>All selected in-memory controller checks passed offline on <strong>28 November 2026</strong>. No custom API, informer, controller Deployment, operator, real provider, leader election or application readiness was tested. <a href="../labs/53-58-security-extension/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Controllers</a> — control loops and desired/actual state.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/operator/">Operator pattern</a> — domain operation and implementation/deployment choices.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/">Finalizers</a> — deletion protocol and cleanup ownership.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/">Owners and dependents</a> — ownership and garbage collection relationships.</li>
+<li><strong>[S5]</strong> <a href="https://github.com/kubernetes/sample-controller">Official sample controller</a> — example informer, queue and reconciliation infrastructure.</li>
+<li><strong>[S6]</strong> <a href="https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md">Kubernetes API conventions</a> — observation/status conventions.</li>
+</ul>
+<p><strong>Course checkpoint:</strong> Trace one <code>web</code> change through identity, authorization, admission, stored intent, reconciliation, runtime and user outcome. Then trace deletion and recovery through the same ownership boundaries.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Authentication, additive authorization, admission, runtime controls and controller effects are distinct boundaries.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0057-crds.html" rel="prev">← Previous: CRDs: add a typed Kubernetes API</a><span>End of this section</span></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

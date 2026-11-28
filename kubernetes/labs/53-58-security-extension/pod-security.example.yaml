@@ -1,0 +1,37 @@
+# Linux teaching example with a synthetic image; no runtime/image compatibility claim.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: security-course-example
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.37
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.37
+    course.example/admission: enabled
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  namespace: security-course-example
+spec:
+  os: {name: linux}
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+  - name: web
+    image: registry.example.invalid/course/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities: {drop: [ALL]}
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - {name: scratch, mountPath: /tmp}
+  volumes:
+  - {name: scratch, emptyDir: {}}

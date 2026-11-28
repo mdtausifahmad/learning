@@ -1,0 +1,71 @@
+{
+  "verified_on": "2026-11-28",
+  "mode": "bounded offline teaching models; no cluster or credential operations",
+  "checks": {
+    "authentication": {
+      "public_metadata_only": true,
+      "expiry_audience_bound_uid_cases": true,
+      "pod_automount_precedence": true,
+      "token_issued_or_signature_verified": false,
+      "live_authentication_tested": false
+    },
+    "rbac": {
+      "selected_requests_granted": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "empty_role_does_not_subtract": true,
+      "clusterrole_via_rolebinding_stays_namespaced": true,
+      "evaluator_scope": "exact core-resource rules and ServiceAccount subjects only; no groups/wildcards/other authorizers",
+      "live_authorization_tested": false
+    },
+    "pod_security": {
+      "selected_linux_fields_pass": true,
+      "privileged_and_unhardened_init_detected": true,
+      "full_pss_validator": false,
+      "actual_psa_or_runtime_tested": false
+    },
+    "admission": {
+      "replica_predicate_cases_pass": true,
+      "binding_scope_and_warn_cases": true,
+      "dependency_failure_choices": {
+        "Fail": "rejected-on-evaluation-error",
+        "Ignore": "continue-on-evaluation-error"
+      },
+      "cel_engine_executed": false,
+      "live_policy_or_webhook_tested": false
+    },
+    "crds": {
+      "valid_example": true,
+      "selected_defaulting_and_pruning": true,
+      "rejected_cases": [
+        "wrong-type",
+        "outside-bounds",
+        "mutable-image"
+      ],
+      "status_subresource_declared": true,
+      "api_server_schema_or_conversion_tested": false,
+      "controller_implicitly_created": false
+    },
+    "controllers": {
+      "retry_after_external_effect_no_duplicate": true,
+      "repeated_reconcile_stable": true,
+      "child_drift_repaired": true,
+      "new_generation_observed": true,
+      "readiness_not_fabricated": true,
+      "foreign_owner_conflict_detected": true,
+      "deletion_cleanup_idempotent": true,
+      "garbage_collection_simulated": false,
+      "live_controller_operator_or_external_provider_tested": false
+    }
+  },
+  "scope_limits": [
+    "No token issuance/signature verification, real authentication or RBAC grants",
+    "No full PSS validation, admission/CEL engine, webhook or runtime enforcement",
+    "No CRD registration/conversion or deployed controller/operator",
+    "In-memory examples do not model API concurrency, watch delivery, leader election, real garbage collection or provider guarantees"
+  ]
+}

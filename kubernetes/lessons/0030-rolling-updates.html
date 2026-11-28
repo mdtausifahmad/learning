@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rolling updates: availability through change · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Rolling updates: availability through change</h1></header><p class="import-note">Lesson 30 of 58 · Safe change and operations · Prerequisite: <a href="0029-daemonsets.html">Lesson 29</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-30">Reading edition</a></p><p><strong>Problem → bounded replacement → evidence of a safe release</strong> · About 40 minutes</p>
+<p><a href="0029-daemonsets.html">Previous: DaemonSets</a> · <a href="../index.html">Learning journey</a> · <a href="0031-rollbacks.html">Next: rollbacks</a></p>
+<p>Canvas frame <strong>30 · Rolling updates — availability through change</strong></p>
+<h2 id="1--the-problem-replacing-every-replica-creates-an-outage-window">1 · The problem: replacing every replica creates an outage window</h2>
+<p><code>web</code> has healthy replicas and receives traffic. We need to release another version. Deleting everything first creates a period with no application capacity; changing running containers individually does not establish durable workload intent.</p>
+<p>A Deployment&#39;s <strong>rolling update</strong> replaces execution gradually after its Pod template changes. The Deployment coordinates old and new ReplicaSet sizes using availability and surge settings. The scheduler, kubelet, readiness, networking, and application still have to make those replicas useful. [S1]</p>
+<p><strong>Analogy:</strong> Replace checkout counters a few at a time while other counters continue serving customers.</p>
+<p><strong>Where it breaks:</strong> An open counter may still reject a customer&#39;s payment. Kubernetes availability accounting cannot prove business correctness.</p>
+<p><strong>Web thread:</strong> <code>web</code> now serves overlapping release generations. Its Service selector continues to find eligible Pods; it does not choose a Deployment revision.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 30"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Deployment budget</strong>replicas=3, surge=1, unavailable=0</div><div class="trace-actor"><strong>2. Old ReplicaSet</strong>Old A1/A2/A3 keep serving</div><div class="trace-actor"><strong>3. New ReplicaSet</strong>B1 created; not yet Ready</div><div class="trace-actor"><strong>4. Availability</strong>B1 available → reduce old target</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Set change limits">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Retain three available">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Start one candidate">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Advance after availability">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>These bounds constrain a rollout; they are not an application availability proof.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Deployment budget: Set change limits.</strong> replicas=3, surge=1, unavailable=0. These bounds constrain a rollout; they are not an application availability proof.</li><li><strong>Old ReplicaSet: Retain three available.</strong> Old A1/A2/A3 keep serving. New capacity requires headroom beyond normal steady state.</li><li><strong>New ReplicaSet: Start one candidate.</strong> B1 created; not yet Ready. A broken readiness check can stall progress rather than authorize removal of available old capacity.</li><li><strong>Availability: Advance after availability.</strong> B1 available → reduce old target. Controllers repeat the process asynchronously. Terminating Pods can temporarily complicate live process/resource counts.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":30,"actors":["Deployment budget","Old ReplicaSet","New ReplicaSet","Availability"],"steps":[{"actor":0,"title":"Set change limits","state":"replicas=3, surge=1, unavailable=0","why":"These bounds constrain a rollout; they are not an application availability proof."},{"actor":1,"title":"Retain three available","state":"Old A1/A2/A3 keep serving","why":"New capacity requires headroom beyond normal steady state."},{"actor":2,"title":"Start one candidate","state":"B1 created; not yet Ready","why":"A broken readiness check can stall progress rather than authorize removal of available old capacity."},{"actor":3,"title":"Advance after availability","state":"B1 available → reduce old target","why":"Controllers repeat the process asynchronously. Terminating Pods can temporarily complicate live process/resource counts."}]}</script></section><section class="live-sim" data-sim="rollout" aria-label="Rolling update budgets"><h3>Rolling update budgets</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/30-rolling-updates.png" alt="Rolling update: two old replicas are progressively replaced with up to one surge replica; new replicas must become Available before more old replicas are removed under the selected policy."></details>
+<p><a href="../diagrams/markdown/30-rolling-updates.png">Full-size diagram</a> · <a href="../diagrams/30-rolling-updates.svg">Vector SVG</a> · <a href="../diagrams/30-rolling-updates.excalidraw">Editable frame</a></p>
+<p>The states explain the controller&#39;s policy, not a guarantee about every intermediate observation. Terminating processes can remain alive during overlap.</p>
+<h2 id="2--read-the-change-budget">2 · Read the change budget</h2>
+<p>Our two-replica fixture uses:</p>
+<pre><code class="language-yaml">spec:
+  replicas: 2
+  minReadySeconds: 2
+  progressDeadlineSeconds: 30
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Meaning</th>
+<th>Remaining responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>maxSurge</code></td>
+<td>Additional replicas permitted during replacement</td>
+<td>Feasible CPU/memory, storage, and application capacity</td>
+</tr>
+<tr>
+<td><code>maxUnavailable</code></td>
+<td>How much desired availability may be missing during replacement</td>
+<td>Suitable readiness and meaningful replica capacity</td>
+</tr>
+<tr>
+<td><code>minReadySeconds</code></td>
+<td>How long a new Pod must be Ready without a container crash to count as Available</td>
+<td>Does not implement a production traffic-analysis gate</td>
+</tr>
+<tr>
+<td><code>progressDeadlineSeconds</code></td>
+<td>How long lack of progress is tolerated before failure is reported</td>
+<td>An operator or delivery controller must decide the recovery action</td>
+</tr>
+</tbody></table>
+<p>For percentage values, Deployment maxUnavailable rounds <strong>down</strong> and maxSurge rounds <strong>up</strong>. The default values are 25% each; both cannot be zero. Small replica counts therefore behave differently from large fleets. These rounding rules differ from the PDB rule in Lesson 33. [S1]</p>
+<p>The desired ceiling is not a universal process/memory ceiling. Terminating Pods can continue consuming resources, so plan for shutdown overlap as well as surge. Current versions can expose terminating replica accounting when the relevant feature is enabled. [S1]</p>
+<h2 id="3--architecture-fit-several-loops-make-progress">3 · Architecture fit: several loops make progress</h2>
+<p>A change to <code>spec.template</code> creates a new Deployment revision. The Deployment controller creates or reuses the corresponding ReplicaSet, then changes replica counts. ReplicaSet control creates/deletes Pods. The scheduler assigns new Pods, kubelet starts them, and readiness observations propagate to traffic consumers. [S1]</p>
+<p>Scaling a Deployment by itself does not create a new Pod-template revision. <code>kubectl rollout restart</code> triggers replacement by changing the template; it does not patch a process in place.</p>
+<p>With maxUnavailable zero, a new Pod that cannot schedule or become Available can stall the release while old replicas remain. <code>ProgressDeadlineExceeded</code> reports a stalled Deployment; Kubernetes does <strong>not</strong> automatically restore an earlier template merely because this deadline elapsed. The controller can continue retrying. [S1]</p>
+<p>A PodDisruptionBudget does not govern a Deployment&#39;s own rolling-update deletion path. Use rollout settings for that path, and PDBs for covered Eviction API operations. [S2]</p>
+<h2 id="4--lab-observe-two-versions-and-retained-serving-capacity">4 · Lab: observe two versions and retained serving capacity</h2>
+<p>Run from the repository root. The <a href="../labs/30-38-operations/index.html">shared setup</a> publishes the public server code and starts only this batch&#39;s namespace:</p>
+<pre><code class="language-bash">sh labs/30-38-operations/prepare.sh
+source labs/30-38-operations/env.sh
+k -n operations-lab get deployment web
+k -n operations-lab exec client -- wget -qO- http://web.operations-lab.svc/
+</code></pre>
+<p>The response identifies revision A and its Pod. In another terminal with the same helper sourced, watch Pods and ReplicaSets:</p>
+<pre><code class="language-bash">k -n operations-lab get pods -l app=web -w
+# Stop the watch with Ctrl+C when finished.
+</code></pre>
+<p>Apply only the revision-B Deployment:</p>
+<pre><code class="language-bash">k apply -f &quot;$COURSE_LAB/web-b.yaml&quot;
+k -n operations-lab rollout status deployment/web --timeout=90s
+k -n operations-lab get replicasets -l app=web
+k -n operations-lab get deployment web -o jsonpath=&#39;{.status.conditions}{&quot;\n&quot;}&#39;
+k -n operations-lab exec client -- wget -qO- http://web.operations-lab.svc/
+</code></pre>
+<p>The image is the same public Python image; an environment value in the template changes observable application behavior. The complete <a href="../labs/30-38-operations/web-a.yaml">fixtures</a> and <a href="../labs/30-38-operations/app.py">server</a> expose the mechanism without an image-build prerequisite. This is teaching material, not a production HTTP server or image-pinning policy.</p>
+<p>For the recorded sampling experiment:</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section rolling_updates
+</code></pre>
+<p>It resets <code>web</code> to A, samples Service requests through the transition, observes availability, and verifies that old ready Pod UIDs are replaced. Re-running shared setup later also resets <code>web</code> to A; it is an explicit lab reset.</p>
+<h2 id="5--tradeoffs-and-remaining-problems">5 · Tradeoffs and remaining problems</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or gap</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Keep old capacity during change</td>
+<td>Two application versions coexist</td>
+<td>Backward-compatible protocols and data changes</td>
+</tr>
+<tr>
+<td>Wait for readiness/availability</td>
+<td>A weak readiness contract can admit broken behavior</td>
+<td>Outcome metrics, synthetic checks, or controlled promotion</td>
+</tr>
+<tr>
+<td>Surge before removal</td>
+<td>Requires spare placement/dependency capacity</td>
+<td>Resource planning and node autoscaling</td>
+</tr>
+<tr>
+<td>Bound unavailable replicas</td>
+<td>Existing requests can still be interrupted during exit</td>
+<td>Graceful termination and client retry design</td>
+</tr>
+<tr>
+<td>Report stalled progress</td>
+<td>Does not select a recovery action</td>
+<td>Explicit rollback or a delivery controller</td>
+</tr>
+</tbody></table>
+<p>At staff level, review compatibility in both directions: new and old versions may share traffic, sessions, databases, and queues during the transition. Define how to stop promotion, what evidence justifies rollback, and which data changes are irreversible. A rolling update is one release mechanism, not an automatic zero-downtime guarantee.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>New Pods cannot become Ready. What should this fixture keep serving?</li>
+<li>Does a progress deadline automatically undo the template?</li>
+<li>Does maxSurge one guarantee that no terminating process consumes extra resources?</li>
+<li>Does a successful rollout prove every user operation succeeded?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>The old available replicas, while the release cannot make further progress under this policy.</li>
+<li>No. It reports failure to progress.</li>
+<li>No. Include terminating overlap in resource planning.</li>
+<li>No. Verify the user-facing outcome separately.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, the verifier sampled 90 HTTP responses across A and B with zero sampled failures. Observed Deployment availability never fell below two, and the original ready Pod UIDs were replaced. This finite observation does not prove zero downtime under every timing, load, network, or failure condition. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — template revisions, update settings, rounding, availability, progress deadlines, and terminating overhead.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod disruptions</a> — PDB scope versus controller rollouts.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0031-rollbacks.html">Rollbacks</a> — restore retained execution intent and verify the actual recovery boundary.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0029-daemonsets.html" rel="prev">← Previous: DaemonSets: one agent per eligible Node</a><a href="0031-rollbacks.html" rel="next">Next: Rollbacks: restore a template, verify recovery →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

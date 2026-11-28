@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RBAC: grant actions at an explicit scope · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>RBAC: grant actions at an explicit scope</h1></header><p class="import-note">Lesson 54 of 58 · Security and extension · Prerequisite: <a href="0053-serviceaccounts-authentication.html">Lesson 53</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0014-stage-8.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-54">Reading edition</a></p><p><strong>Problem → named rules and bindings → effective API permissions</strong> · About 45 minutes</p>
+<p><a href="0053-serviceaccounts-authentication.html">Previous: ServiceAccounts and authentication</a> · <a href="../index.html">Learning journey</a> · <a href="0055-pod-security.html">Next: Pod security</a></p>
+<p>Canvas frame <strong>54 · RBAC — grant actions at an explicit scope</strong></p>
+<h2 id="1--the-problem-identity-alone-cannot-decide-which-actions-are-acceptable">1 · The problem: identity alone cannot decide which actions are acceptable</h2>
+<p><code>web-reader</code> can authenticate, but should only read <code>apps/web-config</code>. It should not inherit permission to read every Secret, change every Deployment or inspect every namespace. Granting broad access to make one failing call work expands the consequences of a compromised or buggy client.</p>
+<p>Role-based access control connects subjects to rules describing allowed API operations. A binding supplies the relationship and scope. Kubernetes RBAC permissions are <strong>additive</strong>: any matching grant can allow the action, and RBAC has no explicit deny rule to cancel another grant. [S1]</p>
+<p><strong>Analogy:</strong> A badge identifies a worker; an access list permits specific work in specific rooms.</p>
+<p><strong>Where it breaks:</strong> Rules combine across all applicable bindings. Adding an empty access list does not subtract an earlier permission, and a room&#39;s namespace does not make its worker machines physically separate.</p>
+<p><strong>Web thread:</strong> Give <code>apps/web-reader</code> only <code>get</code> on the named ConfigMap <code>web-config</code> for the selected example.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 54"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. ServiceAccount subject</strong>system:serviceaccount:apps:web-reader</div><div class="trace-actor"><strong>2. RoleBinding scope</strong>RoleBinding exists in apps</div><div class="trace-actor"><strong>3. Role rule</strong>get core/configmaps named web-config</div><div class="trace-actor"><strong>4. API request</strong>get apps/web-config matches</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Identify the caller">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Apply the binding">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Match an additive grant">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Evaluate a request">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The subject namespace names identity, independently of the target namespace.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>ServiceAccount subject: Identify the caller.</strong> system:serviceaccount:apps:web-reader. The subject namespace names identity, independently of the target namespace.</li><li><strong>RoleBinding scope: Apply the binding.</strong> RoleBinding exists in apps. A RoleBinding grants applicable access in its own namespace even when it references a ClusterRole.</li><li><strong>Role rule: Match an additive grant.</strong> get core/configmaps named web-config. The selected rule does not include list, other names or Secrets. Another binding can independently grant more.</li><li><strong>API request: Evaluate a request.</strong> get apps/web-config matches. No match in this bounded rule model is not a complete audit of a server with other grants or authorizers.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":54,"actors":["ServiceAccount subject","RoleBinding scope","Role rule","API request"],"steps":[{"actor":0,"title":"Identify the caller","state":"system:serviceaccount:apps:web-reader","why":"The subject namespace names identity, independently of the target namespace."},{"actor":1,"title":"Apply the binding","state":"RoleBinding exists in apps","why":"A RoleBinding grants applicable access in its own namespace even when it references a ClusterRole."},{"actor":2,"title":"Match an additive grant","state":"get core/configmaps named web-config","why":"The selected rule does not include list, other names or Secrets. Another binding can independently grant more."},{"actor":3,"title":"Evaluate a request","state":"get apps/web-config matches","why":"No match in this bounded rule model is not a complete audit of a server with other grants or authorizers."}]}</script></section><section class="live-sim" data-sim="rbac" aria-label="RBAC scope and additive grants"><h3>RBAC scope and additive grants</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/54-rbac.png" alt="A ServiceAccount subject connects through a namespaced RoleBinding to resource and verb rules; named reads can match while other names, resources and namespaces do not."></details>
+<p><a href="../diagrams/markdown/54-rbac.png">Full-size diagram</a> · <a href="../diagrams/54-rbac.svg">Vector SVG</a> · <a href="../diagrams/54-rbac.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-authorization-evaluates-an-api-request">2 · Architecture fit: authorization evaluates an API request</h2>
+<p>Authentication supplies a username and groups. Authorization evaluates attributes including verb, API group, resource/subresource, namespace and possibly object name. RBAC is one Kubernetes authorization mechanism; the actual API server can use a configured authorizer chain. “No matching rule in this lab” is therefore a deliberately narrower statement than a complete audit of a real server. [S1, S2]</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Scope and role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Role</td>
+<td>Namespaced rule set</td>
+</tr>
+<tr>
+<td>ClusterRole</td>
+<td>Cluster-scoped rule definition, including reusable rules for namespaced resources</td>
+</tr>
+<tr>
+<td>RoleBinding</td>
+<td>Grants a Role or ClusterRole&#39;s applicable permissions within the binding&#39;s namespace</td>
+</tr>
+<tr>
+<td>ClusterRoleBinding</td>
+<td>Grants a ClusterRole&#39;s permissions across the relevant cluster scope</td>
+</tr>
+</tbody></table>
+<p>A RoleBinding in <code>apps</code> can reference a ClusterRole without making the grant cluster-wide. It can also name a ServiceAccount from another namespace: the subject&#39;s home namespace and the grant&#39;s target namespace are different fields with different jobs. [S1]</p>
+<h2 id="3--mechanism-match-the-exact-operation">3 · Mechanism: match the exact operation</h2>
+<p>The <a href="../labs/53-58-security-extension/rbac.example.yaml">fixture</a> defines a Role with:</p>
+<pre><code class="language-yaml">apiGroups: [&quot;&quot;]
+resources: [configmaps]
+resourceNames: [web-config]
+verbs: [get]
+</code></pre>
+<p>The empty API group string means the core group. The associated RoleBinding names <code>apps/web-reader</code> and exists in <code>apps</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Request by that subject</th>
+<th>Result from this selected grant</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get</code> ConfigMap <code>apps/web-config</code></td>
+<td>Matches</td>
+</tr>
+<tr>
+<td><code>get</code> ConfigMap <code>apps/other</code></td>
+<td>Does not match name</td>
+</tr>
+<tr>
+<td><code>get</code> ConfigMap <code>other/web-config</code></td>
+<td>Does not match grant namespace</td>
+</tr>
+<tr>
+<td><code>list</code> ConfigMaps in <code>apps</code></td>
+<td>Does not match verb</td>
+</tr>
+<tr>
+<td><code>get</code> Secret <code>apps/web-config</code></td>
+<td>Does not match resource</td>
+</tr>
+</tbody></table>
+<p>These outcomes assume no other applicable grant. Read all bindings when assessing effective access. <code>get</code>, <code>list</code> and <code>watch</code> are distinct verbs; logs use a subresource such as <code>pods/log</code>. A broad Pod read rule does not automatically state every subresource operation. [S1]</p>
+<p><code>resourceNames</code> has limits. It cannot restrict top-level create requests by the eventual object name, and name-limited list/watch use requires the matching name field selector. Do not generalize this named <code>get</code> example into arbitrary field-level policy. [S1]</p>
+<h2 id="4--inspect-indirect-permission-paths">4 · Inspect indirect permission paths</h2>
+<p>Minimal RBAC requires more than avoiding <code>*</code>. The official good-practices guide identifies paths such as creating workloads, reading Secrets, using privileged identities, impersonating subjects and controlling role grants. For example, permission to create workloads can enable access to credentials available to those workloads within that namespace. [S3]</p>
+<p>Special authorization checks around <code>bind</code> and <code>escalate</code> constrain delegating permissions, while <code>impersonate</code> controls acting as another identity. Review them deliberately rather than granting administrative access to bypass a denial. A user-editable workload&#39;s selected ServiceAccount is also a policy concern; ordinary RBAC does not provide arbitrary field-value validation for the Pod spec. Admission can add that kind of constraint. [S1, S3]</p>
+<p>Authorization answers whether the caller may attempt an action. An authorized write can still fail schema validation, quota or <a href="0056-admission-policy.html">admission policy</a>. API access also does not define runtime host privileges; that is the next lesson.</p>
+<h2 id="5--lab-evaluate-scope-and-additive-grants">5 · Lab: evaluate scope and additive grants</h2>
+<pre><code class="language-bash">python3 scripts/verify-security-lessons.py --section rbac
+</code></pre>
+<p>The local evaluator checks the five selected requests, confirms that another empty Role does not remove an existing grant, and confirms that reusing a ClusterRole through a RoleBinding remains namespaced.</p>
+<p>It covers exact core-resource rules and ServiceAccount subjects only. It does not implement groups, wildcards, every subresource, every RBAC feature, privilege escalation protections or another authorizer. The example grants are not installed.</p>
+<p>When a course cluster is available, an administrator with the required impersonation permission could separately inspect an effective decision with:</p>
+<pre><code class="language-bash">kubectl --kubeconfig labs/07-local-cluster/.state/kubeconfig \
+  --context kind-k8s-visual-lab auth can-i get configmap/web-config \
+  --namespace apps --as=system:serviceaccount:apps:web-reader
+</code></pre>
+<p>This command is unrun for this stage. It checks an authorization decision under the server&#39;s configuration, not token authentication as that ServiceAccount, successful application behavior or whether every later admission check passes.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Tradeoff</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Detailed rules</td>
+<td>More maintenance as client behavior evolves</td>
+<td>Observe required calls and review API changes</td>
+</tr>
+<tr>
+<td>Wildcard resources/verbs</td>
+<td>Can include future capabilities</td>
+<td>Explicit supported actions and periodic grant review</td>
+</tr>
+<tr>
+<td>Shared broad ClusterRoleBinding</td>
+<td>Large affected scope</td>
+<td>Namespaced bindings where sufficient</td>
+</tr>
+<tr>
+<td>Read-only permissions</td>
+<td>Can still expose sensitive data</td>
+<td>Resource-sensitive access design and data classification</td>
+</tr>
+<tr>
+<td>Workload creation</td>
+<td>Indirect credential/runtime powers</td>
+<td>Namespace boundaries, admission and Pod security</td>
+</tr>
+</tbody></table>
+<p>At staff level, define the owner of permission changes and how revoked access is verified. Review the subject-to-binding-to-rule graph alongside the resources a subject can cause controllers to create. A short Role file alone is not a complete security review.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does a ClusterRole referenced by a RoleBinding automatically grant access in every namespace?</li>
+<li>Can an empty Role cancel a broad grant from another binding?</li>
+<li>Does the example named <code>get</code> grant permit listing ConfigMaps?</li>
+<li>Does <code>auth can-i</code> prove the application can authenticate with a projected token?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. The RoleBinding grants applicable access within its namespace.</li>
+<li>No. RBAC grants are additive.</li>
+<li>No. <code>list</code> is a separate verb.</li>
+<li>No. It evaluates authorization, not the workload&#39;s actual credential path.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The selected rule/scope checks passed offline on <strong>28 November 2026</strong>. No roles or bindings were installed, and no live effective-access or impersonation request was tested. <a href="../labs/53-58-security-extension/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/">Using RBAC authorization</a> — objects, matching, scope and escalation protections.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/reference/access-authn-authz/authorization/">Authorization</a> — request attributes and configured mechanisms.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/security/rbac-good-practices/">RBAC good practices</a> — least privilege and indirect escalation paths.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0055-pod-security.html">Pod security</a> — control the execution characteristics of workloads an authorized caller can request.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Authentication, additive authorization, admission, runtime controls and controller effects are distinct boundaries.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0053-serviceaccounts-authentication.html" rel="prev">← Previous: ServiceAccounts and authentication: give workloads an identity</a><a href="0055-pod-security.html" rel="next">Next: Pod security: constrain workload execution →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,96 @@
+{
+  "environment": {
+    "verified_on": "2026-11-22",
+    "context": "kind-k8s-visual-lab",
+    "nodes": 1,
+    "node_version": "v1.37.0"
+  },
+  "rolling_updates": {
+    "old_revision": "2",
+    "new_revision": "3",
+    "sampled_available_floor": 2,
+    "both_template_versions_observed": true,
+    "sampled_http_responses": 90,
+    "sampled_http_failures": 0,
+    "old_ready_pods_replaced": true,
+    "global_zero_downtime_proven": false
+  },
+  "rollbacks": {
+    "progress_deadline_reported": "ProgressDeadlineExceeded",
+    "automatic_template_rollback_occurred": false,
+    "old_available_replicas_retained": true,
+    "explicit_target_revision": "3",
+    "restored_version": "revision-b",
+    "resulting_revision": "5",
+    "external_data_or_config_restore_tested": false
+  },
+  "graceful_termination": {
+    "inflight_request_completed": true,
+    "prestop_before_stop_signal": true,
+    "application_shutdown_completed": true,
+    "terminating_endpoint_observed": true,
+    "replacement_uid_changed": true,
+    "grace_seconds": 15,
+    "node_failure_or_force_deletion_tested": false
+  },
+  "disruption_budgets": {
+    "min_available_two_blocked_eviction": true,
+    "relaxed_budget_allowed_eviction": true,
+    "controller_restored_two_ready": true,
+    "strict_budget_restored": true,
+    "node_drain_performed": false,
+    "involuntary_disruption_protection_tested": false
+  },
+  "logs": {
+    "restart_count": 1,
+    "same_pod_uid": true,
+    "previous_container_logs_available": true,
+    "current_container_logs_available": true,
+    "stdout_and_stderr_captured": true,
+    "central_log_shipping_or_retention_tested": false
+  },
+  "metrics_alerts": {
+    "application_counter_delta": 6,
+    "synthetic_error_request_observed": true,
+    "duration_and_inflight_metrics_exposed": true,
+    "metrics_api_provider_registered": false,
+    "kubectl_top_succeeded": false,
+    "resource_metrics_are_not_full_monitoring": true,
+    "scrape_store_alert_evaluator_or_notification_tested": false
+  },
+  "debugging": {
+    "dns_resolved": true,
+    "service_failed_before_repair": true,
+    "direct_pod_port_succeeded": true,
+    "endpoint_target_port_before": 8081,
+    "corrected_target_port": 8080,
+    "service_request_after_repair": true,
+    "ephemeral_container_or_node_debug_tested": false
+  },
+  "pod_autoscaling": {
+    "hpa_api_accepted": true,
+    "scaling_active_status": "False",
+    "scaling_active_reason": "FailedGetResourceMetric",
+    "metrics_provider_registered": false,
+    "hpa_replica_scaling_tested": false,
+    "hpa_removed_after_observation": true,
+    "vpa_api_available": false,
+    "vpa_recommendation_or_update_tested": false,
+    "manual_cpu_request_changed_to": "40m",
+    "manual_change_is_not_vpa_actuation": true
+  },
+  "node_autoscaling": {
+    "requested_cpu": "3",
+    "node_allocatable_cpu": "2",
+    "pending_due_to_insufficient_cpu": true,
+    "node_count": 1,
+    "local_kind_has_no_provider_autoscaling_setup": true,
+    "provider_provisioning_or_consolidation_tested": false
+  },
+  "previous_course": {
+    "learn": 2,
+    "visual-dev": 2,
+    "visual-prod": 1,
+    "connectivity-lab": 2
+  }
+}

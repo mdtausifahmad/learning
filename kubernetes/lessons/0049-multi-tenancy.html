@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Multi-tenancy: choose the sharing boundary · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Multi-tenancy: choose the sharing boundary</h1></header><p class="import-note">Lesson 49 of 58 · Resilience and platform judgment · Prerequisite: <a href="0048-failure-domain-design.html">Lesson 48</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-49">Reading edition</a></p><p><strong>Problem → explicit tenant contract → composed boundaries</strong> · About 40 minutes</p>
+<p><a href="0048-failure-domain-design.html">Previous: failure-domain design</a> · <a href="../index.html">Learning journey</a> · <a href="0050-capacity-cost.html">Next: capacity and cost</a></p>
+<p>Canvas frame <strong>49 · Multi-tenancy — choose the sharing boundary</strong></p>
+<h2 id="1--the-problem-sharing-efficiency-also-shares-failure-paths">1 · The problem: sharing efficiency also shares failure paths</h2>
+<p>Several teams want to run <code>web</code> services on one platform. Sharing can improve utilization and reduce duplicated operations. But one team may exhaust resource budgets, flood the API, change cluster-wide behavior, or depend on an upgrade cadence that another team cannot accept. Different customers can also require different trust and recovery boundaries. [S1]</p>
+<p>The existing namespace lesson gave names a scope. Multi-tenancy asks a broader question: <strong>which capabilities, contention and failures are tenants allowed to share?</strong> The answer determines the combination of resource scope, access controls, network/runtime isolation, budgets and infrastructure separation.</p>
+<p><strong>Analogy:</strong> Tenants share an apartment building but have separate apartments and usage agreements.</p>
+<p><strong>Where it breaks:</strong> An apartment number does not install locks, meter every shared utility or isolate the building&#39;s water supply. A namespace name likewise supplies neither a complete trust boundary nor guaranteed worker capacity.</p>
+<p><strong>Web thread:</strong> Compare tenant A&#39;s <code>web</code> with tenant B&#39;s workloads across the API, worker Nodes, networking, storage, telemetry and support path.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 49"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Tenant contract</strong>Team A and B have different trust requirements</div><div class="trace-actor"><strong>2. Namespace API</strong>Quota and LimitRange constrain requests</div><div class="trace-actor"><strong>3. Runtime/network boundary</strong>RBAC + policy + runtime/Node boundaries</div><div class="trace-actor"><strong>4. Shared control plane</strong>API limits and shared add-ons can still couple tenants</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Define a tenant">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Limit admission budgets">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Choose isolation controls">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Account for shared fate">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Identity, data sensitivity and allowed execution determine the sharing model.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Tenant contract: Define a tenant.</strong> Team A and B have different trust requirements. Identity, data sensitivity and allowed execution determine the sharing model.</li><li><strong>Namespace API: Limit admission budgets.</strong> Quota and LimitRange constrain requests. Quota is accounting at admission; it does not reserve physical Node resources.</li><li><strong>Runtime/network boundary: Choose isolation controls.</strong> RBAC + policy + runtime/Node boundaries. No single Namespace, policy or quota object solves every isolation dimension.</li><li><strong>Shared control plane: Account for shared fate.</strong> API limits and shared add-ons can still couple tenants. Stronger separation costs more capacity and operational ownership; separate clusters can be justified.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":49,"actors":["Tenant contract","Namespace API","Runtime/network boundary","Shared control plane"],"steps":[{"actor":0,"title":"Define a tenant","state":"Team A and B have different trust requirements","why":"Identity, data sensitivity and allowed execution determine the sharing model."},{"actor":1,"title":"Limit admission budgets","state":"Quota and LimitRange constrain requests","why":"Quota is accounting at admission; it does not reserve physical Node resources."},{"actor":2,"title":"Choose isolation controls","state":"RBAC + policy + runtime/Node boundaries","why":"No single Namespace, policy or quota object solves every isolation dimension."},{"actor":3,"title":"Account for shared fate","state":"API limits and shared add-ons can still couple tenants","why":"Stronger separation costs more capacity and operational ownership; separate clusters can be justified."}]}</script></section><section class="live-sim" data-sim="policy" aria-label="Two-direction NetworkPolicy"><h3>Two-direction NetworkPolicy</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/49-multi-tenancy.png" alt="Namespaces, virtual control planes and separate clusters offer different sharing boundaries; a CPU quota bounds admission accounting but does not reserve physical capacity."></details>
+<p><a href="../diagrams/markdown/49-multi-tenancy.png">Full-size diagram</a> · <a href="../diagrams/49-multi-tenancy.svg">Vector SVG</a> · <a href="../diagrams/49-multi-tenancy.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-define-a-tenant-before-choosing-an-object">2 · Architecture fit: define a tenant before choosing an object</h2>
+<p>A tenant might be an internal team, a customer, an environment or a group of workloads with a common operating contract. Kubernetes does not supply a universal tenant object whose creation resolves every boundary. The official multi-tenancy guide discusses different sharing and isolation models. [S1]</p>
+<p>Write down trust level, permitted API scope, data separation, contention tolerance, upgrade policy, recovery objectives and accountable owners. Two friendly teams sharing a release cadence present a different problem from mutually untrusted customers needing independent lifecycle control.</p>
+<p>Continue with <a href="0053-serviceaccounts-authentication.html">ServiceAccounts/authentication</a>, <a href="0054-rbac.html">RBAC</a>, <a href="0055-pod-security.html">Pod security</a> and <a href="0056-admission-policy.html">admission</a> for the relevant mechanisms. Here they remain requirements of the chosen design. Naming a control does not establish that it has been implemented or verified.</p>
+<h2 id="3--mechanism-choose-the-boundary-at-each-layer">3 · Mechanism: choose the boundary at each layer</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>What it separates</th>
+<th>What remains to review</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Namespaces in a shared cluster</td>
+<td>Scope for namespaced objects and policy attachment</td>
+<td>Cluster-scoped resources, API contention, worker/runtime and dependency sharing</td>
+</tr>
+<tr>
+<td>Virtual control planes</td>
+<td>Tenant-facing control-plane/API state to the extent the implementation supports</td>
+<td>Host-cluster integration, shared workers, network/storage and runtime isolation</td>
+</tr>
+<tr>
+<td>Separate clusters</td>
+<td>Kubernetes control-plane and cluster lifecycle boundaries</td>
+<td>Shared provider accounts, network/data services, fleet tooling and operational ownership</td>
+</tr>
+</tbody></table>
+<p>A virtual control plane does not by itself isolate the underlying worker execution. Dedicated Nodes can reduce some workload contention but do not create an independent shared API server. Separate clusters reduce some shared failure paths while increasing fleet overhead; external dependencies can still correlate their failures. Review the actual implementation and threat/failure model. [S1]</p>
+<p>For a shared cluster, assemble controls according to their jobs: resource scope, authorized actions, allowed traffic, execution isolation, quota admission and default budgets. A quota does not substitute for access or network policy, and an access rule does not reserve CPU.</p>
+<h2 id="4--quota-is-admission-accounting-not-a-physical-reservation">4 · Quota is admission accounting, not a physical reservation</h2>
+<p>A ResourceQuota limits aggregate use of specified resources within a namespace. The <a href="../labs/45-52-staff/tenant-budget.example.yaml">example</a> includes CPU/memory request budgets, a Pod count and a PVC count. A LimitRange supplies container defaults in this example; it can also define constraints. Their effects apply at admission according to their configured rules. [S2, S3]</p>
+<p>For the CPU-only exercise, tenant A has a <strong>2000m request quota</strong>, and each new Pod requests <strong>400m</strong>. Five admissions consume the entire CPU request budget. A sixth would exceed it in the model.</p>
+<p>That budget does not make 2000m of otherwise occupied worker capacity available. A quota-compliant Pod can remain Pending. Runtime use can also differ from requests, and a CPU request quota does not cap every storage, network or provider cost. Other quota dimensions may reject a real request earlier than this simplified calculation. [S2]</p>
+<p>Defaults matter: an omitted request may receive a LimitRange default before accounting. Review the final admitted resource requirements instead of assuming the source YAML is the complete budget.</p>
+<h2 id="5--lab-separate-budget-checks-from-isolation-claims">5 · Lab: separate budget checks from isolation claims</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section tenancy
+</code></pre>
+<p>The script reads the quota/default fixture, then checks five accepted 400m accounting steps and a rejected sixth against 2000m. It does not run API admission, create tenant namespaces, install access rules or test tenant isolation.</p>
+<p>Use the <a href="../labs/45-52-staff/design-review.html">design worksheet</a> to choose a tenant and one sharing model. Name an owner for every shared failure path, then ask which requirement forces stronger separation. Avoid starting with “one namespace per tenant” before defining what a tenant needs.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Cost or limitation</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Share control plane and workers</td>
+<td>Contention and larger shared failure scope</td>
+<td>Budgets, isolation controls, measured saturation and stronger boundaries where needed</td>
+</tr>
+<tr>
+<td>Tight quota</td>
+<td>Can block legitimate recovery or rollout surge</td>
+<td>Include change/failure headroom and a clear adjustment process</td>
+</tr>
+<tr>
+<td>Dedicated Nodes</td>
+<td>Extra idle cost; shared control plane remains</td>
+<td>Separate control-plane lifecycle when that is the requirement</td>
+</tr>
+<tr>
+<td>Separate clusters</td>
+<td>Fleet operations, duplicated capacity and policy drift</td>
+<td>Standardized lifecycle and explicitly owned shared services</td>
+</tr>
+<tr>
+<td>Central platform operation</td>
+<td>Shared failures need cross-team response</td>
+<td>Primary responders and tested escalation paths</td>
+</tr>
+</tbody></table>
+<p>The staff-level deliverable is an explicit contract with evidence. Include what tenants can change, the recovery blast radius, resource fairness, lifecycle ownership and which guarantees are outside the platform&#39;s control.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does creating <code>tenant-a</code> establish complete isolation?</li>
+<li>Can the sixth 400m request fit the example CPU quota?</li>
+<li>If quota allows a Pod, is worker capacity guaranteed?</li>
+<li>Do virtual control planes automatically isolate worker runtimes?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Scope, access, execution and dependency boundaries need separate controls.</li>
+<li>No; the five earlier requests already account for 2000m.</li>
+<li>No. Scheduling feasibility is a separate question.</li>
+<li>No. Inspect their worker and host-cluster integration model.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The CPU accounting and fixture checks passed offline on <strong>28 November 2026</strong>. No real quota admission, access policy, network/runtime isolation or hostile-tenant experiment was performed. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/security/multi-tenancy/">Multi-tenancy</a> — sharing models and control-plane/data-plane isolation considerations.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/policy/resource-quotas/">Resource quotas</a> — namespaced accounting, resource dimensions and limitations.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/policy/limit-range/">LimitRange</a> — defaults and resource constraints.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0050-capacity-cost.html">Capacity and cost</a> — price a feasible operating policy, including change and failure headroom.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0048-failure-domain-design.html" rel="prev">← Previous: Failure-domain design: separate correlated failures</a><a href="0050-capacity-cost.html" rel="next">Next: Capacity and cost: budget useful headroom →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

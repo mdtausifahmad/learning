@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff engineering design review worksheet · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Staff engineering design review worksheet</h1></header><h1 id="staff-engineering-design-review-worksheet">Staff engineering design review worksheet</h1>
+<p><a href="index.html">Lab index</a> · <a href="recovery-plan.html">Recovery plan</a> · <a href="../../index.html">Learning journey</a></p>
+<p>Use the recurring <code>web</code> service or replace it with a real service. The examples below are prompts, not claims about an existing platform. Each answer needs an owner and evidence, or an explicit unknown.</p>
+<h2 id="1--the-user-outcome-and-failure-model">1 · The user outcome and failure model</h2>
+<ul>
+<li>Service, user journey and accountable service owner: <strong>fill in</strong>.</li>
+<li>SLI population, good-event rule, observation boundary, exclusions and window: <strong>fill in</strong>.</li>
+<li>Target, rationale, low-traffic/missing-data policy and segmented views: <strong>fill in</strong>.</li>
+<li>Declared event to survive: <strong>fill in</strong> (for example, one Node or one zone loss).</li>
+<li>Immediate degraded capacity and maximum time to useful recovery: <strong>fill in</strong>.</li>
+<li>Events outside this promise and their recovery path: <strong>fill in</strong>.</li>
+</ul>
+<p>Draw the request/dependency path. Mark Node, zone and region boundaries, plus shared DNS, data, credentials, entry points and delivery systems. Do not count a copy as independent until its required dependencies survive the declared event.</p>
+<h2 id="2--control-plane-and-shared-state">2 · Control plane and shared state</h2>
+<table>
+<thead>
+<tr>
+<th>Review item</th>
+<th>Decision / owner / evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API endpoint availability and routing</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>etcd configured voting members and majority</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Voter placement under the declared failure</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Disk/network latency and store-capacity monitoring</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Behavior while coordination is unavailable</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Recovery trigger, authorized operator and tested runbook</td>
+<td>Fill in</td>
+</tr>
+</tbody></table>
+<p>For a five-voter topology, draw a 3+2 split and a 2+2+1 split. Identify which communicating group, if any, has the majority. Explain why a successful cached read does not by itself demonstrate write availability.</p>
+<h2 id="3--change-and-api-compatibility">3 · Change and API compatibility</h2>
+<p>Inventory Kubernetes components, clients, add-ons, CNI/CSI, operators, admission integrations, charts/renderers and active API consumers. For each, record current version, supported target, owner, removed APIs and semantic migrations.</p>
+<ul>
+<li>Supported distribution/provider upgrade sequence and temporary skew: <strong>fill in</strong>.</li>
+<li>Target rehearsal includes networking, storage, scheduling, reconciliation and useful requests: <strong>fill in</strong>.</li>
+<li>PDB empty-selector behavior and other non-string migrations reviewed: <strong>fill in</strong>.</li>
+<li>Rollback/recovery boundary for platform, application and data: <strong>fill in</strong>.</li>
+<li>Evidence not covered by a repository scan: <strong>fill in</strong>.</li>
+</ul>
+<h2 id="4--placement-capacity-and-price">4 · Placement, capacity and price</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Usable resource shapes / placement</th>
+<th>Data and dependencies</th>
+<th>Time to useful capacity</th>
+<th>Owner / evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ordinary demand</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Rollout surge and termination overlap</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Declared failure</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Failure during change</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+</tbody></table>
+<p>Check hard/soft spread, eligible domains, affinities, taints, per-Node resource fit, Pod/IP limits and storage topology. Distinguish theoretical aggregate capacity from a feasible placement and measured service throughput. State whether reserve is already ready or depends on provisioning delay/supply.</p>
+<p>Record pricing period, rates, asset charges, storage/network, shared overhead, intentional reserve, allocation policy and useful-output denominator. Label modeled values and actual invoice/usage evidence separately.</p>
+<h2 id="5--tenant-and-platform-contract">5 · Tenant and platform contract</h2>
+<ul>
+<li>Tenant definition, trust level and allowed API scope: <strong>fill in</strong>.</li>
+<li>Namespaced/virtual-control-plane/separate-cluster choice and why: <strong>fill in</strong>.</li>
+<li>Required access, network, runtime and data isolation; enforcement evidence or unknown: <strong>fill in</strong>.</li>
+<li>Request/object quotas, defaults and rollout/recovery headroom: <strong>fill in</strong>.</li>
+<li>Shared control-plane, worker, extension, telemetry and provider failure paths: <strong>fill in</strong>.</li>
+<li>Supported interface version, defaults, limits, rejection behavior and escape path: <strong>fill in</strong>.</li>
+<li>Authoritative owner of each managed field and drift policy: <strong>fill in</strong>.</li>
+<li>How users distinguish accepted intent, controller progress and useful operation: <strong>fill in</strong>.</li>
+</ul>
+<p>Security mechanism implementation is deferred in the course. Record required controls without implying they exist.</p>
+<h2 id="6--ownership-and-operating-decisions">6 · Ownership and operating decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Failure or decision</th>
+<th>Primary responder</th>
+<th>Escalation / handoff</th>
+<th>Acceptance evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Input rejected / render failed</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Admission accepted but Pods Pending</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Ready Pods but failing user operation</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>API unavailable / quorum lost</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Restore completed but data invariants fail</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Fast SLO budget burn / release hold</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+<tr>
+<td>Provider fault crossing service boundaries</td>
+<td>Fill in</td>
+<td>Fill in</td>
+<td>Fill in</td>
+</tr>
+</tbody></table>
+<p>Name the incident lead for cross-layer recovery. Test alert evaluation, delivery and responder action independently. Record who can accept a policy exception and when it expires.</p>
+<h2 id="review-decision">Review decision</h2>
+<p>Supported guarantee: <strong>fill in</strong>.</p>
+<p>Evidence that supports it: <strong>fill in</strong>.</p>
+<p>Unknowns / unmet prerequisites / explicit limits: <strong>fill in</strong>.</p>
+<p>Next drill, owner, environment and acceptance check: <strong>fill in</strong>.</p>
+<p>Keep the guarantee conditional on the assumptions actually verified. An unfilled worksheet is not an approved architecture.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="../39-44-delivery/release-plan.html" rel="prev">← Previous: Release contract worksheet</a><a href="index.html" rel="next">Next: Staff engineering labs · Lessons 45–52 →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

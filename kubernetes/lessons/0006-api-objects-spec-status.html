@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>API objects, spec, and status: a shared record of intent and progress · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>API objects, spec, and status: a shared record of intent and progress</h1></header><p class="import-note">Lesson 6 of 58 · Foundations: intent becomes execution · Prerequisite: <a href="0005-control-plane-components.html">Lesson 5</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-6">Reading edition</a></p><p><strong>Objects, identity, desired state, and observations</strong> · Foundations · About 30 minutes · No cluster required</p>
+<p><a href="0005-control-plane-components.html">Previous: control plane components</a> · <a href="../index.html">Learning journey</a> · Canvas frame <strong>06 · API objects — identity, spec &amp; reported status</strong></p>
+<p><strong>Analogy:</strong> An API object is like a submitted order plus a delivery-status record: spec says what is requested, status says what has been observed.</p>
+<p><strong>Where it breaks:</strong> Reconciliation is continuous, and status is not a final receipt.</p>
+<p><strong>Web thread:</strong> Read <code>web</code> intent and observed progress separately. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="1--the-problem-request-accepted-does-not-tell-us-what-is-running">1 · The problem: “request accepted” does not tell us what is running</h2>
+<p>Our <code>web + sync</code> application has two replicas. We ask Kubernetes for three. The command succeeds, but only two Pods are ready.</p>
+<p>Has Kubernetes lost the request? Has a controller noticed it? Is the third Pod waiting for a node, unable to pull its image, or failing readiness checks?</p>
+<p>A shell script can issue a command, but its request disappears when it exits unless the target is stored; independent actors also need shared state, and a successful command does not prove later work succeeded. We need a durable, inspectable record that separates <strong>what we want</strong> from <strong>what has been observed</strong>.</p>
+<p>Kubernetes provides API objects for this coordination. Objects are persistent entities that represent the state of the cluster. For resources such as a Deployment, the object includes a desired specification and system-reported status. Controllers repeatedly work toward the desired state. An accepted write records intent; execution proceeds through the components we studied in <a href="0005-control-plane-components.html">Lesson 05</a>. [S1, S5, S8]</p>
+<p>The question for this lesson is: <strong>which object are we inspecting, what did we request, and what evidence shows progress toward that request?</strong></p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 6"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Manifest</strong>Deployment web: replicas 2 → 3</div><div class="trace-actor"><strong>2. API object</strong>metadata.generation increases on spec change</div><div class="trace-actor"><strong>3. Controllers</strong>Controller works toward three replicas</div><div class="trace-actor"><strong>4. Reported status</strong>spec.replicas 3; status readyReplicas 2</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Author desired input">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Store a new generation">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Observe the change">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Read progress">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>YAML is a representation sent by a client, not a continuously running instruction file.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Manifest: Author desired input.</strong> Deployment web: replicas 2 → 3. YAML is a representation sent by a client, not a continuously running instruction file.</li><li><strong>API object: Store a new generation.</strong> metadata.generation increases on spec change. UID distinguishes object lifetime; resourceVersion supports concurrency checks and is opaque.</li><li><strong>Controllers: Observe the change.</strong> Controller works toward three replicas. Different observers can lag; accepted intent and observed completion are separate facts.</li><li><strong>Reported status: Read progress.</strong> spec.replicas 3; status readyReplicas 2. Status reports observations. Where supported, observedGeneration helps relate status to a generation.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":6,"actors":["Manifest","API object","Controllers","Reported status"],"steps":[{"actor":0,"title":"Author desired input","state":"Deployment web: replicas 2 → 3","why":"YAML is a representation sent by a client, not a continuously running instruction file."},{"actor":1,"title":"Store a new generation","state":"metadata.generation increases on spec change","why":"UID distinguishes object lifetime; resourceVersion supports concurrency checks and is opaque."},{"actor":2,"title":"Observe the change","state":"Controller works toward three replicas","why":"Different observers can lag; accepted intent and observed completion are separate facts."},{"actor":3,"title":"Read progress","state":"spec.replicas 3; status readyReplicas 2","why":"Status reports observations. Where supported, observedGeneration helps relate status to a generation."}]}</script></section><section class="live-sim" data-sim="reconcile" aria-label="Desired state and replacement"><h3>Desired state and replacement</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/06-api-objects-spec-status.png" alt="Excalidraw lesson: a Deployment API object separates metadata, desired spec, and reported status; the API server coordinates controllers and node agents; four scale-up snapshots distinguish accepted intent, controller observation, and ready replicas."></details>
+<p><a href="../diagrams/06-api-objects-spec-status.png">Full-size diagram</a> · <a href="../diagrams/06-api-objects-spec-status.svg">Vector SVG</a> · <a href="../diagrams/06-api-objects-spec-status.excalidraw">Editable Excalidraw frame</a></p>
+<p>Read the object, follow the actors, then compare the four snapshots. Green status text means “reported observation,” not necessarily “healthy.”</p>
+<h2 id="2--manifest-api-object-and-running-application">2 · Manifest, API object, and running application</h2>
+<p>These are three related things with different roles:</p>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>What it is</th>
+<th>In our example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Manifest</strong></td>
+<td>Authored YAML or JSON describing an API request&#39;s object data</td>
+<td>A Deployment definition with <code>spec.replicas: 3</code></td>
+</tr>
+<tr>
+<td><strong>API object</strong></td>
+<td>The cluster&#39;s stored representation, accessed through the Kubernetes API</td>
+<td>The <code>web</code> Deployment, including server metadata and reported status</td>
+</tr>
+<tr>
+<td><strong>Physical execution</strong></td>
+<td>Processes and supporting resources on actual infrastructure</td>
+<td>Containers executing inside Pods on nodes</td>
+</tr>
+</tbody></table>
+<p>YAML is a convenient input and output format. It is not the running workload itself. An object retrieved from the API can contain defaulted fields, server-assigned metadata, and status that were absent from the authored manifest. [S1, S5]</p>
+<p>The recurring <code>web + sync</code> example uses a Deployment that manages replicas of a Pod template. The Deployment object is distinct from its ReplicaSet and Pod objects. Each has its own identity and resource-specific fields. The Deployment controller and ReplicaSet controller coordinate through those resources; the scheduler assigns Pods, and kubelets and runtimes execute them. [S8, S9]</p>
+<h2 id="3--read-one-object-before-memorizing-commands">3 · Read one object before memorizing commands</h2>
+<p>Here is a <strong>fictional, selected-field snapshot</strong>, not a complete runnable Deployment manifest. We omit the required selector and Pod template so the object contract is easier to see. The short UID placeholder is explanatory text rather than an actual cluster UID.</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: learn
+  uid: &lt;deployment-incarnation-A&gt;
+  generation: 8
+  resourceVersion: &quot;1042&quot;
+spec:
+  replicas: 3
+status:
+  observedGeneration: 8
+  readyReplicas: 2
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it tells you</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>apiVersion</code></td>
+<td>API group and representation version</td>
+<td><code>apps/v1</code></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>Object kind</td>
+<td><code>Deployment</code></td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Name, namespace, UID and bookkeeping</td>
+<td><code>learn/web</code>, one object incarnation</td>
+</tr>
+<tr>
+<td><code>generation</code></td>
+<td>Desired-state revision</td>
+<td><code>8</code></td>
+</tr>
+<tr>
+<td><code>resourceVersion</code></td>
+<td>Stored-object revision for concurrency and change observation</td>
+<td><code>&quot;1042&quot;</code></td>
+</tr>
+<tr>
+<td><code>spec</code></td>
+<td>Requested outcome</td>
+<td>Three replicas</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Component-reported observation</td>
+<td>Generation 8 observed; two replicas ready</td>
+</tr>
+<tr>
+<td><code>status.observedGeneration</code></td>
+<td>Generation observed by a controller, when defined for the resource</td>
+<td><code>8</code></td>
+</tr>
+</tbody></table>
+<p>Fields vary by resource; consult the API reference for the kind and version you use. [S1, S5, S6]</p>
+<h3 id="spec-intent-that-authorized-clients-can-change"><code>spec</code>: intent that authorized clients can change</h3>
+<p>For a Deployment, <code>.spec.replicas</code> requests a Pod count; the spec also holds the Pod template and rollout strategy. Users, automation, and autoscalers can update desired state, subject to authorization and validation. [S1, S6, S9]</p>
+<p>The declaration is a target, not a reservation of sufficient capacity or proof that an image can start. A controller must act, and downstream placement and execution must succeed.</p>
+<h3 id="status-a-reported-observation-with-resource-specific-meaning"><code>status</code>: a reported observation with resource-specific meaning</h3>
+<p>For this Deployment:</p>
+<ul>
+<li><code>.status.observedGeneration</code> is the generation observed by the Deployment controller.</li>
+<li><code>.status.readyReplicas</code> counts targeted non-terminating Pods with the Ready condition.</li>
+<li><code>.status.conditions</code> carries the latest available observations about the Deployment&#39;s state. [S6]</li>
+</ul>
+<p>Status is persisted information reported by components and can lag real events. Writing a status value by hand does not start a container. [S1, S8]</p>
+<h2 id="4--object-identity-which-web-do-you-mean">4 · Object identity: which “web” do you mean?</h2>
+<p><strong>Problem.</strong> A name is readable, but many kinds and namespaces can contain something named <code>web</code>. A deleted object can also be replaced by a new object using the same name.</p>
+<p>Within one cluster, an object&#39;s address is determined by <strong>API group + resource type + namespace, when namespaced + name</strong>. A resource type is the API collection such as <code>deployments</code>; a kind such as <code>Deployment</code> describes the object representation. [S2, S5]</p>
+<p>For our example:</p>
+<pre><code class="language-text">API group: apps
+resource: deployments
+namespace: learn
+name: web
+
+Example API path:
+/apis/apps/v1/namespaces/learn/deployments/web
+</code></pre>
+<p>The path includes a served API version to select a representation. <strong>API version is not part of object identity.</strong> If a resource is served in multiple versions, using another supported representation does not give you an independent object at the same address. API group and resource type still matter. [S2, S5]</p>
+<p>Namespaces scope names for namespaced resources such as Deployments and Pods. Nodes are cluster-scoped. A namespace is useful context; it is not, by itself, a complete security boundary. We will study namespaces and access controls separately. [S3]</p>
+<p>The server-assigned <strong>UID</strong> distinguishes object incarnations across the lifetime of the cluster:</p>
+<pre><code class="language-text">Deployment learn/web, UID A
+        ↓ deleted, then a new Deployment is created
+Deployment learn/web, UID B
+</code></pre>
+<p>The address was reused; the object identity across time changed. Scaling the existing Deployment keeps its UID. Deleting and recreating it produces a new UID. This distinction becomes essential when we study owner references and garbage collection: relationships must distinguish the original owner from a later object that happens to have the same name. [S2, S7]</p>
+<p>Operationally, also establish <strong>which cluster/context</strong> you are querying. The same object address can exist independently in many clusters.</p>
+<h2 id="5--a-scale-up-in-four-snapshots">5 · A scale-up in four snapshots</h2>
+<p>All numbers below are illustrative. These are selected snapshots from one possible progression, not a guarantee that a client will observe every intermediate state. The Deployment keeps the same UID throughout.</p>
+<table>
+<thead>
+<tr>
+<th>Snapshot</th>
+<th align="right"><code>metadata.generation</code></th>
+<th align="right"><code>spec.replicas</code></th>
+<th align="right"><code>status.observedGeneration</code></th>
+<th align="right"><code>status.readyReplicas</code></th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A · Initially converged</td>
+<td align="right">7</td>
+<td align="right">2</td>
+<td align="right">7</td>
+<td align="right">2</td>
+<td>The controller has observed this desired revision and reports two ready Pods</td>
+</tr>
+<tr>
+<td>B · Scale write accepted</td>
+<td align="right">8</td>
+<td align="right">3</td>
+<td align="right">7</td>
+<td align="right">2</td>
+<td>New intent is stored; the controller has not yet reported observing it</td>
+</tr>
+<tr>
+<td>C · Change observed</td>
+<td align="right">8</td>
+<td align="right">3</td>
+<td align="right">8</td>
+<td align="right">2</td>
+<td>The controller has observed the revision; the desired count is still not ready</td>
+</tr>
+<tr>
+<td>D · If startup succeeds</td>
+<td align="right">8</td>
+<td align="right">3</td>
+<td align="right">8</td>
+<td align="right">3</td>
+<td>Three targeted Pods are reported ready</td>
+</tr>
+</tbody></table>
+<p>Changing <code>.spec.replicas</code> in this example advances the Deployment&#39;s generation. Do not turn that example into a universal rule that every metadata change, every status change, or every resource kind follows identical generation behavior. <code>generation</code> represents a desired-state generation; interpret its behavior using the resource&#39;s contract. [S6, S7]</p>
+<p><strong>B answers “was the new intent recorded?” C answers “has the controller reported seeing that revision?” D adds evidence about replica readiness.</strong> None of these numbers alone proves that real customer requests succeed.</p>
+<p>For example, C can persist because the new Pod cannot pull an image, cannot be scheduled, or fails its readiness checks. Compare the current generation with observed generation, then read conditions and investigate the relevant child objects and events. A Deployment&#39;s <code>Available=True</code> condition also does not necessarily mean all desired replicas are ready; its semantics include minimum availability under the rollout configuration. [S6, S9]</p>
+<p>Conditions are typed observations, not a universal success field. For a stalled Deployment, a condition can report:</p>
+<pre><code class="language-yaml">type: Progressing
+status: &quot;False&quot;
+reason: ProgressDeadlineExceeded
+</code></pre>
+<p><code>True</code> means only that this condition holds; it does not mean the whole rollout is healthy. Kubernetes does not automatically roll back just because this condition appears. [S9]</p>
+<h2 id="6--architecture-recap-separate-objects-separate-reports">6 · Architecture recap: separate objects, separate reports</h2>
+<p>A client writes the Deployment through the API server. Controllers create and manage ReplicaSets and Pods, the scheduler assigns Pods, and kubelets report Pod observations. The Deployment controller summarizes those observations in Deployment status; a kubelet does not directly update <code>readyReplicas</code>. Each step is asynchronous, so an accepted write can coexist with a stalled application. [S1, S3, S4, S8, S9]</p>
+<h2 id="7--resourceversion-protect-updates-when-multiple-actors-write">7 · <code>resourceVersion</code>: protect updates when multiple actors write</h2>
+<p><strong>Problem.</strong> Two clients read the same object. One changes it. The other writes a replacement based on its older copy and could overwrite the first client&#39;s change.</p>
+<p>For a replacement update (<code>PUT</code>), include the <code>metadata.resourceVersion</code> from the object you read. If it is stale, the server returns <strong><code>409 Conflict</code></strong>. Reread the object, recompute the intended change, and retry. Conditional patches can also protect against lost updates. [S4]</p>
+<p>Do not replay an old replacement body with a fresh version token; recompute it against the current object.</p>
+<details>
+<summary>Advanced note: resource versions and watches</summary>
+
+<p>Treat <code>resourceVersion</code> as an opaque string; do not compare values unless the API documentation explicitly permits it. Watches also use resource versions. If requested history has expired, the API can return <code>410 Gone</code>; relist and restart the watch. [S4]</p>
+</details>
+
+<h2 id="8--tradeoffs-and-when-to-use-this-model">8 · Tradeoffs and when to use this model</h2>
+<table>
+<thead>
+<tr>
+<th>What the object model gives us</th>
+<th>Cost or remaining problem</th>
+<th>Related concept and its limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Durable, inspectable intent</td>
+<td>Accepted intent may remain unfulfilled</td>
+<td><strong>Reconciliation and diagnostics</strong> locate blocked work; they cannot create capacity or fix application bugs.</td>
+</tr>
+<tr>
+<td>Separate desired and observed state</td>
+<td>Observations can lag, and no field proves the whole service works</td>
+<td><strong>Generation, conditions, probes, events, and application signals</strong> provide different evidence.</td>
+</tr>
+<tr>
+<td>Shared objects for many clients</td>
+<td>Writes can conflict, and teams can disagree about field ownership</td>
+<td><strong>Conditional updates and server-side apply</strong> help manage conflicts; teams still decide who owns fields such as replica count.</td>
+</tr>
+<tr>
+<td>Names, namespaces, and versioned schemas</td>
+<td>Names can be reused; fields differ by resource and API version</td>
+<td><strong>UID, kubeconfig context, API discovery, and compatibility planning</strong> clarify identity and the API contract.</td>
+</tr>
+</tbody></table>
+<p>Use durable API objects and reconciliation when desired outcomes must outlive the initiating client and independent components need to keep working toward them. A script or imperative command can suit a bounded task, but success at command completion does not provide recovery from later failures. Both declarative files and imperative <code>kubectl</code> commands need a way to observe the result.</p>
+<h2 id="9--prediction-exercises">9 · Prediction exercises</h2>
+<p>Try these before expanding the answers. No cluster is needed.</p>
+<ol>
+<li>The Deployment has <code>generation: 8</code>, <code>observedGeneration: 7</code>, and two ready replicas. Can you conclude the new three-replica target has been processed?</li>
+<li>Now <code>observedGeneration</code> is 8, but only two replicas are ready. Is the controller necessarily broken?</li>
+<li><code>learn/web</code> is deleted and a new Deployment is created with the same name. Which field distinguishes it from the old one?</li>
+<li>Two clients read resource version <code>&quot;1042&quot;</code>. One updates the object; the other sends a replacement with <code>&quot;1042&quot;</code>. What response should the stale client handle?</li>
+<li>You write <code>readyReplicas: 3</code> into reported status with appropriate access. Have you started another replica?</li>
+<li>Three replicas are ready. Have you proved that checkout requests succeed against a healthy database?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li><strong>No.</strong> The reported observation is behind the current desired generation. It provides no evidence that the controller has processed generation 8.</li>
+<li><strong>No.</strong> It may have processed the request correctly while placement, image startup, or readiness is blocked. Inspect conditions, Pods, and events.</li>
+<li><strong>UID.</strong> The address is reused, but the new object has a different incarnation.</li>
+<li><strong><code>409 Conflict</code>.</strong> Reread, recompute the intended change, and retry appropriately.</li>
+<li><strong>No.</strong> A reported value does not execute a process. Diagnose and change the underlying system or desired state through the responsible mechanisms.</li>
+<li><strong>No.</strong> Readiness is useful evidence with configured semantics. Verify the user-facing outcome and relevant dependencies as well.</li>
+</ol>
+</details>
+
+<p>When we have a local cluster in the next lesson, these read-only commands will expose the same model. They assume namespace <code>learn</code> and Deployment <code>web</code> exist; this lesson has not created them:</p>
+<pre><code class="language-bash">kubectl get deployment web -n learn -o yaml
+kubectl describe deployment web -n learn
+kubectl explain deployment.spec.replicas
+kubectl explain deployment.status
+</code></pre>
+<p>Look for metadata, desired spec, reported status, and events. Do not copy server-generated fields or observed status wholesale into an authored configuration just because <code>get -o yaml</code> prints them. [S1, S7]</p>
+<h2 id="official-sources">Official sources</h2>
+<p>All Kubernetes behavior in this lesson is grounded in the official Kubernetes documentation. Snapshots, numbers, scenarios, and exercises are original teaching examples. Sources consulted on 21 November 2026; your cluster&#39;s supported API versions and fields remain relevant.</p>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/">Kubernetes Objects</a> — persistent objects, spec/status, manifests, object management.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/names/">Object Names and IDs</a> — address uniqueness, API-version independence, names, and UID.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/">Namespaces</a> — namespaced and cluster-scoped resources and namespace use.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/reference/using-api/api-concepts/">Kubernetes API Concepts</a> — subresources, conditional updates, conflict handling, watches, and resource-version semantics.</li>
+<li><strong>[S5]</strong> <a href="https://kubernetes.io/docs/concepts/overview/kubernetes-api/">The Kubernetes API</a> — HTTP API, resource types, discovery, groups, and versions.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/">Deployment v1 API reference</a> — Deployment spec/status fields and status subresource.</li>
+<li><strong>[S7]</strong> <a href="https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/object-meta/">ObjectMeta reference</a> — generation, UID, resourceVersion, and owner references.</li>
+<li><strong>[S8]</strong> <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Controllers</a> — independent loops, desired state, and reported state.</li>
+<li><strong>[S9]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — Deployment/ReplicaSet relationships, progress, availability, and stalled-rollout behavior.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0007-local-cluster-kubectl.html">local cluster setup and kubectl</a> — inspect real objects, make a small change, and compare stored intent with reported progress.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0005-control-plane-components.html" rel="prev">← Previous: Control plane components: shared state, separate decisions</a><a href="0007-local-cluster-kubectl.html" rel="next">Next: Local cluster setup and kubectl: provision, target, observe →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

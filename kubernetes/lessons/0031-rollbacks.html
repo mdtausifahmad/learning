@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rollbacks: restore a template, verify recovery · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Rollbacks: restore a template, verify recovery</h1></header><p class="import-note">Lesson 31 of 58 · Safe change and operations · Prerequisite: <a href="0030-rolling-updates.html">Lesson 30</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-31">Reading edition</a></p><p><strong>Problem → retained intent → a new reconciliation toward recovery</strong> · About 35 minutes</p>
+<p><a href="0030-rolling-updates.html">Previous: rolling updates</a> · <a href="../index.html">Learning journey</a> · <a href="0032-graceful-termination.html">Next: graceful termination</a></p>
+<p>Canvas frame <strong>31 · Rollbacks — restore a template, verify recovery</strong></p>
+<h2 id="1--the-problem-the-new-release-is-a-worse-operating-state">1 · The problem: the new release is a worse operating state</h2>
+<p>A new <code>web</code> revision fails readiness or produces incorrect behavior. Changing individual Pods is temporary because the workload controller still wants the bad template. We need to restore the intended execution configuration at the controller&#39;s source of truth.</p>
+<p>Deployment <strong>rollback</strong> selects a retained earlier Pod template and reconciles toward it again. It can recover that execution configuration; it does not rewind every dependent object or business effect. [S1]</p>
+<p><strong>Analogy:</strong> Reissue an earlier construction plan to the builders.</p>
+<p><strong>Where it breaks:</strong> Reissuing the plan does not undo changes already made to the surrounding city. External state needs its own recovery process.</p>
+<p><strong>Web thread:</strong> The Service can keep serving old ready replicas while a bad rollout stalls. Undo changes the requested Deployment template, rather than changing the Service selector to a historical revision.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 31"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Retained revision</strong>Revision A has known Pod template</div><div class="trace-actor"><strong>2. Bad release</strong>Revision B cannot become available</div><div class="trace-actor"><strong>3. Recovery decision</strong>Undo restores retained template A</div><div class="trace-actor"><strong>4. Application verification</strong>User request succeeds with compatible data</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Retain template history">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Observe stalled progress">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Select old template">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Verify real recovery">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Deployment history is bounded by retention; not every related object is a versioned snapshot.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Retained revision: Retain template history.</strong> Revision A has known Pod template. Deployment history is bounded by retention; not every related object is a versioned snapshot.</li><li><strong>Bad release: Observe stalled progress.</strong> Revision B cannot become available. A progress deadline reports failure. It does not automatically choose rollback.</li><li><strong>Recovery decision: Select old template.</strong> Undo restores retained template A. This is another rollout. Mutable image tags and external configuration can change what those bytes mean.</li><li><strong>Application verification: Verify real recovery.</strong> User request succeeds with compatible data. Undo does not reverse database migrations, emitted events or arbitrary external side effects.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":31,"actors":["Retained revision","Bad release","Recovery decision","Application verification"],"steps":[{"actor":0,"title":"Retain template history","state":"Revision A has known Pod template","why":"Deployment history is bounded by retention; not every related object is a versioned snapshot."},{"actor":1,"title":"Observe stalled progress","state":"Revision B cannot become available","why":"A progress deadline reports failure. It does not automatically choose rollback."},{"actor":2,"title":"Select old template","state":"Undo restores retained template A","why":"This is another rollout. Mutable image tags and external configuration can change what those bytes mean."},{"actor":3,"title":"Verify real recovery","state":"User request succeeds with compatible data","why":"Undo does not reverse database migrations, emitted events or arbitrary external side effects."}]}</script></section><section class="live-sim" data-sim="rollout" aria-label="Rolling update budgets"><h3>Rolling update budgets</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/31-rollbacks.png" alt="Rollback diagram: a retained template is selected explicitly after a bad revision; the controller reconciles another rollout, while mutable configuration, data changes, and external effects remain outside the restored boundary."></details>
+<p><a href="../diagrams/markdown/31-rollbacks.png">Full-size diagram</a> · <a href="../diagrams/31-rollbacks.svg">Vector SVG</a> · <a href="../diagrams/31-rollbacks.excalidraw">Editable frame</a></p>
+<p>Revision numbers in the diagram are illustrative. A rollback is another change, not a time-machine reset of the revision counter.</p>
+<h2 id="2--what-history-actually-retains">2 · What history actually retains</h2>
+<p>Deployment revisions correspond to Pod-template changes. Their configurations are retained in ReplicaSets. <code>revisionHistoryLimit</code> controls old ReplicaSet retention; the default is ten. Removing an old ReplicaSet removes that revision as an ordinary Deployment rollback target. Scaling alone is not a new template revision. [S1]</p>
+<p>Useful commands are:</p>
+<pre><code class="language-bash">k -n operations-lab rollout history deployment/web
+k -n operations-lab rollout history deployment/web --revision=REVISION_NUMBER
+k -n operations-lab rollout undo deployment/web --to-revision=REVISION_NUMBER
+</code></pre>
+<p>Replace the placeholder with a revision actually present in this Deployment&#39;s history. Naming the target explicitly avoids relying on an ambiguous idea of “the previous good version” during an incident.</p>
+<p>A successful undo request is not proof that the new desired state became Ready or that users recovered. Inspect rollout progress, the restored template, endpoints, and the original symptom. A paused Deployment cannot be rolled back until resumed. [S1]</p>
+<h2 id="3--define-the-recovery-boundary">3 · Define the recovery boundary</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Effect of Deployment template rollback</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Image <strong>reference</strong> in the template</td>
+<td>Restored to the selected template&#39;s reference</td>
+</tr>
+<tr>
+<td>Template environment values, probes, mounts, resource settings</td>
+<td>Restored with the selected template</td>
+</tr>
+<tr>
+<td>A ConfigMap/Secret referenced by name</td>
+<td>Its independent object contents are not restored by this operation</td>
+</tr>
+<tr>
+<td>Mutable image tag&#39;s registry contents</td>
+<td>A restored reference does not prove the tag still resolves to the same bytes</td>
+</tr>
+<tr>
+<td>Database migrations, messages, external calls</td>
+<td>Not undone by Deployment rollback</td>
+</tr>
+</tbody></table>
+<p>This follows from what the Deployment history stores: a Pod template. ConfigMaps and Secrets are independently managed API objects; their delivery/update behavior remains the contract from Lessons 18–19. [S1–S3]</p>
+<p>The practical design implication is compatibility. An old binary may no longer understand a new schema or event format. Plan forward/backward-compatible transitions or an explicit recovery procedure before treating rollback as the default remedy. These are application design responsibilities, not extra guarantees of <code>kubectl rollout undo</code>.</p>
+<h2 id="4--lab-a-reported-deadline-does-not-choose-the-recovery-action">4 · Lab: a reported deadline does not choose the recovery action</h2>
+<p>Start with the <a href="../labs/30-38-operations/index.html">shared setup</a> from Lesson 30. Run from the repository root:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k -n operations-lab rollout status deployment/web --timeout=90s
+GOOD_REVISION=&quot;$(k -n operations-lab get deployment web -o jsonpath=&#39;{.metadata.annotations.deployment\.kubernetes\.io/revision}&#39;)&quot;
+k -n operations-lab rollout history deployment/web
+k apply -f &quot;$COURSE_LAB/web-broken.yaml&quot;
+k -n operations-lab rollout status deployment/web --timeout=70s
+</code></pre>
+<p>The final command is expected to report failure after the fixture&#39;s short progress deadline. The <a href="../labs/30-38-operations/web-broken.yaml">bad template</a> runs the server but deliberately fails <code>/ready</code>. Startup/liveness remain separate. With maxUnavailable zero, the old two replicas remain available while the new revision fails to progress.</p>
+<p>Inspect instead of assuming that a rollback happened:</p>
+<pre><code class="language-bash">k -n operations-lab get deployment web -o jsonpath=&#39;{.status.conditions}{&quot;\n&quot;}&#39;
+k -n operations-lab get pods -l app=web
+k -n operations-lab exec client -- wget -qO- http://web.operations-lab.svc/
+</code></pre>
+<p>The requested template still says <code>broken-readiness</code>; old ready backends can still answer. Restore the captured template:</p>
+<pre><code class="language-bash">k -n operations-lab rollout undo deployment/web --to-revision=&quot;$GOOD_REVISION&quot;
+k -n operations-lab rollout status deployment/web --timeout=120s
+k -n operations-lab exec client -- wget -qO- http://web.operations-lab.svc/
+k -n operations-lab rollout history deployment/web
+</code></pre>
+<p>The verifier performs this bounded failure/recovery sequence and restores the good revision in <code>finally</code> if its observation fails. It does not modify real data or credentials. A standalone section starts by resetting the shared <code>web</code> fixture, so its captured good revision may differ from a prior full run.</p>
+<h2 id="5--tradeoffs-and-related-concepts">5 · Tradeoffs and related concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or remaining problem</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reuse known prior execution intent</td>
+<td>History can be garbage-collected</td>
+<td>Retention and reproducible release artifacts</td>
+</tr>
+<tr>
+<td>Restore an image reference</td>
+<td>Mutable references may not identify immutable bytes</td>
+<td>Digest-pinned release inputs</td>
+</tr>
+<tr>
+<td>Replace the failing template</td>
+<td>Replacement still needs capacity, readiness, and safe exit</td>
+<td>Rolling-update and graceful-termination policy</td>
+</tr>
+<tr>
+<td>Recover application behavior</td>
+<td>External state may be incompatible with the older version</td>
+<td>Compatibility design, restore, or forward repair</td>
+</tr>
+<tr>
+<td>Quick operator action</td>
+<td>Concurrent release actors can change the target</td>
+<td>Clear release ownership and generation/revision evidence</td>
+</tr>
+</tbody></table>
+<p>At staff level, define a rollback decision as a hypothesis: “restoring this template will recover this user operation under the current data/configuration state.” Preserve evidence, validate that hypothesis, and stop if recovery is moving the system into another incompatible state. An older release is not automatically a safer release in today&#39;s environment.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Does ProgressDeadlineExceeded mean Kubernetes restored an older template?</li>
+<li>Does undo restore the old contents of a same-named mutable ConfigMap?</li>
+<li>Is rollback available for a revision whose ReplicaSet history has been deleted?</li>
+<li>Can the rollback itself stall on capacity or readiness?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. The deadline reports lack of progress.</li>
+<li>No. It restores the reference in the template, not independent object history.</li>
+<li>Not through that ordinary retained Deployment revision.</li>
+<li>Yes. It is another reconciliation and replacement operation.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, the bad revision reported ProgressDeadlineExceeded while two old replicas remained available. No automatic template rollback occurred. Explicit undo to revision 3 restored revision-B behavior and the Deployment recorded revision 5. Those numbers describe that run, not fixed lab constants. External data/configuration restoration was not tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — history, undo, revision retention, pause behavior, and progress reporting.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMaps</a> — independently referenced configuration and adoption behavior.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/secret/">Secrets</a> — independent sensitive-data objects and delivery.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0032-graceful-termination.html">Graceful termination</a> — coordinate traffic withdrawal, in-flight work, and bounded process exit.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0030-rolling-updates.html" rel="prev">← Previous: Rolling updates: availability through change</a><a href="0032-graceful-termination.html" rel="next">Next: Graceful termination: withdraw, drain, stop →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

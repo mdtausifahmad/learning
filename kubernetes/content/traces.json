@@ -1,0 +1,2032 @@
+[
+  {
+    "number": 1,
+    "actors": [
+      "API server",
+      "Deployment controller",
+      "ReplicaSet controller",
+      "Kubelet/runtime"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Record intent",
+        "state": "web.spec.replicas = 2",
+        "why": "Accepting the Deployment records a target; it does not start containers."
+      },
+      {
+        "actor": 1,
+        "title": "Select a revision",
+        "state": "ReplicaSet web-a: desired = 2",
+        "why": "The Deployment controller manages revision-specific ReplicaSets through the API."
+      },
+      {
+        "actor": 2,
+        "title": "Replace missing work",
+        "state": "Pod B deleted → create Pod C",
+        "why": "The ReplicaSet still targets two. C has a new UID and still needs scheduling."
+      },
+      {
+        "actor": 3,
+        "title": "Run assigned work",
+        "state": "Pod A + Pod C become Ready",
+        "why": "Given feasible placement and successful startup, execution catches up with intent. Recovery is not instantaneous."
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "actors": [
+      "Build",
+      "Registry",
+      "Node image store",
+      "Runtime"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Package once",
+        "state": "image digest = sha256:abc…",
+        "why": "The build captures application files and dependencies; the digest identifies bytes."
+      },
+      {
+        "actor": 1,
+        "title": "Publish artifact",
+        "state": "registry.example/web@sha256:abc…",
+        "why": "A registry distributes the image. A mutable tag alone does not pin its contents."
+      },
+      {
+        "actor": 2,
+        "title": "Resolve and obtain",
+        "state": "Node has required image content",
+        "why": "Pull policy, credentials, network access and local cache affect retrieval."
+      },
+      {
+        "actor": 3,
+        "title": "Create execution",
+        "state": "Two containers from one image",
+        "why": "A container is a running instance with its own writable layer; changing that layer does not change the image."
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "actors": [
+      "Pod specification",
+      "Scheduler",
+      "Pod network",
+      "Container processes"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Declare a unit",
+        "state": "web + helper in Pod P",
+        "why": "These containers deliberately share placement and selected resources."
+      },
+      {
+        "actor": 1,
+        "title": "Assign together",
+        "state": "P.spec.nodeName = node-a",
+        "why": "A Pod is scheduled as one unit; its containers are not independently spread across Nodes."
+      },
+      {
+        "actor": 2,
+        "title": "Share address space",
+        "state": "One Pod IP, one port namespace",
+        "why": "Containers can use localhost but cannot both bind the same address and port."
+      },
+      {
+        "actor": 3,
+        "title": "Share only declared data",
+        "state": "Both mount volume shared at /data",
+        "why": "Files in unrelated container writable layers are not automatically shared. A new Pod has a new identity."
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "actors": [
+      "Node records",
+      "Scheduler",
+      "Kubelet",
+      "Node controller"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Report capacity",
+        "state": "A: 2 CPU; B: 2 CPU",
+        "why": "A cluster has separate machines, not one continuous four-CPU execution space."
+      },
+      {
+        "actor": 1,
+        "title": "Fit one Pod",
+        "state": "3-CPU request → no feasible Node",
+        "why": "Total cluster capacity does not imply that one Pod fits one Node."
+      },
+      {
+        "actor": 2,
+        "title": "Report execution",
+        "state": "Node A renews its heartbeat",
+        "why": "Kubelet reports local state; the API record is an observation, not the physical machine."
+      },
+      {
+        "actor": 3,
+        "title": "Lose contact",
+        "state": "A becomes unreachable",
+        "why": "Failure detection, tolerations, controller policy, remaining capacity and storage affect recovery; isolation is not proof that old processes stopped."
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "actors": [
+      "API server",
+      "etcd",
+      "Controllers/scheduler",
+      "Kubelet/runtime"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Accept requests",
+        "state": "Authenticated and authorized API request",
+        "why": "The server provides a shared request boundary and validates eligible writes."
+      },
+      {
+        "actor": 1,
+        "title": "Persist API state",
+        "state": "Stored Deployment and Pod records",
+        "why": "Ordinary clients coordinate through the API server rather than writing etcd directly."
+      },
+      {
+        "actor": 2,
+        "title": "Make independent decisions",
+        "state": "Create Pods; bind eligible Pods",
+        "why": "Controllers and scheduler observe shared state; no single synchronous script controls all progress."
+      },
+      {
+        "actor": 3,
+        "title": "Execute on a Node",
+        "state": "Pull, mount, start, report",
+        "why": "The kubelet and integrations implement local execution. Healthy API responses alone do not prove user requests succeed."
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "actors": [
+      "Manifest",
+      "API object",
+      "Controllers",
+      "Reported status"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Author desired input",
+        "state": "Deployment web: replicas 2 → 3",
+        "why": "YAML is a representation sent by a client, not a continuously running instruction file."
+      },
+      {
+        "actor": 1,
+        "title": "Store a new generation",
+        "state": "metadata.generation increases on spec change",
+        "why": "UID distinguishes object lifetime; resourceVersion supports concurrency checks and is opaque."
+      },
+      {
+        "actor": 2,
+        "title": "Observe the change",
+        "state": "Controller works toward three replicas",
+        "why": "Different observers can lag; accepted intent and observed completion are separate facts."
+      },
+      {
+        "actor": 3,
+        "title": "Read progress",
+        "state": "spec.replicas 3; status readyReplicas 2",
+        "why": "Status reports observations. Where supported, observedGeneration helps relate status to a generation."
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "actors": [
+      "Podman",
+      "kind",
+      "kubectl context",
+      "Course namespace"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Provide local containers",
+        "state": "Podman machine running",
+        "why": "On macOS, the container engine runs in a Linux VM. A Node container is not an application Pod."
+      },
+      {
+        "actor": 1,
+        "title": "Create the named cluster",
+        "state": "kind cluster k8s-visual-lab",
+        "why": "kind runs Kubernetes Nodes as containers. The example is local and single-node."
+      },
+      {
+        "actor": 2,
+        "title": "Select an explicit target",
+        "state": "kubeconfig + kind-k8s-visual-lab",
+        "why": "Context chooses cluster, user and default namespace. Check it before every experiment."
+      },
+      {
+        "actor": 3,
+        "title": "Declare and inspect",
+        "state": "visual-lab/web has two replicas",
+        "why": "Inspect API objects, placement and readiness separately. Run commands from the kubernetes course directory."
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "actors": [
+      "Namespace dev",
+      "Namespace prod",
+      "API identity",
+      "Shared machines"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Create dev/web",
+        "state": "Namespace dev, name web",
+        "why": "A namespace scopes many API resource names."
+      },
+      {
+        "actor": 1,
+        "title": "Create prod/web",
+        "state": "Namespace prod, name web",
+        "why": "The same name can identify a different object in another namespace."
+      },
+      {
+        "actor": 2,
+        "title": "Address precisely",
+        "state": "Deployment.apps/dev/web ≠ prod/web",
+        "why": "Namespace is part of namespaced object identity, while some resources are cluster-scoped."
+      },
+      {
+        "actor": 3,
+        "title": "Inspect the boundary",
+        "state": "Both may run on Node A",
+        "why": "Namespace separation alone is neither a network firewall nor a dedicated machine boundary."
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "actors": [
+      "Pod labels",
+      "Selector",
+      "Service",
+      "Owner reference"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Label three Pods",
+        "state": "A app=web; B app=web; C app=worker",
+        "why": "Labels attach queryable dimensions and can change independently of object names."
+      },
+      {
+        "actor": 1,
+        "title": "Evaluate equality",
+        "state": "app=web matches A and B",
+        "why": "A selector computes membership from matching labels; it does not compare name prefixes."
+      },
+      {
+        "actor": 2,
+        "title": "Change membership",
+        "state": "B app=worker → only A matches",
+        "why": "A Service consumer updates its selected backend set asynchronously."
+      },
+      {
+        "actor": 3,
+        "title": "Check ownership separately",
+        "state": "A ownerReference = ReplicaSet web-a",
+        "why": "Selection and ownership answer different questions. Matching a Service selector does not make it a Pod owner."
+      }
+    ]
+  },
+  {
+    "number": 10,
+    "actors": [
+      "Deployment",
+      "ReplicaSet A",
+      "ReplicaSet B",
+      "Pods"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Start revision A",
+        "state": "web template image = release-a",
+        "why": "Deployment intent includes a Pod template and a replica target."
+      },
+      {
+        "actor": 1,
+        "title": "Maintain current count",
+        "state": "RS A desired=2, Pods A1/A2",
+        "why": "The ReplicaSet controller maintains Pods for its template."
+      },
+      {
+        "actor": 2,
+        "title": "Change the template",
+        "state": "image release-b → RS B",
+        "why": "A template change creates or selects a revision. Scaling alone does not create a template revision."
+      },
+      {
+        "actor": 3,
+        "title": "Replace within budgets",
+        "state": "A decreases as B becomes available",
+        "why": "The Deployment manages ReplicaSet targets; ReplicaSets create or delete Pods, with asynchronous startup and termination."
+      }
+    ]
+  },
+  {
+    "number": 11,
+    "actors": [
+      "Pod object",
+      "Scheduler",
+      "Container attempt",
+      "Replacement Pod"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Create an identity",
+        "state": "Pod UID p1; phase Pending",
+        "why": "A Pod object can exist before it has a Node or any running container."
+      },
+      {
+        "actor": 1,
+        "title": "Bind to one Node",
+        "state": "p1.spec.nodeName = node-a",
+        "why": "Assignment is for this Pod lifetime; Pending can include work after assignment."
+      },
+      {
+        "actor": 2,
+        "title": "Restart a container",
+        "state": "UID p1; restartCount 0 → 1",
+        "why": "A new container attempt can occur inside the same Pod. Running does not imply Ready."
+      },
+      {
+        "actor": 3,
+        "title": "Replace the Pod",
+        "state": "Delete p1 → create UID p2",
+        "why": "A controller may create a new Pod. The old Pod does not move with its identity to another Node."
+      }
+    ]
+  },
+  {
+    "number": 12,
+    "actors": [
+      "Startup probe",
+      "Readiness probe",
+      "Endpoint consumer",
+      "Liveness probe"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Wait for startup",
+        "state": "startup not yet successful",
+        "why": "When configured, startup probing gates the other probes until it succeeds; repeated failure can restart the container."
+      },
+      {
+        "actor": 1,
+        "title": "Fail readiness",
+        "state": "Ready True → False",
+        "why": "A running process can become ineligible for ordinary Service traffic without being restarted."
+      },
+      {
+        "actor": 2,
+        "title": "Propagate eligibility",
+        "state": "Endpoint ready=false",
+        "why": "Consumers learn asynchronously. Existing connections and special Service settings require separate reasoning."
+      },
+      {
+        "actor": 3,
+        "title": "Fail liveness",
+        "state": "Failure threshold reached → restart",
+        "why": "Use a condition for which restart is useful. Restarting every instance for a shared dependency outage can amplify failure."
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "actors": [
+      "Container A",
+      "Pod network",
+      "Node network",
+      "Remote Pod"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Use localhost",
+        "state": "A → localhost:8080",
+        "why": "Containers in one Pod share a network namespace and address/port space."
+      },
+      {
+        "actor": 1,
+        "title": "Assign a Pod address",
+        "state": "Pod P = 10.244.0.5",
+        "why": "The address identifies this Pod network endpoint, not a permanent application identity."
+      },
+      {
+        "actor": 2,
+        "title": "Cross a Node boundary",
+        "state": "Packet forwarding by network implementation",
+        "why": "CNI-compatible setup and Node networking make communication possible; the API server is not on every application packet path."
+      },
+      {
+        "actor": 3,
+        "title": "Reach remote execution",
+        "state": "P → Q:8080",
+        "why": "Reachability depends on routes, policy and listening processes. A replacement Pod can get a different IP."
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "actors": [
+      "Service selector",
+      "EndpointSlice",
+      "Service entry",
+      "Backend Pod"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Select application Pods",
+        "state": "selector app=web",
+        "why": "The selector connects a Service to matching Pods, independently of Deployment ownership."
+      },
+      {
+        "actor": 1,
+        "title": "Publish endpoint conditions",
+        "state": "A ready; B not ready",
+        "why": "EndpointSlices describe addresses and conditions; readiness is one input to backend eligibility."
+      },
+      {
+        "actor": 2,
+        "title": "Keep a stable entry",
+        "state": "web ClusterIP:80 → targetPort 8080",
+        "why": "An installed forwarding implementation realizes Service behavior; the Service object itself is not a proxy process."
+      },
+      {
+        "actor": 3,
+        "title": "Replace a backend",
+        "state": "Delete A; add C with new IP",
+        "why": "Discovery and forwarding converge asynchronously. A stable entry does not preserve an existing connection to a lost backend."
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "actors": [
+      "Client resolver",
+      "Cluster DNS",
+      "Resolved address",
+      "Application path"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Expand a short name",
+        "state": "web → web.apps.svc.cluster.local",
+        "why": "Search configuration and the caller namespace influence short-name interpretation."
+      },
+      {
+        "actor": 1,
+        "title": "Resolve a normal Service",
+        "state": "DNS returns Service ClusterIP",
+        "why": "A normal Service name usually resolves to its stable entry, whereas a headless Service can return endpoint addresses."
+      },
+      {
+        "actor": 2,
+        "title": "Cache an answer",
+        "state": "Client holds an answer until cache policy expires",
+        "why": "DNS is name resolution; it does not measure application success or forward every request."
+      },
+      {
+        "actor": 3,
+        "title": "Open a connection",
+        "state": "TCP to resolved IP and port",
+        "why": "A successful lookup can coexist with a wrong targetPort, a blocked connection or a failing application."
+      }
+    ]
+  },
+  {
+    "number": 16,
+    "actors": [
+      "Route intent",
+      "Gateway controller",
+      "Data plane",
+      "Application Service"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Declare an HTTP route",
+        "state": "Host shop.example; path /web",
+        "why": "The API describes intended routing and references; this declaration alone opens no external port."
+      },
+      {
+        "actor": 1,
+        "title": "Reconcile implementation",
+        "state": "Controller accepts and programs route",
+        "why": "The relevant CRDs, controller, permissions and attachment rules must exist."
+      },
+      {
+        "actor": 2,
+        "title": "Receive external traffic",
+        "state": "Listener forwards eligible requests",
+        "why": "A reachable load balancer or proxy implements the data path; inspect addresses and conditions."
+      },
+      {
+        "actor": 3,
+        "title": "Reach the application",
+        "state": "Service web → ready backends",
+        "why": "Gateway or Ingress routing still depends on backend discovery, policy and application readiness."
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "actors": [
+      "Selected destination",
+      "Destination ingress",
+      "Source egress",
+      "Network plugin"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Select the web Pods",
+        "state": "An ingress policy selects app=web",
+        "why": "Selected Pods become isolated for the specified direction; unselected Pods are a separate case."
+      },
+      {
+        "actor": 1,
+        "title": "Union allowed ingress",
+        "state": "Allow clients role=frontend on TCP 8080",
+        "why": "Allow rules add together. A second empty policy does not cancel an existing allow."
+      },
+      {
+        "actor": 2,
+        "title": "Evaluate source egress",
+        "state": "Client also needs permitted outbound flow",
+        "why": "Where both ends are isolated, the source egress and destination ingress must allow the connection."
+      },
+      {
+        "actor": 3,
+        "title": "Enforce a new connection",
+        "state": "Plugin permits or drops traffic",
+        "why": "NetworkPolicy needs an enforcing network implementation. Existing connections and nonstandard traffic need explicit tests."
+      }
+    ]
+  },
+  {
+    "number": 18,
+    "actors": [
+      "ConfigMap",
+      "Environment",
+      "Projected volume",
+      "Application"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Change the source",
+        "state": "web-config color: blue → green",
+        "why": "The API object stores non-sensitive data independently of the application image."
+      },
+      {
+        "actor": 1,
+        "title": "Keep process environment",
+        "state": "Existing process still sees blue",
+        "why": "Environment values are taken at container creation; editing the object does not rewrite process memory."
+      },
+      {
+        "actor": 2,
+        "title": "Project file contents",
+        "state": "Mounted file eventually contains green",
+        "why": "Updates are eventual; subPath mounts have different update behavior."
+      },
+      {
+        "actor": 3,
+        "title": "Adopt the new value",
+        "state": "Reload-aware app starts using green",
+        "why": "File delivery and application adoption are different steps. A restart can be an explicit adoption strategy."
+      }
+    ]
+  },
+  {
+    "number": 19,
+    "actors": [
+      "Secret value",
+      "Access boundary",
+      "Delivery",
+      "Credential consumer"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Encode fake data",
+        "state": "base64(fake-password)",
+        "why": "Base64 is an encoding; decoding it recovers the original bytes without a key."
+      },
+      {
+        "actor": 1,
+        "title": "Restrict exposure",
+        "state": "Only intended identities and workloads",
+        "why": "RBAC, encryption at rest and runtime boundaries address different exposure paths."
+      },
+      {
+        "actor": 2,
+        "title": "Rotate the delivered value",
+        "state": "Secret source v1 → v2",
+        "why": "Environment and volume consumption have different update behavior, just as with ConfigMaps."
+      },
+      {
+        "actor": 3,
+        "title": "Complete coordinated rotation",
+        "state": "App adopts v2; retire v1",
+        "why": "A Secret update does not revoke the old credential at its issuer or prove the application changed its connection."
+      }
+    ]
+  },
+  {
+    "number": 20,
+    "actors": [
+      "Pod request",
+      "Scheduler budget",
+      "CPU runtime",
+      "Memory runtime"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Declare budgets",
+        "state": "request 500m CPU; limit 1 CPU",
+        "why": "A request participates in placement accounting; a limit expresses a runtime boundary."
+      },
+      {
+        "actor": 1,
+        "title": "Count committed requests",
+        "state": "Node allocatable 2 CPU; 1.7 CPU requested",
+        "why": "A new 500m Pod does not fit by request accounting even if momentary CPU usage is low."
+      },
+      {
+        "actor": 2,
+        "title": "Enforce CPU limit",
+        "state": "Demand above 1 CPU → throttling",
+        "why": "CPU is compressible; throttling reduces execution opportunity rather than proving an application error."
+      },
+      {
+        "actor": 3,
+        "title": "Exceed memory boundary",
+        "state": "Memory pressure may cause OOM kill",
+        "why": "Memory enforcement and Node pressure are separate mechanisms. Requests and limits are not end-to-end performance guarantees."
+      }
+    ]
+  },
+  {
+    "number": 21,
+    "actors": [
+      "Admitted resources",
+      "QoS class",
+      "Termination actor",
+      "Controller"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Inspect every container",
+        "state": "CPU/memory requests and limits",
+        "why": "Classification follows admitted resource settings, not a human label on the workload."
+      },
+      {
+        "actor": 1,
+        "title": "Derive QoS",
+        "state": "Guaranteed / Burstable / BestEffort",
+        "why": "The class is an input to some resource-management behavior, not an immunity certificate."
+      },
+      {
+        "actor": 2,
+        "title": "Identify the mechanism",
+        "state": "Container OOM ≠ Node pressure ≠ API eviction",
+        "why": "Different actors and policies explain each path. Do not use one remedy for every termination."
+      },
+      {
+        "actor": 3,
+        "title": "Recover if owned",
+        "state": "A controller may create replacement work",
+        "why": "Replacement still requires feasible capacity and startup. A PDB does not prevent every kind of failure or eviction."
+      }
+    ]
+  },
+  {
+    "number": 22,
+    "actors": [
+      "Unscheduled Pod",
+      "Filter",
+      "Score and bind",
+      "Kubelet"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Request placement",
+        "state": "web: 500m CPU, pool=general",
+        "why": "The Pod exists without a Node assignment. Its requirements constrain feasible placement."
+      },
+      {
+        "actor": 1,
+        "title": "Reject infeasible Nodes",
+        "state": "A lacks pool label; B has 250m free by requests",
+        "why": "A hard mismatch cannot be repaired by a high preference score."
+      },
+      {
+        "actor": 2,
+        "title": "Bind a feasible candidate",
+        "state": "C passes filters → spec.nodeName=C",
+        "why": "Scoring ranks candidates. The API records the chosen assignment; no candidate means pending work."
+      },
+      {
+        "actor": 3,
+        "title": "Start assigned work",
+        "state": "Pull image, mount storage, launch",
+        "why": "Binding is not readiness. Startup can still fail after scheduling succeeded."
+      }
+    ]
+  },
+  {
+    "number": 23,
+    "actors": [
+      "Pod requirement",
+      "Topology labels",
+      "Eligible domains",
+      "Scheduler"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "State the objective",
+        "state": "Spread web across zones",
+        "why": "First identify the correlated failure you want to survive."
+      },
+      {
+        "actor": 1,
+        "title": "Describe the topology",
+        "state": "A/B labeled zone=east/west",
+        "why": "Rules operate on labels and matching Pods, not on a physical-world guarantee from a zone string."
+      },
+      {
+        "actor": 2,
+        "title": "Count eligible placement",
+        "state": "Hard maxSkew rule with missing capacity",
+        "why": "Strict constraints can leave Pods Pending. Soft preferences trade separation for availability of placement."
+      },
+      {
+        "actor": 3,
+        "title": "Select a feasible Node",
+        "state": "Filters and scores reflect configured rules",
+        "why": "Successful initial spreading does not guarantee surviving storage, downstream systems or enough capacity after failure."
+      }
+    ]
+  },
+  {
+    "number": 24,
+    "actors": [
+      "Node taint",
+      "Pod toleration",
+      "Placement rules",
+      "Execution"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Repel ordinary work",
+        "state": "Node taint dedicated=batch:NoSchedule",
+        "why": "A matching untolerated taint blocks ordinary new scheduling."
+      },
+      {
+        "actor": 1,
+        "title": "Permit an exception",
+        "state": "Pod tolerates dedicated=batch",
+        "why": "A toleration removes this barrier; it does not force the Pod to that Node."
+      },
+      {
+        "actor": 2,
+        "title": "Require the intended pool",
+        "state": "Add a corresponding selector or affinity",
+        "why": "Reservation and attraction are different responsibilities. Other scheduler filters still apply."
+      },
+      {
+        "actor": 3,
+        "title": "Distinguish effect",
+        "state": "NoExecute can evict existing Pods",
+        "why": "NoSchedule governs new placement; NoExecute can affect existing work, including tolerationSeconds delays."
+      }
+    ]
+  },
+  {
+    "number": 25,
+    "actors": [
+      "Pod volume need",
+      "PVC/StorageClass",
+      "PV/backend",
+      "Replacement Pod"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Choose a lifetime",
+        "state": "emptyDir belongs to Pod P",
+        "why": "A container restart in P can retain emptyDir; replacing P removes that Pod-scoped data."
+      },
+      {
+        "actor": 1,
+        "title": "Request durable storage",
+        "state": "PVC data; StorageClass fast",
+        "why": "A claim asks for storage. Provisioning and binding depend on drivers, capacity, policy and topology."
+      },
+      {
+        "actor": 2,
+        "title": "Bind actual storage",
+        "state": "PVC data ↔ PV pv-1 ↔ backend",
+        "why": "The API objects describe and connect storage; they are not the application bytes themselves."
+      },
+      {
+        "actor": 3,
+        "title": "Attach to replacement",
+        "state": "Pod Q mounts retained claim",
+        "why": "Deletion/retention policy and access modes matter. Persistence across Pod replacement is not backup or automatic database recovery."
+      }
+    ]
+  },
+  {
+    "number": 26,
+    "actors": [
+      "StatefulSet",
+      "Member identity",
+      "PVC",
+      "Application protocol"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Declare ordered members",
+        "state": "db replicas=2",
+        "why": "A StatefulSet manages stable logical member identities and template-based work."
+      },
+      {
+        "actor": 1,
+        "title": "Keep ordinal identity",
+        "state": "db-0 and db-1",
+        "why": "A replacement db-0 has a new Pod UID even though the logical name persists."
+      },
+      {
+        "actor": 2,
+        "title": "Associate per-member storage",
+        "state": "data-db-0 retained for member 0",
+        "why": "Claim naming and retention policy help preserve association; inspect policy before scale-down or deletion."
+      },
+      {
+        "actor": 3,
+        "title": "Recover application membership",
+        "state": "Database replication and leader protocol",
+        "why": "Stable names and volumes do not implement replication, consistency or quorum for the application."
+      }
+    ]
+  },
+  {
+    "number": 27,
+    "actors": [
+      "Job",
+      "Pod attempt",
+      "Durable side effect",
+      "Completion"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Declare finite work",
+        "state": "Job report: completions=1",
+        "why": "The objective is successful completion, unlike a long-running Deployment."
+      },
+      {
+        "actor": 1,
+        "title": "Retry failed execution",
+        "state": "Attempt A fails; attempt B starts",
+        "why": "Retries can duplicate work and sometimes overlap; execution identity is not a business transaction."
+      },
+      {
+        "actor": 2,
+        "title": "Protect the effect",
+        "state": "Unique report key prevents duplicate publication",
+        "why": "Use application idempotency or durable transactional boundaries where repeating a side effect is unsafe."
+      },
+      {
+        "actor": 3,
+        "title": "Report completion",
+        "state": "Job condition Complete",
+        "why": "A successful process exit is execution evidence. Verify that the required business output exists and is correct."
+      }
+    ]
+  },
+  {
+    "number": 28,
+    "actors": [
+      "CronJob schedule",
+      "Job creation",
+      "Overlap policy",
+      "Business outcome"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Set calendar intent",
+        "state": "0 2 * * * with explicit time zone",
+        "why": "A CronJob adds scheduled creation of Jobs; it is not a continuously running application timer."
+      },
+      {
+        "actor": 1,
+        "title": "Create an eligible Job",
+        "state": "Scheduled occurrence → Job object",
+        "why": "Controller delay, suspension and starting deadline influence missed or late occurrences."
+      },
+      {
+        "actor": 2,
+        "title": "Handle overlap",
+        "state": "Forbid skips starting while prior Job runs",
+        "why": "Allow, Forbid and Replace describe overlap policy, not exactly-once effects."
+      },
+      {
+        "actor": 3,
+        "title": "Verify the outcome",
+        "state": "Report for business date exists once",
+        "why": "Jobs still need idempotency, retries and outcome monitoring. Manually triggering a Job does not test the actual calendar path."
+      }
+    ]
+  },
+  {
+    "number": 29,
+    "actors": [
+      "Node set",
+      "DaemonSet",
+      "Scheduler",
+      "Node-local agent"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Identify eligible Nodes",
+        "state": "Nodes A and B match required placement",
+        "why": "The intended count comes from eligible machines, not an arbitrary replica target."
+      },
+      {
+        "actor": 1,
+        "title": "Reconcile coverage",
+        "state": "Agent Pod A and agent Pod B",
+        "why": "The controller manages per-Node work and responds when eligible Nodes appear or disappear."
+      },
+      {
+        "actor": 2,
+        "title": "Assign each Pod",
+        "state": "Scheduler binds under the DaemonSet placement",
+        "why": "Taints, tolerations, resource budgets and configured rules still matter."
+      },
+      {
+        "actor": 3,
+        "title": "Operate the fleet",
+        "state": "Two agents consume 2 × per-agent resources",
+        "why": "Node-wide agents often have broad access. Budget their fleet overhead and rollout behavior deliberately."
+      }
+    ]
+  },
+  {
+    "number": 30,
+    "actors": [
+      "Deployment budget",
+      "Old ReplicaSet",
+      "New ReplicaSet",
+      "Availability"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Set change limits",
+        "state": "replicas=3, surge=1, unavailable=0",
+        "why": "These bounds constrain a rollout; they are not an application availability proof."
+      },
+      {
+        "actor": 1,
+        "title": "Retain three available",
+        "state": "Old A1/A2/A3 keep serving",
+        "why": "New capacity requires headroom beyond normal steady state."
+      },
+      {
+        "actor": 2,
+        "title": "Start one candidate",
+        "state": "B1 created; not yet Ready",
+        "why": "A broken readiness check can stall progress rather than authorize removal of available old capacity."
+      },
+      {
+        "actor": 3,
+        "title": "Advance after availability",
+        "state": "B1 available → reduce old target",
+        "why": "Controllers repeat the process asynchronously. Terminating Pods can temporarily complicate live process/resource counts."
+      }
+    ]
+  },
+  {
+    "number": 31,
+    "actors": [
+      "Retained revision",
+      "Bad release",
+      "Recovery decision",
+      "Application verification"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Retain template history",
+        "state": "Revision A has known Pod template",
+        "why": "Deployment history is bounded by retention; not every related object is a versioned snapshot."
+      },
+      {
+        "actor": 1,
+        "title": "Observe stalled progress",
+        "state": "Revision B cannot become available",
+        "why": "A progress deadline reports failure. It does not automatically choose rollback."
+      },
+      {
+        "actor": 2,
+        "title": "Select old template",
+        "state": "Undo restores retained template A",
+        "why": "This is another rollout. Mutable image tags and external configuration can change what those bytes mean."
+      },
+      {
+        "actor": 3,
+        "title": "Verify real recovery",
+        "state": "User request succeeds with compatible data",
+        "why": "Undo does not reverse database migrations, emitted events or arbitrary external side effects."
+      }
+    ]
+  },
+  {
+    "number": 32,
+    "actors": [
+      "Deletion request",
+      "Traffic consumers",
+      "Application process",
+      "Grace deadline"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Begin termination",
+        "state": "Pod has deletionTimestamp",
+        "why": "Deletion begins a protocol; it does not synchronously stop all packets."
+      },
+      {
+        "actor": 1,
+        "title": "Withdraw serving eligibility",
+        "state": "Endpoint consumers learn termination",
+        "why": "Network updates and process shutdown occur on concurrent paths; existing connections may still exist."
+      },
+      {
+        "actor": 2,
+        "title": "Drain in-flight work",
+        "state": "preStop + stop signal handling",
+        "why": "The application needs explicit signal and connection behavior. The grace period includes hook execution."
+      },
+      {
+        "actor": 3,
+        "title": "Reach the deadline",
+        "state": "Exit or forced termination",
+        "why": "A finite grace budget limits waiting. Successful graceful exit still needs client/retry semantics and evidence."
+      }
+    ]
+  },
+  {
+    "number": 33,
+    "actors": [
+      "Selected healthy Pods",
+      "PDB budget",
+      "Eviction API",
+      "Uncovered failures"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Select two healthy Pods",
+        "state": "app=web, healthy=2",
+        "why": "A PDB evaluates its selected Pods and the configured health/budget policy."
+      },
+      {
+        "actor": 1,
+        "title": "Require one available",
+        "state": "minAvailable=1 → one disruption allowed",
+        "why": "This is an admission budget for covered voluntary eviction, not a physical spare reservation."
+      },
+      {
+        "actor": 2,
+        "title": "Admit one eviction",
+        "state": "After loss of one healthy Pod, next may wait",
+        "why": "Eviction requests are checked against the budget. Replacement and readiness take time."
+      },
+      {
+        "actor": 3,
+        "title": "Keep the boundary explicit",
+        "state": "Direct deletion or Node failure can bypass coverage",
+        "why": "Deployment rollouts use their own strategy limits; a PDB does not make application or infrastructure failures impossible."
+      }
+    ]
+  },
+  {
+    "number": 34,
+    "actors": [
+      "Application streams",
+      "Node log files",
+      "API log read",
+      "Durable log store"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Write structured evidence",
+        "state": "stdout: requestId=o17, status=500",
+        "why": "Record enough context to explain execution while avoiding credentials and sensitive payloads."
+      },
+      {
+        "actor": 1,
+        "title": "Keep attempt-local logs",
+        "state": "Pod p1/container web, restart 1",
+        "why": "Container attempts and Nodes have finite retention; old output can disappear."
+      },
+      {
+        "actor": 2,
+        "title": "Read the correct attempt",
+        "state": "kubectl logs p1 -c web --previous",
+        "why": "The API/kubelet path reads available container logs. A successful read is not durable collection."
+      },
+      {
+        "actor": 3,
+        "title": "Collect for later diagnosis",
+        "state": "Agent → backend with retention policy",
+        "why": "Central collection, access, indexing and cost require separately installed and operated components."
+      }
+    ]
+  },
+  {
+    "number": 35,
+    "actors": [
+      "Application metrics",
+      "Collector",
+      "Rule evaluation",
+      "Notification"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Expose measurements",
+        "state": "http_requests_total and latency histogram",
+        "why": "Exposition is a source of samples, not evidence that collection is working."
+      },
+      {
+        "actor": 1,
+        "title": "Collect time series",
+        "state": "Scraper stores samples with labels",
+        "why": "Collection intervals, availability and label cardinality affect evidence quality and cost."
+      },
+      {
+        "actor": 2,
+        "title": "Evaluate a rule",
+        "state": "Sustained error ratio breaches policy",
+        "why": "Thresholds, windows and missing-data behavior determine operational meaning."
+      },
+      {
+        "actor": 3,
+        "title": "Deliver actionable notice",
+        "state": "Receiver routes to an owned response",
+        "why": "A working /metrics endpoint does not prove alert evaluation or notification delivery. Test the entire pipeline."
+      }
+    ]
+  },
+  {
+    "number": 36,
+    "actors": [
+      "Original symptom",
+      "DNS boundary",
+      "Service boundary",
+      "Backend boundary"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Name the failed outcome",
+        "state": "Client cannot GET web:80",
+        "why": "Keep the request, caller, namespace and expected response concrete."
+      },
+      {
+        "actor": 1,
+        "title": "Test name resolution",
+        "state": "web resolves to ClusterIP",
+        "why": "This narrows the hypothesis; it does not prove connection or application behavior."
+      },
+      {
+        "actor": 2,
+        "title": "Inspect backend mapping",
+        "state": "Service targetPort=9999; app listens 8080",
+        "why": "A valid Service object can still describe the wrong data path."
+      },
+      {
+        "actor": 3,
+        "title": "Repair and retest",
+        "state": "Set targetPort=8080; original GET succeeds",
+        "why": "Verify the original symptom after the smallest supported repair. A green unrelated command is insufficient evidence."
+      }
+    ]
+  },
+  {
+    "number": 37,
+    "actors": [
+      "Metrics",
+      "HPA calculation",
+      "Workload scale",
+      "Ready capacity"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Measure relative to requests",
+        "state": "2 replicas at 90%, target 60%",
+        "why": "For CPU utilization the denominator is requested CPU, not the CPU limit."
+      },
+      {
+        "actor": 1,
+        "title": "Compute simplified target",
+        "state": "ceil(2 × 90 / 60) = 3",
+        "why": "Real HPA also accounts for missing samples, tolerance, readiness, stabilization and rate policy."
+      },
+      {
+        "actor": 2,
+        "title": "Update scale intent",
+        "state": "Deployment replicas 2 → 3",
+        "why": "HPA does not create containers or Nodes directly. VPA is a separate resource-sizing mechanism."
+      },
+      {
+        "actor": 3,
+        "title": "Wait for useful capacity",
+        "state": "Third Pod schedules and becomes Ready",
+        "why": "Missing metrics, capacity or downstream headroom can block the intended outcome. API acceptance alone proves none of them."
+      }
+    ]
+  },
+  {
+    "number": 38,
+    "actors": [
+      "Pending demand",
+      "Node autoscaler",
+      "Provider",
+      "New Node"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Observe an unschedulable Pod",
+        "state": "Request 3 CPU; existing Node has 2",
+        "why": "More replicas cannot fix an individual Pod that cannot fit."
+      },
+      {
+        "actor": 1,
+        "title": "Simulate candidate capacity",
+        "state": "Choose a compatible 4-CPU Node type",
+        "why": "Labels, taints, topology, limits and available provider inventory affect feasibility."
+      },
+      {
+        "actor": 2,
+        "title": "Provision a machine",
+        "state": "Provider request → machine boot",
+        "why": "A configured autoscaler and provider integration are required; quota and boot delays remain."
+      },
+      {
+        "actor": 3,
+        "title": "Make capacity usable",
+        "state": "Node Ready → scheduler places Pod",
+        "why": "Networking, agents, storage and application startup still matter. Consolidation is a separate potentially disruptive change."
+      }
+    ]
+  },
+  {
+    "number": 39,
+    "actors": [
+      "Release constraints",
+      "Capacity",
+      "Exposure control",
+      "Recovery"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Define the change contract",
+        "state": "Allowed interruption, headroom, data compatibility",
+        "why": "Choose a strategy from concrete constraints rather than its name."
+      },
+      {
+        "actor": 1,
+        "title": "Budget overlap",
+        "state": "Rolling uses bounded surge; blue/green duplicates fleet",
+        "why": "Nominal replica counts omit startup, termination and dependency costs."
+      },
+      {
+        "actor": 2,
+        "title": "Choose who sees change",
+        "state": "All-at-once or controlled subset",
+        "why": "Pod rollout mechanics and user traffic exposure are separate controls."
+      },
+      {
+        "actor": 3,
+        "title": "Define recovery evidence",
+        "state": "Known artifact + compatible data + user check",
+        "why": "A fast traffic reversal does not automatically reverse persistent side effects."
+      }
+    ]
+  },
+  {
+    "number": 40,
+    "actors": [
+      "Stable fleet",
+      "Candidate fleet",
+      "Traffic router",
+      "Promotion policy"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Keep stable serving",
+        "state": "stable has its own selector and identity",
+        "why": "Do not accidentally overlap controller selectors or transfer ownership."
+      },
+      {
+        "actor": 1,
+        "title": "Prepare candidate",
+        "state": "Candidate Ready, same request contract",
+        "why": "Readiness is necessary evidence but does not prove equivalent user outcomes."
+      },
+      {
+        "actor": 2,
+        "title": "Expose a subset",
+        "state": "Router assigns 10% new requests to candidate",
+        "why": "Replica proportions alone do not guarantee traffic weights. Routing implementation and connection behavior matter."
+      },
+      {
+        "actor": 3,
+        "title": "Decide from evidence",
+        "state": "Enough fresh samples → hold, abort or promote",
+        "why": "Compare user outcomes with a declared observation and recovery policy; a quiet small sample is weak evidence."
+      }
+    ]
+  },
+  {
+    "number": 41,
+    "actors": [
+      "Blue active",
+      "Green preview",
+      "Active entry",
+      "Retirement"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Keep blue live",
+        "state": "Active selector release=blue",
+        "why": "The old fleet continues serving while replacement capacity is prepared."
+      },
+      {
+        "actor": 1,
+        "title": "Validate green separately",
+        "state": "Preview selector release=green",
+        "why": "Test compatibility and dependency capacity before broad exposure."
+      },
+      {
+        "actor": 2,
+        "title": "Change the active entry",
+        "state": "Selector release blue → green",
+        "why": "Endpoint and forwarding consumers converge asynchronously; existing connections may still use blue."
+      },
+      {
+        "actor": 3,
+        "title": "Retire after verification",
+        "state": "Drain blue after outcome checks",
+        "why": "Retaining blue costs capacity, and reversing traffic does not undo data or external side effects."
+      }
+    ]
+  },
+  {
+    "number": 42,
+    "actors": [
+      "Chart",
+      "Values",
+      "Rendered manifests",
+      "Lifecycle owner"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Package a resource set",
+        "state": "templates, Chart.yaml, default values",
+        "why": "A chart packages related Kubernetes intent; it is not itself a running controller."
+      },
+      {
+        "actor": 1,
+        "title": "Choose explicit input",
+        "state": "replicaCount=2, image digest pinned",
+        "why": "Schema validation and values policy can reject invalid combinations."
+      },
+      {
+        "actor": 2,
+        "title": "Render concrete YAML",
+        "state": "Deployment + Service with matching selectors",
+        "why": "Helm template is a local transformation, not evidence that the server accepts or executes it."
+      },
+      {
+        "actor": 3,
+        "title": "Assign one release owner",
+        "state": "Helm CLI or a GitOps reconciler",
+        "why": "Rendering, applying and continuous reconciliation are distinct. Multiple competing owners can overwrite each other."
+      }
+    ]
+  },
+  {
+    "number": 43,
+    "actors": [
+      "Source and tests",
+      "Image artifact",
+      "Promotion record",
+      "Runtime verification"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Test a known revision",
+        "state": "Commit c17 passes declared checks",
+        "why": "Evidence is tied to source identity and the checks actually run."
+      },
+      {
+        "actor": 1,
+        "title": "Build identified bytes",
+        "state": "Image digest sha256:abc…",
+        "why": "An immutable artifact identifier makes promotion traceable; rebuilding can produce different bytes."
+      },
+      {
+        "actor": 2,
+        "title": "Promote the same identity",
+        "state": "Commit and digest match tested record",
+        "why": "CI permissions and deployment ownership must be explicit; an equality check alone is not full provenance."
+      },
+      {
+        "actor": 3,
+        "title": "Verify the deployed outcome",
+        "state": "Observed rollout + user request",
+        "why": "Pipeline success does not prove later reconciliation, readiness or user behavior. Record the later evidence separately."
+      }
+    ]
+  },
+  {
+    "number": 44,
+    "actors": [
+      "Git intent",
+      "GitOps controller",
+      "Live API state",
+      "Application outcome"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Version desired input",
+        "state": "Git commit c17 contains release A",
+        "why": "A versioned source is useful only with a clear authoritative path and ownership."
+      },
+      {
+        "actor": 1,
+        "title": "Observe source and live state",
+        "state": "Desired A differs from manual B",
+        "why": "Diffing reports a relationship; synchronization behavior depends on policy."
+      },
+      {
+        "actor": 2,
+        "title": "Reconcile permitted drift",
+        "state": "Controller applies A when configured",
+        "why": "Self-heal, pruning and sync gates are implementation/policy choices. A controller cannot resolve every incompatibility."
+      },
+      {
+        "actor": 3,
+        "title": "Check separate outcomes",
+        "state": "Synced, healthy and user-success are distinct",
+        "why": "A manual hotfix may be reverted. Durable emergency changes need a deliberate path back to authoritative intent."
+      }
+    ]
+  },
+  {
+    "number": 45,
+    "actors": [
+      "Configured etcd voters",
+      "Network partition",
+      "API coordination",
+      "Running workloads"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Count configured voters",
+        "state": "N=5; majority=floor(5/2)+1=3",
+        "why": "The denominator is configured voting membership, not only the number you can currently contact."
+      },
+      {
+        "actor": 1,
+        "title": "Partition into 3 and 2",
+        "state": "Only the communicating group of 3 has majority",
+        "why": "This arithmetic model assumes healthy voting members and network communication; it is not a Raft simulation."
+      },
+      {
+        "actor": 2,
+        "title": "Lose coordinated progress",
+        "state": "Without majority, writes cannot progress normally",
+        "why": "API endpoints, quorum and controller access are separate availability dependencies."
+      },
+      {
+        "actor": 3,
+        "title": "Inspect the execution boundary",
+        "state": "Existing local processes may keep serving",
+        "why": "Continued execution does not imply healthy scheduling, updates, failover or control-plane recovery."
+      }
+    ]
+  },
+  {
+    "number": 46,
+    "actors": [
+      "Recovery inventory",
+      "Backup point",
+      "Restore sequence",
+      "Useful-service check"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "List the recovery set",
+        "state": "API objects + application data + keys + dependencies",
+        "why": "An etcd copy does not contain every database, persistent volume or external dependency."
+      },
+      {
+        "actor": 1,
+        "title": "Compare loss window",
+        "state": "Backup 20 minutes old; RPO target 15",
+        "why": "Recovery point objective concerns acceptable loss, independently of restore speed."
+      },
+      {
+        "actor": 2,
+        "title": "Time the recovery path",
+        "state": "Detect + provision + restore + validate",
+        "why": "Recovery time includes more than transferring backup files."
+      },
+      {
+        "actor": 3,
+        "title": "Prove a usable service",
+        "state": "Orders match payments; original request works",
+        "why": "Checksum verification and public-file round trips are useful bounded checks, not proof of a real etcd or database restore."
+      }
+    ]
+  },
+  {
+    "number": 47,
+    "actors": [
+      "Consumer inventory",
+      "API semantics",
+      "Version skew",
+      "Upgrade rehearsal"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Find all consumers",
+        "state": "Manifests, clients, webhooks, controllers",
+        "why": "A source grep does not discover every active API consumer or stored object."
+      },
+      {
+        "actor": 1,
+        "title": "Migrate behavior",
+        "state": "policy/v1 PDB selector semantics reviewed",
+        "why": "Changing only an apiVersion string can preserve a semantic bug."
+      },
+      {
+        "actor": 2,
+        "title": "Intersect supported versions",
+        "state": "Every API server constrains kubelet compatibility",
+        "why": "Mixed control-plane versions can narrow allowed component versions; verify the actual release policy."
+      },
+      {
+        "actor": 3,
+        "title": "Rehearse and observe",
+        "state": "Admission + runtime + rollback/roll-forward evidence",
+        "why": "Offline parsing does not prove upgrade compatibility or successful application operation."
+      }
+    ]
+  },
+  {
+    "number": 48,
+    "actors": [
+      "Failure domains",
+      "Placement",
+      "Surviving resources",
+      "Dependencies"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Name correlated failures",
+        "state": "Zone east can fail as one event",
+        "why": "Replicas count instances; domains identify shared failure boundaries."
+      },
+      {
+        "actor": 1,
+        "title": "Inspect actual placement",
+        "state": "Two replicas east; one west",
+        "why": "A spread intention needs labels, eligible capacity and observed placement."
+      },
+      {
+        "actor": 2,
+        "title": "Remove a whole domain",
+        "state": "Only one west replica survives",
+        "why": "Check usable resource headroom and required rollout/recovery capacity in surviving domains."
+      },
+      {
+        "actor": 3,
+        "title": "Follow the full dependency graph",
+        "state": "Database or storage may still be east-only",
+        "why": "Application spread alone does not establish end-to-end resilience."
+      }
+    ]
+  },
+  {
+    "number": 49,
+    "actors": [
+      "Tenant contract",
+      "Namespace API",
+      "Runtime/network boundary",
+      "Shared control plane"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Define a tenant",
+        "state": "Team A and B have different trust requirements",
+        "why": "Identity, data sensitivity and allowed execution determine the sharing model."
+      },
+      {
+        "actor": 1,
+        "title": "Limit admission budgets",
+        "state": "Quota and LimitRange constrain requests",
+        "why": "Quota is accounting at admission; it does not reserve physical Node resources."
+      },
+      {
+        "actor": 2,
+        "title": "Choose isolation controls",
+        "state": "RBAC + policy + runtime/Node boundaries",
+        "why": "No single Namespace, policy or quota object solves every isolation dimension."
+      },
+      {
+        "actor": 3,
+        "title": "Account for shared fate",
+        "state": "API limits and shared add-ons can still couple tenants",
+        "why": "Stronger separation costs more capacity and operational ownership; separate clusters can be justified."
+      }
+    ]
+  },
+  {
+    "number": 50,
+    "actors": [
+      "Demand and requests",
+      "Feasible packing",
+      "Headroom",
+      "Cost allocation"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Measure required service",
+        "state": "Four Pods, each requesting 600m",
+        "why": "Useful capacity depends on requests, observed behavior and placement constraints."
+      },
+      {
+        "actor": 1,
+        "title": "Pack on machines",
+        "state": "2-CPU Node fits three such Pods before other costs",
+        "why": "Do not divide total CPU blindly; per-Node shape and system/DaemonSet budgets matter."
+      },
+      {
+        "actor": 2,
+        "title": "Reserve change and failure room",
+        "state": "Need spare capacity for surge or a lost Node",
+        "why": "The cheapest normal-state arrangement may block recovery or safe upgrades."
+      },
+      {
+        "actor": 3,
+        "title": "Separate invoice from allocation",
+        "state": "Shared overhead assigned by declared policy",
+        "why": "Allocated tenant cost is a model, while provider billing includes actual resource and pricing details."
+      }
+    ]
+  },
+  {
+    "number": 51,
+    "actors": [
+      "User SLI",
+      "Target",
+      "Error budget",
+      "Operating decision"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Choose the measured outcome",
+        "state": "Successful eligible requests / eligible requests",
+        "why": "Define denominator, exclusions, source and window before computing a percentage."
+      },
+      {
+        "actor": 1,
+        "title": "Set the target",
+        "state": "99.9% over 100,000 requests",
+        "why": "The target leaves an allowed bad fraction of 0.1%."
+      },
+      {
+        "actor": 2,
+        "title": "Count consumption",
+        "state": "Budget=100 bad; observed=60; remaining=40",
+        "why": "A request-based budget is counted in requests. It is not automatically a duration."
+      },
+      {
+        "actor": 3,
+        "title": "Act on burn and evidence",
+        "state": "Fast consumption may pause risky change",
+        "why": "Burn rate compares observed bad ratio with allowed bad ratio; missing data and window policy require deliberate handling."
+      }
+    ]
+  },
+  {
+    "number": 52,
+    "actors": [
+      "Platform input",
+      "Validation",
+      "Reconciliation status",
+      "Ownership"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Expose supported intent",
+        "state": "WebApp: image digest, replicas, allowed resources",
+        "why": "A narrow contract removes invalid combinations rather than exposing every infrastructure knob."
+      },
+      {
+        "actor": 1,
+        "title": "Validate meaningful constraints",
+        "state": "Reject unsupported values with actionable errors",
+        "why": "Schema checks are only one boundary; policy and implementation still need owners."
+      },
+      {
+        "actor": 2,
+        "title": "Report observed progress",
+        "state": "Accepted ≠ Ready ≠ user-success",
+        "why": "Status needs generation awareness and failure reasons so users can act."
+      },
+      {
+        "actor": 3,
+        "title": "Assign recovery responsibility",
+        "state": "Application, platform and provider owners named",
+        "why": "A platform API is supportable only when failure handling, migration and recovery are explicit."
+      }
+    ]
+  },
+  {
+    "number": 53,
+    "actors": [
+      "ServiceAccount",
+      "Projected token",
+      "API authentication",
+      "Authorization"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Select workload identity",
+        "state": "apps/web-reader",
+        "why": "A ServiceAccount identifies a workload principal; it is not a general user account."
+      },
+      {
+        "actor": 1,
+        "title": "Deliver a bounded credential",
+        "state": "Audience=course-api; expiry=200; bound UID=p1",
+        "why": "Projected tokens can be audience/time/object-bound. This diagram uses public synthetic metadata only."
+      },
+      {
+        "actor": 2,
+        "title": "Evaluate credential eligibility",
+        "state": "At time 201 the synthetic token is expired",
+        "why": "A metadata model does not issue or cryptographically verify a token; real authentication needs the server."
+      },
+      {
+        "actor": 3,
+        "title": "Proceed to access checks",
+        "state": "Authenticated identity still needs permissions",
+        "why": "Authentication and authorization are different decisions. Disable automount when the workload does not need API credentials."
+      }
+    ]
+  },
+  {
+    "number": 54,
+    "actors": [
+      "ServiceAccount subject",
+      "RoleBinding scope",
+      "Role rule",
+      "API request"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Identify the caller",
+        "state": "system:serviceaccount:apps:web-reader",
+        "why": "The subject namespace names identity, independently of the target namespace."
+      },
+      {
+        "actor": 1,
+        "title": "Apply the binding",
+        "state": "RoleBinding exists in apps",
+        "why": "A RoleBinding grants applicable access in its own namespace even when it references a ClusterRole."
+      },
+      {
+        "actor": 2,
+        "title": "Match an additive grant",
+        "state": "get core/configmaps named web-config",
+        "why": "The selected rule does not include list, other names or Secrets. Another binding can independently grant more."
+      },
+      {
+        "actor": 3,
+        "title": "Evaluate a request",
+        "state": "get apps/web-config matches",
+        "why": "No match in this bounded rule model is not a complete audit of a server with other grants or authorizers."
+      }
+    ]
+  },
+  {
+    "number": 55,
+    "actors": [
+      "Authorized write",
+      "Admission profile",
+      "Container settings",
+      "Runtime"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Accept caller eligibility",
+        "state": "Caller may request Pod creation",
+        "why": "API permission does not determine whether the requested execution configuration is acceptable."
+      },
+      {
+        "actor": 1,
+        "title": "Evaluate selected profile",
+        "state": "Restricted policy checks request settings",
+        "why": "Profile version, enforce/warn/audit mode, namespace labels and exemptions matter."
+      },
+      {
+        "actor": 2,
+        "title": "Reduce runtime powers",
+        "state": "non-root, drop ALL, no privilege escalation",
+        "why": "These settings address selected mechanisms; a single flag does not make a workload secure."
+      },
+      {
+        "actor": 3,
+        "title": "Verify actual isolation",
+        "state": "Runtime, kernel and host remain dependencies",
+        "why": "Admission acceptance is not proof of runtime confinement, image safety or complete tenant isolation."
+      }
+    ]
+  },
+  {
+    "number": 56,
+    "actors": [
+      "Incoming request",
+      "Policy match",
+      "Evaluation",
+      "Persist or reject"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Identify an API change",
+        "state": "Authorized create Pod request",
+        "why": "Admission is a synchronous request-path decision for matching operations; it does not continuously rewrite all existing work."
+      },
+      {
+        "actor": 1,
+        "title": "Match explicit scope",
+        "state": "Binding selects namespace and resources",
+        "why": "A policy that does not match the intended request cannot constrain it."
+      },
+      {
+        "actor": 2,
+        "title": "Evaluate constraints",
+        "state": "Expression or webhook returns a result",
+        "why": "Validation, mutation, failurePolicy and chosen response modes have different semantics and availability costs."
+      },
+      {
+        "actor": 3,
+        "title": "Enforce the configured outcome",
+        "state": "Reject matching invalid intent before persistence",
+        "why": "A bounded offline model does not prove admission behavior, webhook availability or API server enforcement."
+      }
+    ]
+  },
+  {
+    "number": 57,
+    "actors": [
+      "CRD schema",
+      "Custom resource",
+      "Status interface",
+      "Controller"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Register a type",
+        "state": "WebApp API with structural schema",
+        "why": "The CRD extends the API; definitions need explicit scope, versions and validation."
+      },
+      {
+        "actor": 1,
+        "title": "Store custom intent",
+        "state": "web.example: replicas=2",
+        "why": "The API can accept and persist a valid resource even without any implementation creating workloads."
+      },
+      {
+        "actor": 2,
+        "title": "Expose observations",
+        "state": "status conditions + observedGeneration",
+        "why": "Reported progress must distinguish desired and observed generations."
+      },
+      {
+        "actor": 3,
+        "title": "Supply behavior separately",
+        "state": "A controller watches WebApp resources",
+        "why": "Schema/defaulting/status support does not run the domain. Conversion and storage version changes need migration design."
+      }
+    ]
+  },
+  {
+    "number": 58,
+    "actors": [
+      "Custom intent",
+      "Observe and compare",
+      "Idempotent effects",
+      "Deletion protocol"
+    ],
+    "steps": [
+      {
+        "actor": 0,
+        "title": "Read desired and actual state",
+        "state": "WebApp web replicas=2; child has 1",
+        "why": "Reconciliation may repeat after retries, restarts or duplicate notifications."
+      },
+      {
+        "actor": 1,
+        "title": "Compute the missing change",
+        "state": "Desired child Deployment replicas=2",
+        "why": "Derive actions from observed state rather than assuming a one-time event sequence."
+      },
+      {
+        "actor": 2,
+        "title": "Apply repeatably",
+        "state": "Second reconciliation makes no extra child",
+        "why": "Use deterministic identity and ownership. External side effects need their own idempotency and recovery boundary."
+      },
+      {
+        "actor": 3,
+        "title": "Finish deletion safely",
+        "state": "Cleanup succeeds → remove owned finalizer",
+        "why": "A finalizer is a deletion protocol marker, not executing code. Failed cleanup can deliberately leave deletion pending."
+      }
+    ]
+  }
+]

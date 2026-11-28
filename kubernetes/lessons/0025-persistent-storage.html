@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PV/PVC and StorageClasses: data beyond a Pod&#39;s lifetime · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>PV/PVC and StorageClasses: data beyond a Pod&#39;s lifetime</h1></header><p class="import-note">Lesson 25 of 58 · Resources, placement and persistence · Prerequisite: <a href="0024-taints-tolerations.html">Lesson 24</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-25">Reading edition</a></p><p><strong>Problem → volume lifetime → storage claim and provisioning</strong> · About 50 minutes</p>
+<p><a href="0024-taints-tolerations.html">Previous: taints and tolerations</a> · <a href="../index.html">Learning journey</a> · <a href="0026-statefulsets.html">Next: StatefulSets</a></p>
+<p>Canvas frame <strong>25 · PV / PVC / StorageClass — data lifetimes</strong></p>
+<p><strong>Analogy:</strong> A PVC is like a rental request, a PV like a provisioned locker, and a StorageClass like the locker service.</p>
+<p><strong>Where it breaks:</strong> Binding, mounting, reclaim, and backend durability have distinct contracts.</p>
+<p><strong>Web thread:</strong> Keep <code>web</code> stateless in this example; attach a claim only when its data needs a persistent lifecycle. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-the-replacement-pod-starts-with-an-empty-world">1 · The problem: the replacement Pod starts with an empty world</h2>
+<p>A process writes a file inside its container. After replacement, the application needs that file, but container execution is disposable. A replacement Pod can run elsewhere and has a new identity.</p>
+<p>Pinning a workload to a machine path couples data location to execution placement. Kubernetes separates a workload&#39;s <strong>request for storage</strong> from the <strong>storage resource supplied</strong>. Before learning those objects, distinguish the lifetimes they are meant to solve. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 25"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pod volume need</strong>emptyDir belongs to Pod P</div><div class="trace-actor"><strong>2. PVC/StorageClass</strong>PVC data; StorageClass fast</div><div class="trace-actor"><strong>3. PV/backend</strong>PVC data ↔ PV pv-1 ↔ backend</div><div class="trace-actor"><strong>4. Replacement Pod</strong>Pod Q mounts retained claim</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Choose a lifetime">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Request durable storage">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Bind actual storage">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Attach to replacement">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A container restart in P can retain emptyDir; replacing P removes that Pod-scoped data.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pod volume need: Choose a lifetime.</strong> emptyDir belongs to Pod P. A container restart in P can retain emptyDir; replacing P removes that Pod-scoped data.</li><li><strong>PVC/StorageClass: Request durable storage.</strong> PVC data; StorageClass fast. A claim asks for storage. Provisioning and binding depend on drivers, capacity, policy and topology.</li><li><strong>PV/backend: Bind actual storage.</strong> PVC data ↔ PV pv-1 ↔ backend. The API objects describe and connect storage; they are not the application bytes themselves.</li><li><strong>Replacement Pod: Attach to replacement.</strong> Pod Q mounts retained claim. Deletion/retention policy and access modes matter. Persistence across Pod replacement is not backup or automatic database recovery.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":25,"actors":["Pod volume need","PVC/StorageClass","PV/backend","Replacement Pod"],"steps":[{"actor":0,"title":"Choose a lifetime","state":"emptyDir belongs to Pod P","why":"A container restart in P can retain emptyDir; replacing P removes that Pod-scoped data."},{"actor":1,"title":"Request durable storage","state":"PVC data; StorageClass fast","why":"A claim asks for storage. Provisioning and binding depend on drivers, capacity, policy and topology."},{"actor":2,"title":"Bind actual storage","state":"PVC data ↔ PV pv-1 ↔ backend","why":"The API objects describe and connect storage; they are not the application bytes themselves."},{"actor":3,"title":"Attach to replacement","state":"Pod Q mounts retained claim","why":"Deletion/retention policy and access modes matter. Persistence across Pod replacement is not backup or automatic database recovery."}]}</script></section><section class="live-sim" data-sim="storage" aria-label="Volume and Pod lifetimes"><h3>Volume and Pod lifetimes</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/25-persistent-storage.png" alt="Persistent storage diagram: a Pod references a namespaced PVC, which binds to a cluster-scoped PV representing actual backend storage; a StorageClass drives provisioning, and different volume forms have different lifetimes."></details>
+<p><a href="../diagrams/25-persistent-storage.png">Full-size diagram</a> · <a href="../diagrams/25-persistent-storage.svg">Vector SVG</a> · <a href="../diagrams/25-persistent-storage.excalidraw">Editable frame</a></p>
+<p>The API relationship arrows explain references and provisioning. File reads do not stream through a PVC API object.</p>
+<h2 id="2--first-choose-the-lifetime">2 · First choose the lifetime</h2>
+<table>
+<thead>
+<tr>
+<th>Location</th>
+<th>Lifetime / role</th>
+<th>Suitable example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Container writable layer</td>
+<td>Tied to that container execution</td>
+<td>Disposable generated files</td>
+</tr>
+<tr>
+<td><code>emptyDir</code> volume</td>
+<td>Created for a Pod; survives container crashes within that Pod, removed when the Pod is removed</td>
+<td>Shared scratch space or cache</td>
+</tr>
+<tr>
+<td>Persistent volume through a claim</td>
+<td>Lifecycle independent of a particular Pod</td>
+<td>Data a replacement must reopen</td>
+</tr>
+</tbody></table>
+<p><code>emptyDir</code> can use Node storage or a memory-backed medium. Memory-backed writes count toward the memory of the container that wrote them; Lesson 20 used that behavior in its bounded OOM experiment. It is still Pod-scoped storage, not persistence across Pod replacement. [S1]</p>
+<p>Persistence describes a lifecycle boundary. It does not by itself mean replication, snapshots, backup, encryption, or survival of every machine/datacenter loss.</p>
+<h2 id="3--three-objects-and-the-actual-backend">3 · Three objects and the actual backend</h2>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Scope</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>PersistentVolumeClaim (PVC)</strong></td>
+<td>Namespace</td>
+<td>Requests capacity, access mode, class, and other storage requirements</td>
+</tr>
+<tr>
+<td><strong>PersistentVolume (PV)</strong></td>
+<td>Cluster</td>
+<td>Represents supplied storage and its capabilities, topology, and reclamation policy</td>
+</tr>
+<tr>
+<td><strong>StorageClass</strong></td>
+<td>Cluster</td>
+<td>Describes a provisioner and provisioning policy/parameters</td>
+</tr>
+<tr>
+<td><strong>Storage backend</strong></td>
+<td>Implementation-specific</td>
+<td>Stores the bytes and determines actual availability/durability characteristics</td>
+</tr>
+</tbody></table>
+<p>A PVC binds exclusively to a compatible PV. The Pod references the claim by name in its namespace. A bound claim can remain after its consuming Pod disappears. [S2]</p>
+<p><strong>Static provisioning:</strong> an administrator pre-creates appropriate PVs. <strong>Dynamic provisioning:</strong> a configured provisioner uses a StorageClass to supply storage for a claim. Merely creating a class name or a YAML PVC does not install a driver or manufacture a working storage backend. Kubernetes commonly uses CSI integrations; our already installed local class uses a local-path provisioner. [S2–S4]</p>
+<p>An explicit <code>storageClassName</code> requests that class. An omitted field can use the default class; an explicitly empty class name has different semantics and can request storage without a class. Check the actual cluster defaults rather than assuming <code>standard</code> exists everywhere. [S2, S3]</p>
+<p>The Pod never names the PV. It names the <strong>claim</strong>, then mounts the volume into a container:</p>
+<pre><code class="language-yaml"># PersistentVolumeClaim
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 128Mi
+---
+# Pod template (excerpt)
+spec:
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: course-data   # PVC in the same namespace
+  containers:
+  - name: app
+    volumeMounts:
+    - name: data               # matches volumes[].name
+      mountPath: /data
+</code></pre>
+<h3 id="modes-and-capacity-are-contracts-to-inspect">Modes and capacity are contracts to inspect</h3>
+<ul>
+<li><code>ReadWriteOnce</code> (RWO): read-write access from one <strong>Node</strong>; multiple Pods on that Node may still use it.</li>
+<li><code>ReadOnlyMany</code> (ROX): read-only mounting capability across Nodes.</li>
+<li><code>ReadWriteMany</code> (RWX): read-write mounting capability across Nodes.</li>
+<li><code>ReadWriteOncePod</code> (RWOP): single-Pod access constraint, requiring supported CSI storage and prerequisites.</li>
+</ul>
+<p>Support depends on the storage integration. Ordinary access mode declarations are not a general application authorization or filesystem write-protection mechanism. In particular, RWO is not a distributed single-writer lock. [S2]</p>
+<p>Likewise, requested capacity participates in matching/provisioning; do not infer a universally enforced per-directory filesystem quota from <code>requests.storage: 128Mi</code>. Verify the selected backend&#39;s actual behavior.</p>
+<h2 id="4--storage-and-scheduling-must-agree">4 · Storage and scheduling must agree</h2>
+<p>A volume may be available only in a zone or on a particular Node. Binding/provisioning it immediately without knowing the Pod&#39;s placement requirements can leave compute and storage incompatible.</p>
+<p><code>volumeBindingMode: WaitForFirstConsumer</code> delays binding/provisioning until there is a consuming Pod and coordinates with scheduling constraints. Pending can be expected during this wait. Do not bypass the scheduler with <code>nodeName</code> in that flow; use scheduler-aware selection/affinity. [S3]</p>
+<p>After binding and placement, kubelet and the storage integration prepare the mount. <code>Bound</code> does not prove attachment/mount success or application data correctness. Diagnose claim events, PV topology, Pod scheduling, mount events, and application reads separately.</p>
+<h2 id="5--lab-compare-a-pvc-with-emptydir-after-replacement">5 · Lab: compare a PVC with emptyDir after replacement</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k get storageclass standard -o yaml
+k apply -f &quot;$COURSE_LAB/pvc.yaml&quot;
+k -n resources-lab get pvc course-data
+k apply -f &quot;$COURSE_LAB/volume-reader.yaml&quot;
+k -n resources-lab rollout status deployment/volume-reader --timeout=120s
+</code></pre>
+<p>The local <code>standard</code> class uses <code>WaitForFirstConsumer</code>. On a first run, expect the claim to be Pending before the consuming Pod exists, then Bound. On later runs it may already be Bound; reapplying a retained claim does not recreate that initial transition.</p>
+<p>Write public teaching markers to both locations, then replace the managed reader Pod:</p>
+<pre><code class="language-bash">LAB_READER=&quot;$(course_resource_pod volume-reader)&quot;
+OLD_UID=&quot;$(k -n resources-lab get pod &quot;$LAB_READER&quot; -o jsonpath=&#39;{.metadata.uid}&#39;)&quot;
+k -n resources-lab exec &quot;$LAB_READER&quot; -- sh -c \
+  &#39;printf &quot;persistent teaching marker\n&quot; &gt; /data/note; printf &quot;temporary\n&quot; &gt; /scratch/note&#39;
+k -n resources-lab delete pod &quot;$LAB_READER&quot;
+LAB_READER=&quot;$(course_replacement_pod volume-reader &quot;$OLD_UID&quot;)&quot;
+k -n resources-lab exec &quot;$LAB_READER&quot; -- cat /data/note
+k -n resources-lab exec &quot;$LAB_READER&quot; -- test ! -f /scratch/note
+k -n resources-lab get pvc course-data -o wide
+</code></pre>
+<p>The PVC-backed marker remains; the <code>emptyDir</code> marker disappears. The reader&#39;s startup command does not recreate those files. This makes the observation a meaningful persistence check.</p>
+<p>The Deployment uses Recreate for this single-consumer teaching example. That avoids deliberately overlapping its replacement Pods, but is not a general database fencing or high-availability design.</p>
+<h2 id="6--plan-deletion-and-recovery-before-declaring-durability">6 · Plan deletion and recovery before declaring durability</h2>
+<p>A released PV&#39;s reclaim policy can be <strong>Retain</strong> or <strong>Delete</strong>. Retain leaves manual reclamation/data handling responsibilities. Delete can remove both the PV and its backing storage asset, depending on the integration. Dynamically provisioned PVs inherit the StorageClass policy at creation; changing a class later does not retroactively rewrite every existing PV. [S2, S3]</p>
+<p>Our local class has <strong>Delete</strong> reclaim policy. The lab retains its claims and teaching data; deleting a claim or its namespace is not the cleanup step demonstrated here.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Data survives Pod replacement</td>
+<td>Node-local backend can still be lost with its Node/cluster</td>
+<td>Replicated storage, backup/restore, and failure tests</td>
+</tr>
+<tr>
+<td>Application requests a class</td>
+<td>Capacity, latency, access, and topology vary</td>
+<td>Platform storage offerings and driver capabilities</td>
+</tr>
+<tr>
+<td>Claims separate storage from Pods</td>
+<td>Per-replica membership still needs identity</td>
+<td>StatefulSets</td>
+</tr>
+<tr>
+<td>A retained volume preserves bytes</td>
+<td>It may preserve corruption or obsolete data too</td>
+<td>Recovery points, restore validation, retention policy</td>
+</tr>
+</tbody></table>
+<p>Surviving Pod replacement on one local Node proves one lifecycle boundary, not disaster recovery; define backup, restore, and deletion ownership separately.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does <code>emptyDir</code> survive a container restart within the same Pod? What about Pod replacement?</li>
+<li>Does RWO mean exactly one Pod can write?</li>
+<li>Does a bound PVC prove data survives deleting the local cluster?</li>
+<li>Can WaitForFirstConsumer legitimately leave a new unused claim Pending?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>It survives the container restart, but not removal/replacement of the Pod.</li>
+<li>No. RWO is a Node-level access mode.</li>
+<li>No. Backend durability and failure recovery remain separate.</li>
+<li>Yes. The first consumer supplies placement context.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The claim binds once its first consumer is scheduled; the PVC marker survives reader Pod replacement and the <code>emptyDir</code> marker is gone. The local backend is local-path with Delete reclaim policy. Node/cluster-loss recovery and quota enforcement are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/storage/volumes/">Volumes</a> — container/Pod lifetimes and <code>emptyDir</code>.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/">Persistent volumes</a> — claims, binding, modes, lifecycle, topology, and reclamation.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/storage/storage-classes/">StorageClasses</a> — provisioners, defaults, reclaim policy, and delayed binding.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/">Dynamic volume provisioning</a> — supplying storage on demand.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0026-statefulsets.html">StatefulSets</a> — give each logical replica a stable identity and its own claim.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0024-taints-tolerations.html" rel="prev">← Previous: Taints and tolerations: permission to place</a><a href="0026-statefulsets.html" rel="next">Next: StatefulSets: stable identity and per-member storage →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,26 @@
+# TEMPLATE ONLY. Replace repository URL/path and reviewed branch before use.
+# Installing Argo CD and granting cluster/repository access are separate setup work.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: course-web
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://example.invalid/your-reviewed-course-repository.git
+    targetRevision: reviewed-delivery
+    path: labs/39-44-delivery/chart
+    helm:
+      releaseName: gitops-course
+      valuesObject:
+        replicaCount: 1
+        releaseLabel: approved-a
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: delivery-lab
+  syncPolicy:
+    automated:
+      enabled: true
+      selfHeal: true
+      prune: false

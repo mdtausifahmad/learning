@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control plane components: shared state, separate decisions · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Control plane components: shared state, separate decisions</h1></header><p class="import-note">Lesson 5 of 58 · Foundations: intent becomes execution · Prerequisite: <a href="0004-nodes-clusters.html">Lesson 4</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-5">Reading edition</a></p><p><strong>API server, etcd, scheduler, and controllers</strong> · Foundations · About 30 minutes · No cluster required</p>
+<p><a href="0004-nodes-clusters.html">Previous: nodes and clusters</a> · <a href="../index.html">Learning journey</a> · Canvas frame <strong>05 · Control plane — shared state &amp; independent loops</strong></p>
+<p><strong>Analogy:</strong> The control plane is like specialist desks sharing one authoritative work ledger.</p>
+<p><strong>Where it breaks:</strong> Controllers, scheduler, and API server run independent loops rather than one synchronous dispatcher.</p>
+<p><strong>Web thread:</strong> A <code>web</code> request becomes API state that different control-plane actors observe and act on. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="1--the-problem-accepting-intent-is-not-the-same-as-executing-it">1 · The problem: accepting intent is not the same as executing it</h2>
+<p>We want two replicas of our <code>web + sync</code> application. The cluster has machines that can run them. Who should record that request, create the Pod objects, choose their nodes, and react when one disappears?</p>
+<p>A deployment script could issue a sequence of commands and wait for each result. But the cluster keeps changing after the script finishes. A node can fail, a process can restart, and a user can change the target replica count. The system needs both <strong>a persistent record of intent</strong> and <strong>ongoing decisions that react to observed state</strong>.</p>
+<p>Kubernetes divides those responsibilities among control-plane components. They coordinate through the API server and API objects. Controllers use independent control loops rather than one monolithic workflow that must run every action in a fixed sequence. [S1, S2, S3]</p>
+<p>The question for this lesson is: <strong>which component owns each part of turning “run two replicas” into useful work, and what happens when one part cannot progress?</strong></p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 5"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. API server</strong>Authenticated and authorized API request</div><div class="trace-actor"><strong>2. etcd</strong>Stored Deployment and Pod records</div><div class="trace-actor"><strong>3. Controllers/scheduler</strong>Create Pods; bind eligible Pods</div><div class="trace-actor"><strong>4. Kubelet/runtime</strong>Pull, mount, start, report</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Accept requests">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Persist API state">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Make independent decisions">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Execute on a Node">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The server provides a shared request boundary and validates eligible writes.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>API server: Accept requests.</strong> Authenticated and authorized API request. The server provides a shared request boundary and validates eligible writes.</li><li><strong>etcd: Persist API state.</strong> Stored Deployment and Pod records. Ordinary clients coordinate through the API server rather than writing etcd directly.</li><li><strong>Controllers/scheduler: Make independent decisions.</strong> Create Pods; bind eligible Pods. Controllers and scheduler observe shared state; no single synchronous script controls all progress.</li><li><strong>Kubelet/runtime: Execute on a Node.</strong> Pull, mount, start, report. The kubelet and integrations implement local execution. Healthy API responses alone do not prove user requests succeed.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":5,"actors":["API server","etcd","Controllers/scheduler","Kubelet/runtime"],"steps":[{"actor":0,"title":"Accept requests","state":"Authenticated and authorized API request","why":"The server provides a shared request boundary and validates eligible writes."},{"actor":1,"title":"Persist API state","state":"Stored Deployment and Pod records","why":"Ordinary clients coordinate through the API server rather than writing etcd directly."},{"actor":2,"title":"Make independent decisions","state":"Create Pods; bind eligible Pods","why":"Controllers and scheduler observe shared state; no single synchronous script controls all progress."},{"actor":3,"title":"Execute on a Node","state":"Pull, mount, start, report","why":"The kubelet and integrations implement local execution. Healthy API responses alone do not prove user requests succeed."}]}</script></section><section class="live-sim" data-sim="reconcile" aria-label="Desired state and replacement"><h3>Desired state and replacement</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/05-control-plane-components.png" alt="Excalidraw: the API server is the shared coordination point for controllers, scheduler, node agents, and an optional cloud controller; etcd persists API state, while kubelet and the runtime execute containers outside the control-plane boundary."></details>
+<p><a href="../diagrams/05-control-plane-components.png">Full-size diagram</a> · <a href="../diagrams/05-control-plane-components.svg">Vector SVG</a> · <a href="../diagrams/05-control-plane-components.excalidraw">Editable Excalidraw frame</a></p>
+<p>First read the component map. Follow each component&#39;s connection back to the API, rather than tracing a controller-to-scheduler command chain. Then use the progression and failure panels below it. The blue boundary groups logical responsibilities; it does not specify one machine, one process, or a highly available deployment.</p>
+<h2 id="2--api-server-a-shared-interface-and-request-boundary">2 · API server: a shared interface and request boundary</h2>
+<p><strong>Problem it addresses.</strong> Users, controllers, schedulers, and node agents all need to inspect or change cluster information. Giving every participant its own private representation or direct access to storage would leave coordination and access checks to each participant.</p>
+<p><strong>How it helps.</strong> <code>kube-apiserver</code> exposes the Kubernetes HTTP API. Clients use it to query and manipulate API objects. <code>kubectl</code> is one client; built-in components and other programs are clients too. The API server is the front end of the control plane. [S1, S2]</p>
+<p>For our object-write example, distinguish the request checks:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Question it addresses</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Authentication</strong></td>
+<td>Who is making this request?</td>
+</tr>
+<tr>
+<td><strong>Authorization</strong></td>
+<td>May that identity perform this action?</td>
+</tr>
+<tr>
+<td><strong>Admission</strong></td>
+<td>Should this covered operation be admitted, and should the object be modified or defaulted?</td>
+</tr>
+<tr>
+<td><strong>API validation</strong></td>
+<td>Does the object satisfy the applicable API rules?</td>
+</tr>
+</tbody></table>
+<p>These checks can reject a request before the intended write is stored. Admission does not run for ordinary requests that merely read objects. We will study the security mechanisms separately; the point here is to locate this boundary. [S7]</p>
+<p>An <strong>admission controller</strong> participates in request handling. A <strong>Deployment controller</strong> reconciles workload state over time. Despite the shared word “controller,” they are different responsibilities. An accepted Deployment write does not mean its workload controller has already created Pods. [S3, S7, S8]</p>
+<p><strong>Limit:</strong> the API server is a coordination dependency. Replicating it does not repair failed storage or make an impossible placement feasible.</p>
+<h2 id="3--etcd-preserve-api-state-beyond-a-component39s-memory">3 · etcd: preserve API state beyond a component&#39;s memory</h2>
+<p><strong>Problem it addresses.</strong> If intent and coordination information existed only in a process&#39;s memory, restarting that process would lose that information.</p>
+<p><strong>How it helps.</strong> In the standard architecture described here, Kubernetes serializes API object state into <strong>etcd</strong>, a consistent key-value store. The Deployment&#39;s declared target and the subsequently created resources are persisted through the API&#39;s storage path. Normal built-in coordination uses the Kubernetes API; controllers and the scheduler do not bypass it to manage workload records directly in etcd. Administrative etcd operations are a separate activity. [S1, S2, S3, S4, S6]</p>
+<p>Stored API state describes intended and reported state; the application process itself runs on a worker node.</p>
+<p><strong>Limit:</strong> etcd needs reliable network and disk I/O, plus backup and recovery. An extra API-server instance does not replace a healthy state store. [S6]</p>
+<p>An etcd snapshot does not contain external volume data, image-registry contents, or application memory. Those need separate recovery plans; see <a href="0002-containers-images-registries.html">the images lesson</a> and <a href="0003-pods.html">the Pods lesson</a>.</p>
+<h2 id="4--controller-manager-keep-asking-what-work-is-missing">4 · Controller manager: keep asking what work is missing</h2>
+<p><strong>Problem it addresses.</strong> Persisting <code>replicas: 2</code> does not create two running application instances. Even after they exist, one can disappear. Something must keep comparing the managed workload with its desired state.</p>
+<p><strong>How it helps.</strong> <code>kube-controller-manager</code> runs built-in controllers. Each observes relevant API resources and makes changes toward its desired state. The controllers have distinct responsibilities, even though many run in the same process. [S1, S3]</p>
+<p>For our example:</p>
+<pre><code class="language-text">Deployment controller: manage the Deployment&#39;s ReplicaSet(s)
+ReplicaSet controller: maintain the requested population of Pod objects
+</code></pre>
+<p>The Deployment manages ReplicaSets; a ReplicaSet creates Pods and replaces deleted Pods to maintain its target. [S8]</p>
+<p>A controller creates or updates <strong>API objects</strong>; it does not run application containers. Other components observe the resulting state and act on their own responsibilities. [S3]</p>
+<p><strong>Limit:</strong> progress depends on the relevant controller observing and acting. If a managed resource is missing or stalled, identify which controller owns it.</p>
+<p>Custom controllers can run in or outside the cluster; the reconciliation pattern is the same. We will revisit operators later. [S3]</p>
+<h2 id="5--scheduler-choose-placement-for-already-created-unassigned-pods">5 · Scheduler: choose placement for already-created, unassigned Pods</h2>
+<p><strong>Problem it addresses.</strong> A Pod object describes work to execute, but its requirements must be matched to one suitable node. Different Pods have different resource and placement constraints.</p>
+<p><strong>How it helps.</strong> <code>kube-scheduler</code> observes Pods without assigned nodes. It filters candidate nodes, scores feasible choices, and records a placement through the API server in a process called <strong>binding</strong>. If no node is suitable, the Pod remains unscheduled. [S4]</p>
+<p>That is different from creating the Pod object. In our example, the ReplicaSet controller creates the Pod, the scheduler chooses its node, and the node&#39;s kubelet and runtime execute it. The scheduler does not create containers or make a 4-CPU node fit a 6-CPU Pod.</p>
+<p><strong>Limit:</strong> a running scheduler cannot make an infeasible Pod fit. Scheduler availability and suitable capacity are separate requirements. See the <a href="0004-nodes-clusters.html">previous lesson</a> for node capacity and resource requests.</p>
+<h2 id="6--optional-cloud-controller-connect-cluster-intent-to-provider-apis">6 · Optional cloud controller: connect cluster intent to provider APIs</h2>
+<p><strong>Problem it addresses.</strong> Some cluster behavior needs cloud-specific information or changes outside Kubernetes: for example, cloud node metadata, routes, or provider load balancers. Hard-coding every provider&#39;s behavior into the core responsibilities would tightly couple their evolution.</p>
+<p><strong>How it helps.</strong> <code>cloud-controller-manager</code> groups provider-specific controllers and integrates Kubernetes with the cloud provider&#39;s API. Its documented responsibilities include cloud node information, routes where appropriate, and provider infrastructure for Services that require it. The separation lets provider integration evolve independently of core Kubernetes behavior. [S1, S5]</p>
+<p>The diagram shows both interactions: it observes or changes relevant Kubernetes API state, and it makes provider-specific calls outside that API boundary. It is optional and its deployment can vary.</p>
+<p><strong>Limit:</strong> provider APIs, permissions, and configuration can block external work even when the Kubernetes API is healthy. [S5]</p>
+<p>Do not equate the cloud controller with every form of cloud automation. Provisioning more worker machines, as discussed under node autoscaling in the previous lesson, is a separate responsibility from the provider-controller roles listed here.</p>
+<h2 id="7--trace-one-request-from-two-replicas-to-execution">7 · Trace one request: from two replicas to execution</h2>
+<p>Assume a valid Deployment with a Pod template for <code>web + sync</code>, working relevant controllers, and a cluster that can place and start the workload. Only our application&#39;s resources are considered below. Policies, defaults, and other workloads can affect a real request.</p>
+<table>
+<thead>
+<tr>
+<th>Observation or action</th>
+<th>Responsible component</th>
+<th>What has actually happened</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Submit the Deployment</td>
+<td>You or a client such as kubectl</td>
+<td>A request has reached the API boundary</td>
+</tr>
+<tr>
+<td>Check and store an accepted write</td>
+<td>API server and its storage path into etcd</td>
+<td>The Deployment&#39;s intent is persisted; containers need not exist yet</td>
+</tr>
+<tr>
+<td>Manage the Deployment&#39;s ReplicaSet</td>
+<td>Deployment controller</td>
+<td>The relevant ReplicaSet state is created or adjusted through the API</td>
+</tr>
+<tr>
+<td>Create the missing Pod objects</td>
+<td>ReplicaSet controller</td>
+<td>Pod A and Pod B exist as API resources; they may be unassigned</td>
+</tr>
+<tr>
+<td>Choose nodes and record bindings</td>
+<td>Scheduler</td>
+<td>Placements are recorded through the API</td>
+</tr>
+<tr>
+<td>Run the assigned containers and report status</td>
+<td>Node kubelet and runtime</td>
+<td>Images are obtained as needed and container execution progresses</td>
+</tr>
+<tr>
+<td>Observe and report the workload&#39;s progress</td>
+<td>Relevant node components and controllers</td>
+<td>Reported status changes as the system observes execution</td>
+</tr>
+</tbody></table>
+<p>This walkthrough follows the standard Deployment/ReplicaSet/Pod relationship and component responsibilities. [S1, S3, S4, S8]</p>
+<p>The rows are <strong>a possible progression</strong>, not a synchronous call stack. Components independently observe API state and make changes; their work can interleave.</p>
+<p>Creating a Deployment does not atomically create and start Pods or make the application ready. Check the intermediate resources and rollout status.</p>
+<h3 id="inspect-the-result-optional">Inspect the result (optional)</h3>
+<p>With a cluster and a Deployment named <code>web</code>, these commands show the workload progression. Replace <code>web</code> and the example Pod name with your own:</p>
+<pre><code class="language-bash">kubectl get deployments,replicasets,pods -o wide
+kubectl rollout status deployment/web
+kubectl describe pod/web-abc123
+</code></pre>
+<h3 id="if-pod-a-is-deleted-later">If Pod A is deleted later</h3>
+<p>The declared count still requires two. The ReplicaSet can create replacement Pod C; the scheduler considers its placement and a kubelet works to execute it. This is reconciliation continuing after the original request. [S3, S8]</p>
+<h2 id="8--failure-boundaries-what-is-missing-tells-you-where-to-look">8 · Failure boundaries: what is missing tells you where to look</h2>
+<p>The following is a diagnostic starting point, not a guarantee of one root cause per symptom.</p>
+<table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Boundary to investigate</th>
+<th>Important qualification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment write is rejected</td>
+<td>Request contents and API access/admission/validation policy</td>
+<td>A policy rejection is not evidence that a workload controller is broken.</td>
+</tr>
+<tr>
+<td>Normal API changes cannot be persisted</td>
+<td>API/storage path and etcd health</td>
+<td>Adding workers does not repair failed coordination storage.</td>
+</tr>
+<tr>
+<td>Deployment exists, but the expected ReplicaSet or Pods do not appear</td>
+<td>Relevant controller, resource relationships, and reported errors</td>
+<td>The existence of intent does not establish reconciliation progress.</td>
+</tr>
+<tr>
+<td>Pod exists but has no node assignment</td>
+<td>Scheduler and feasible-node constraints</td>
+<td>An operational scheduler may correctly find no suitable node.</td>
+</tr>
+<tr>
+<td>Pod is bound but the application is unavailable</td>
+<td>Node execution, image access, configuration, dependencies, and readiness</td>
+<td>Successful placement is one stage of the outcome.</td>
+</tr>
+<tr>
+<td>A provider-managed resource does not appear</td>
+<td>Cloud-controller behavior, configuration, permissions, and provider API</td>
+<td>Kubernetes API acceptance does not establish external provider completion.</td>
+</tr>
+</tbody></table>
+<p>The official etcd failure example is especially useful for the mental model: already scheduled Pods <strong>might continue running</strong> while the cluster cannot make state changes or schedule new Pods. Application execution and control-plane coordination are related health dimensions, not the same signal. [S6]</p>
+<p>Conversely, a responding API does not prove that controllers are keeping up, the scheduler can place work, or applications are available. Measure the progress and outcomes that matter at the relevant boundaries. [S3, S4, S8]</p>
+<h2 id="9--why-keep-these-responsibilities-separate">9 · Why keep these responsibilities separate?</h2>
+<p>The API gives components a shared contract, etcd preserves state, and independent loops handle reconciliation, placement, and provider-specific work. This separation makes responsibilities easier to evolve and diagnose, but creates multiple asynchronous dependencies and no single global completion signal. Managed services change who operates these components, not the responsibilities themselves. [S1, S2, S3, S4, S5]</p>
+<p>A useful staff-level review question is:</p>
+<blockquote>
+<p>Where is intent persisted, which loop owns the next decision, what evidence shows progress, and which dependency can block that decision?</p>
+</blockquote>
+<h2 id="10--a-prediction-exercise">10 · A prediction exercise</h2>
+<ol>
+<li>An authorized Deployment request passes admission and is stored. Does that establish two available application replicas?</li>
+<li>You find two Pod objects with no node assignment. Which component normally chooses placement? Does it start containers?</li>
+<li>A Pod is deleted from a Deployment-managed ReplicaSet. Must the user resubmit the Deployment or create a new ReplicaSet for every replacement?</li>
+<li>An admission controller rejects an object. Is that the same event as a ReplicaSet controller failing to create a Pod later?</li>
+<li>You add API-server instances, but the etcd cluster cannot make the required state changes. Has the underlying persistence problem been solved?</li>
+<li>A native cloud-controller integration is waiting on a provider operation. Does a successful Kubernetes API response establish provider completion?</li>
+<li>Why can a cluster have application processes still running while it cannot schedule new work?</li>
+</ol>
+<details>
+<summary>Check your explanation</summary>
+
+<ol>
+<li>No. Persisted intent is followed by separate reconciliation, placement, execution, and readiness work.</li>
+<li>The scheduler chooses and records a feasible placement. The kubelet and runtime execute containers on the selected node.</li>
+<li>No. The existing managing ReplicaSet can create a replacement; continuing reconciliation is its responsibility.</li>
+<li>No. Admission is part of request handling. Workload reconciliation acts on API state over time and has its own possible errors.</li>
+<li>No. More front ends do not repair a state store that cannot perform the required work.</li>
+<li>No. Provider integration is a separate asynchronous boundary to inspect.</li>
+<li>Existing node execution is distinct from the control plane&#39;s ability to change coordinated state. The etcd failure example explicitly permits that situation; it is not a guarantee that the application remains healthy.</li>
+</ol>
+</details>
+
+<p>You are ready to continue when you can point to <strong>who accepts requests, who persists API state, who creates missing work, who chooses placement, and who executes it</strong>.</p>
+<h2 id="official-sources">Official sources</h2>
+<p>Checked on <strong>21 November 2026</strong>. The scenario, diagrams, diagnostic guide, and exercises are teaching material grounded in these official Kubernetes pages. The architecture is the standard built-in flow described here; specialized backends, custom schedulers, API extensions, and version-specific implementation details are outside this lesson.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://kubernetes.io/docs/concepts/architecture/">S1 · Cluster Architecture</a></td>
+<td>Component responsibilities, logical controllers versus shared process, API-server replication, optional provider logic, node execution</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/overview/kubernetes-api/">S2 · The Kubernetes API</a></td>
+<td>API clients, common coordination interface, object state, serialized persistence in etcd</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/architecture/controller/">S3 · Controllers</a></td>
+<td>Independent control loops, state observation and API changes, separation from execution, extension with custom controllers</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">S4 · Kubernetes Scheduler</a></td>
+<td>Unassigned Pods, filtering/scoring, feasible nodes, binding through the API</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/architecture/cloud-controller/">S5 · Cloud Controller Manager</a></td>
+<td>Provider decoupling, optional deployment choices, node/routes/Service integration, Kubernetes and provider API access</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/">S6 · Operating etcd Clusters for Kubernetes</a></td>
+<td>Durable backing store, network/disk dependencies, backups and recovery, majority-failure consequences</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/security/controlling-access/">S7 · Controlling Access to the Kubernetes API</a></td>
+<td>Authentication, authorization, admission, validation, rejection before storage, admission versus ordinary reads</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">S8 · Deployments</a></td>
+<td>Deployment/ReplicaSet/Pod management, background creation, replacement, rollout status and failure conditions</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/">S9 · Control Plane to Node Communication</a></td>
+<td>API hub-and-spoke pattern, node API usage, component communication boundaries</td>
+</tr>
+</tbody></table>
+<p>Icons reuse the <a href="../diagrams/icons/index.html">existing library assets</a>, including the cloud-controller icon from your library. The diagram&#39;s control-plane outline is a conceptual group inside one native lesson frame.</p>
+<p><strong>Next: <a href="0006-api-objects-spec-status.html">API objects, spec, and status</a>.</strong> The components coordinate through object state. How do we express intent, identify a particular object, and distinguish the target from reported progress?</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0004-nodes-clusters.html" rel="prev">← Previous: Nodes and clusters: capacity, placement, and failure</a><a href="0006-api-objects-spec-status.html" rel="next">Next: API objects, spec, and status: a shared record of intent and progress →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

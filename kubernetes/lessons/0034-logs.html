@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Logs: execution evidence and retention · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Logs: execution evidence and retention</h1></header><p class="import-note">Lesson 34 of 58 · Safe change and operations · Prerequisite: <a href="0033-disruption-budgets.html">Lesson 33</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-34">Reading edition</a></p><p><strong>Problem → captured execution events → an explicit evidence lifetime</strong> · About 30 minutes</p>
+<p><a href="0033-disruption-budgets.html">Previous: disruption budgets</a> · <a href="../index.html">Learning journey</a> · <a href="0035-metrics-alerts.html">Next: metrics and alerts</a></p>
+<p>Canvas frame <strong>34 · Logs — execution evidence and retention</strong></p>
+<h2 id="1--the-problem-the-execution-that-failed-is-already-gone">1 · The problem: the execution that failed is already gone</h2>
+<p>A <code>web</code> container restarts. A shell in the current container cannot reconstruct everything the previous process observed. A replacement Pod may have the same workload labels but a different UID, Node and execution history.</p>
+<p>Container logs capture application stdout and stderr so evidence can be retrieved without attaching to that particular process. Durable retention, cross-Node search and access controls require an additional logging architecture. [S1]</p>
+<p><strong>Analogy:</strong> Keep a timestamped flight recorder for each execution attempt.</p>
+<p><strong>Where it breaks:</strong> Local recordings rotate and can disappear with the machine. They are not automatically a central archive or a complete record of everything that happened.</p>
+<p><strong>Web thread:</strong> ReplicaSet/Deployment labels identify related replicas; Pod UID, container name and restart attempt identify the execution being investigated.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 34"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Application streams</strong>stdout: requestId=o17, status=500</div><div class="trace-actor"><strong>2. Node log files</strong>Pod p1/container web, restart 1</div><div class="trace-actor"><strong>3. API log read</strong>kubectl logs p1 -c web --previous</div><div class="trace-actor"><strong>4. Durable log store</strong>Agent → backend with retention policy</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Write structured evidence">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Keep attempt-local logs">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Read the correct attempt">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Collect for later diagnosis">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Record enough context to explain execution while avoiding credentials and sensitive payloads.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Application streams: Write structured evidence.</strong> stdout: requestId=o17, status=500. Record enough context to explain execution while avoiding credentials and sensitive payloads.</li><li><strong>Node log files: Keep attempt-local logs.</strong> Pod p1/container web, restart 1. Container attempts and Nodes have finite retention; old output can disappear.</li><li><strong>API log read: Read the correct attempt.</strong> kubectl logs p1 -c web --previous. The API/kubelet path reads available container logs. A successful read is not durable collection.</li><li><strong>Durable log store: Collect for later diagnosis.</strong> Agent → backend with retention policy. Central collection, access, indexing and cost require separately installed and operated components.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":34,"actors":["Application streams","Node log files","API log read","Durable log store"],"steps":[{"actor":0,"title":"Write structured evidence","state":"stdout: requestId=o17, status=500","why":"Record enough context to explain execution while avoiding credentials and sensitive payloads."},{"actor":1,"title":"Keep attempt-local logs","state":"Pod p1/container web, restart 1","why":"Container attempts and Nodes have finite retention; old output can disappear."},{"actor":2,"title":"Read the correct attempt","state":"kubectl logs p1 -c web --previous","why":"The API/kubelet path reads available container logs. A successful read is not durable collection."},{"actor":3,"title":"Collect for later diagnosis","state":"Agent → backend with retention policy","why":"Central collection, access, indexing and cost require separately installed and operated components."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/34-logs.png" alt="Application stdout and stderr become runtime log files read through kubelet and kubectl logs; a separate optional Node agent ships logs to durable storage."></details>
+<p><a href="../diagrams/markdown/34-logs.png">Full-size diagram</a> · <a href="../diagrams/34-logs.svg">Vector SVG</a> · <a href="../diagrams/34-logs.excalidraw">Editable frame</a></p>
+<h2 id="2--follow-the-read-path">2 · Follow the read path</h2>
+<p>The runtime captures stdout/stderr in the container logging format. Kubelet manages rotation and serves container log requests; <code>kubectl logs</code> requests the relevant Pod/container logs through the Kubernetes API. Logs are not ordinary Pod objects stored in etcd. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>logs POD -c CONTAINER</code></td>
+<td>Current attempt&#39;s available log output</td>
+</tr>
+<tr>
+<td><code>logs POD -c CONTAINER --previous</code></td>
+<td>Previous terminated container attempt in that same Pod</td>
+</tr>
+<tr>
+<td><code>logs POD -f --timestamps</code></td>
+<td>Follow output with timestamps while that execution remains accessible</td>
+</tr>
+<tr>
+<td><code>logs -l app=web --all-containers=true --prefix</code></td>
+<td>Query a selected set, keeping source prefixes useful</td>
+</tr>
+</tbody></table>
+<p><code>--previous</code> does <strong>not</strong> mean “the replica deleted by the previous Deployment rollout.” A new Pod&#39;s history does not include every earlier Pod with that label. <code>kubectl logs</code> also does not return every rotated file as an unlimited historical archive. [S1, S2]</p>
+<p>Writing to a private file inside the container requires an explicit collection design: for example an agent or a sidecar that reads the file. The file&#39;s existence does not make it appear in stdout. A Node-level collector is commonly a DaemonSet, connecting back to Lesson 29. Kubernetes does not provide a native central log-storage system. [S1]</p>
+<h2 id="3--lab-compare-two-container-attempts-within-one-pod">3 · Lab: compare two container attempts within one Pod</h2>
+<p>Run <a href="../labs/30-38-operations/index.html">shared setup</a>, then:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k apply -f &quot;$COURSE_LAB/log-demo.yaml&quot;
+k -n operations-lab get pod log-demo -w
+</code></pre>
+<p>Stop the watch once the Pod is Ready and RESTARTS is at least one. The first attempt intentionally exits after printing to both streams. An emptyDir marker lets the second attempt stay running:</p>
+<pre><code class="language-bash">k -n operations-lab get pod log-demo -o jsonpath=&#39;{.metadata.uid}{&quot;\n&quot;}{.status.containerStatuses}{&quot;\n&quot;}&#39;
+k -n operations-lab logs log-demo -c app --previous --timestamps
+k -n operations-lab logs log-demo -c app --timestamps --tail=30
+</code></pre>
+<p>Look for <code>first_attempt_stdout</code> and <code>first_attempt_stderr</code> in the previous attempt; current output contains <code>second_attempt_stdout</code>, <code>second_attempt_stderr</code> and heartbeats. Wait briefly for the application messages if Ready is observed before both messages arrive.</p>
+<p>For a repeatable fresh run:</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section logs
+</code></pre>
+<p>The verifier recreates <strong>only the log-demo fixture</strong>, waits for restart and actual current events, and checks the UID stayed the same across the container restart. <a href="../labs/30-38-operations/log.py">Application source</a></p>
+<h2 id="4--make-logs-useful-affordable-and-safe">4 · Make logs useful, affordable and safe</h2>
+<p>Use stable event names, timestamps, severity, workload identity, and a correlation identifier when useful. Record a failure&#39;s reason and the operation being attempted. Bound message size and rate, and avoid logging credentials or sensitive request bodies. These are course design recommendations, not a Kubernetes-enforced log schema.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or gap</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Detailed execution context</td>
+<td>High volume and expensive search</td>
+<td>Structured events, sampling and retention budgets</td>
+</tr>
+<tr>
+<td>Node-local access</td>
+<td>Rotation, Pod deletion and Node loss can remove evidence</td>
+<td>Separate durable collection/storage</td>
+</tr>
+<tr>
+<td>Collector Pod is Ready</td>
+<td>Delivery can still be broken downstream</td>
+<td>Known test event and end-to-end delivery/freshness checks</td>
+</tr>
+<tr>
+<td>Several replica streams</td>
+<td>No universal total ordering</td>
+<td>Correlation IDs and explicit timing uncertainty</td>
+</tr>
+<tr>
+<td>Searchable incident details</td>
+<td>Access and sensitive-data exposure</td>
+<td>Redaction and scoped read permissions</td>
+</tr>
+</tbody></table>
+<p>At staff level, define the evidence contract: which events are essential, how long they survive, what delivery loss is acceptable, who can query them, and how to detect a running collector that stopped forwarding. Test the destination query with a known event; a collector health check alone cannot prove retention.</p>
+<h2 id="5--predict-before-checking">5 · Predict before checking</h2>
+<ol>
+<li>Does <code>--previous</code> query a deleted Deployment replica?</li>
+<li>Does stdout automatically imply a central archive?</li>
+<li>Does a container restart necessarily change Pod UID?</li>
+<li>Does a Ready logging agent prove downstream ingestion?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. It selects the preceding container attempt in this Pod.</li>
+<li>No. Collection, storage and retention are separate capabilities.</li>
+<li>No. Replacement and container restart have different identity boundaries.</li>
+<li>No. Verify a known event reaches the queryable destination.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, log-demo had restart count one with the same Pod UID. Both current and previous attempt output included stdout and stderr. Central shipping, storage retention and Node-loss recovery were not tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/logging/">Logging architecture</a> — runtime capture, kubelet rotation, retrieval and cluster-level collection patterns.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/">kubectl logs</a> — container selection, previous attempts, time filters and streaming.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">Observability</a> — relationships between logs, metrics and traces.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0035-metrics-alerts.html">Metrics and alerts</a> — measure trends, detect absence and route an operational response.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0033-disruption-budgets.html" rel="prev">← Previous: Disruption budgets: admit voluntary eviction</a><a href="0035-metrics-alerts.html" rel="next">Next: Metrics and alerts: samples to actionable signals →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Staff engineering labs · Lessons 45–52 · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Staff engineering labs · Lessons 45–52</h1></header><h1 id="staff-engineering-labs--lessons-4552">Staff engineering labs · Lessons 45–52</h1>
+<p>These exercises connect platform guarantees to assumptions, failure paths and owners. Run from the repository root. They need Python 3 with PyYAML; the verifier uses no cluster or network commands.</p>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py
+</code></pre>
+<p><a href="verification.json">Recorded results</a> · <a href="design-review.html">Design review worksheet</a> · <a href="recovery-plan.html">Recovery plan worksheet</a> · <a href="official-sources.json">Official source index</a> · <a href="../../index.html">Learning journey</a></p>
+<h2 id="work-through-one-boundary-at-a-time">Work through one boundary at a time</h2>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Command suffix</th>
+<th>Exercise and its practical limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../../lessons/0045-control-plane-resilience.html">45 · Control plane resilience</a></td>
+<td><code>--section quorum</code></td>
+<td>Voting-majority arithmetic, including 2+2+1 partition; no consensus protocol or actual failure</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0046-backup-disaster-recovery.html">46 · Disaster recovery</a></td>
+<td><code>--section recovery</code></td>
+<td>Public JSON file round-trip/invariants and modeled RPO/RTO; no etcd/database/PV restore</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0047-upgrades-api-compatibility.html">47 · Upgrades and APIs</a></td>
+<td><code>--section upgrades</code></td>
+<td>Tiny removed-API catalogue, PDB semantics and selected skew intersection; no target admission or upgrade</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0048-failure-domain-design.html">48 · Failure domains</a></td>
+<td><code>--section failure_domains</code></td>
+<td>Surviving slots and one specified spread calculation; no scheduler or zone failure</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0049-multi-tenancy.html">49 · Multi-tenancy</a></td>
+<td><code>--section tenancy</code></td>
+<td>CPU quota accounting and fixture checks; no real admission or isolation enforcement</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0050-capacity-cost.html">50 · Capacity and cost</a></td>
+<td><code>--section capacity_cost</code></td>
+<td>Tiny CPU/memory packing and invented price calculation; no provider bill or service load test</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0051-slos.html">51 · SLOs</a></td>
+<td><code>--section slos</code></td>
+<td>Synthetic request ratios, budget and burn gate; no telemetry or notification delivery</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0052-platform-interfaces-ownership.html">52 · Platform interfaces</a></td>
+<td><code>--section platform</code></td>
+<td>Local input validation and Deployment/Service generation; no installed API/controller or running application</td>
+</tr>
+</tbody></table>
+<p>Append a suffix to <code>python3 scripts/verify-staff-lessons.py</code>. Full runs update <code>verification.json</code>; section runs write <code>verification-SECTION.json</code> without replacing the full result. <code>--render-contract</code> prints the example resources and does not save/apply them.</p>
+<p>Before each run, predict the result from the lesson diagram. Afterwards explain which assumption would make the model&#39;s conclusion invalid in a real platform. A passing arithmetic check is useful evidence about the model, not proof of the corresponding distributed-system guarantee.</p>
+<h2 id="files-to-inspect">Files to inspect</h2>
+<ul>
+<li><a href="legacy-apis.example.yaml">Historical API examples</a> deliberately contain removed endpoints. They are input for a small scanner, not deployment instructions.</li>
+<li><a href="migrated-pdb.example.yaml">Migrated PDB</a> uses an explicit selector to avoid an empty-selector semantic change.</li>
+<li><a href="spread.example.yaml">Spread example</a> is a Pod-spec fragment for reasoning, not a complete object.</li>
+<li><a href="tenant-budget.example.yaml">Quota and defaults</a> are example objects for a namespace that this exercise does not create. The model checks selected CPU accounting only.</li>
+<li><a href="workload-contract.example.yaml">Workload contract</a> is plain course input, not a CRD. Its digest and registry are synthetic. Generated resources omit production health/security/data policies and are not a deployable application.</li>
+<li><a href="env.sh">env.sh</a> optionally defines a <code>k</code> helper for read-only inspection targeting the course kubeconfig/context. Sourcing it does not start a cluster.</li>
+</ul>
+<h2 id="verification-on-28-november-2026">Verification on 28 November 2026</h2>
+<p>All eight offline exercises passed. “Passed” means the stated assertions matched their deliberately bounded models. Some results demonstrate failed objectives: the recovery model misses RPO/RTO and the selected spread model blocks replacement.</p>
+<p>The course API was checked read-only using explicit kubeconfig <code>labs/07-local-cluster/.state/kubeconfig</code> and context <code>kind-k8s-visual-lab</code>; the localhost endpoint refused connection. No cluster mutations were performed. HA, etcd restore, upgrade, zone-loss, tenant-enforcement, live billing and alert-delivery drills remain unrun.</p>
+<p>The <a href="official-sources.json">source index</a> records 29 official pages fetched successfully on the lesson date, with resolved URLs and content hashes. Kubernetes and etcd facts use their own official documentation; cost allocation uses OpenCost, SLOs use the official Google SRE Workbook, and recovery planning also cites the official Google Cloud architecture guide. Examples, equations, interface and ownership tables are original course teaching material.</p>
+<h2 id="staff-level-review-output">Staff-level review output</h2>
+<p>Complete the two worksheets for one actual service before claiming a platform guarantee. Name the failure assumption, expected user outcome, owned dependency set, required capacity, change constraints and recovery acceptance evidence. Mark unknowns explicitly. Security and extension implementation remains deferred; required boundaries must still be identified in the design.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="design-review.html" rel="prev">← Previous: Staff engineering design review worksheet</a><a href="recovery-plan.html" rel="next">Next: Backup, restore and disaster recovery worksheet →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

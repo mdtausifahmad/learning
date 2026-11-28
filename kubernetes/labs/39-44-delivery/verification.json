@@ -1,0 +1,44 @@
+{
+  "verified_on": "2026-11-28",
+  "offline": {
+    "helm_version": "v4.3.2+g8346aaa",
+    "helm_lint_passed": true,
+    "values_overrides_rendered": true,
+    "selectors_stable": true,
+    "negative_replicas_rejected": true,
+    "digest_template_rendered": true,
+    "digest_is_synthetic_not_registry_verified": true,
+    "selector_membership_model_passed": true,
+    "canary_policy_model": {
+      "too_little_evidence": "hold",
+      "missing_evidence": "hold",
+      "candidate_regression": "abort",
+      "candidate_within_policy": "eligible-for-review"
+    },
+    "artifact_identity_mismatch_rejected": true,
+    "drift_model_fields": [
+      "image",
+      "replicas"
+    ],
+    "drift_model_is_not_a_controller_test": true,
+    "example_yaml_files_parsed": 10
+  },
+  "cluster": {
+    "run": false,
+    "reason": "Course cluster API connection refused on 28 November 2026"
+  },
+  "not_tested": [
+    "image build or registry push",
+    "Gateway traffic weighting",
+    "Helm install/upgrade/rollback in a cluster",
+    "hosted CI workflow",
+    "Argo CD installation, sync, self-heal or pruning"
+  ],
+  "environment_observation": {
+    "checked_on": "2026-11-28",
+    "context": "kind-k8s-visual-lab",
+    "api_available": false,
+    "failure": "connection refused",
+    "cluster_mutations_performed": false
+  }
+}

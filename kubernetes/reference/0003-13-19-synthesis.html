@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Synthesis · Trace one request to `web` · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Synthesis · Trace one request to `web`</h1></header><h1 id="synthesis--trace-one-request-to-web">Synthesis · Trace one request to <code>web</code></h1>
+<p>Use this trace after Lessons 13–19. It separates name lookup, API discovery, and the application data path.</p>
+<p><img src="../diagrams/13-19-synthesis.png" alt="Excalidraw: Service and EndpointSlice API state feeds DNS and Node forwarding; DNS query and answer are separate from the green application request path. Gateway or Ingress, configuration delivery and enforced NetworkPolicy add distinct responsibilities."></p>
+<p><a href="../diagrams/13-19-synthesis.png">Full-size diagram</a> · <a href="../diagrams/13-19-synthesis.svg">Vector SVG</a> · <a href="../diagrams/13-19-synthesis.excalidraw">Editable Excalidraw</a></p>
+<p>The dotted arrows are control or policy relationships; application packets do not make a per-request trip through the API server or DNS. A name resolving successfully does not prove that the listener, policy, route, or application is healthy.</p>
+<p><strong>Prediction:</strong> If DNS returns the expected Service address but the request times out, which parts of the path still need evidence?</p>
+<p><a href="../index.html">Back to the learning journey</a> · <a href="../lessons/0019-secrets.html">Lesson 19</a></p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0002-08-12-synthesis.html" rel="prev">← Previous: Synthesis · Keep the `web` workload understandable</a><a href="0004-20-29-synthesis.html" rel="next">Next: Synthesis · Resource decisions and node failure →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

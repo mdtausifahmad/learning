@@ -1,0 +1,25 @@
+# Teaching example only; the lab does not install these access grants.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: config-reader
+  namespace: apps
+rules:
+- apiGroups: [""]
+  resources: [configmaps]
+  resourceNames: [web-config]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: web-config-read
+  namespace: apps
+subjects:
+- kind: ServiceAccount
+  name: web-reader
+  namespace: apps
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: config-reader

@@ -1,0 +1,106 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: budget-web
+  namespace: operations-lab
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  minReadySeconds: 2
+  progressDeadlineSeconds: 30
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: budget-web
+  template:
+    metadata:
+      labels:
+        app: budget-web
+    spec:
+      terminationGracePeriodSeconds: 15
+      containers:
+      - name: web
+        image: docker.io/library/python:3.12-alpine
+        command:
+        - python
+        - -u
+        - /course/app.py
+        ports:
+        - name: http
+          containerPort: 8080
+        env:
+        - name: REVISION
+          value: revision-a
+        - name: FAIL_READY
+          value: 'false'
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        resources:
+          requests:
+            cpu: 20m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 96Mi
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 1
+          timeoutSeconds: 1
+          failureThreshold: 1
+        startupProbe:
+          httpGet:
+            path: /live
+            port: http
+          periodSeconds: 1
+          failureThreshold: 45
+        livenessProbe:
+          httpGet:
+            path: /live
+            port: http
+          periodSeconds: 5
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            exec:
+              command:
+              - python
+              - -c
+              - import urllib.request,time; urllib.request.urlopen('http://127.0.0.1:8080/drain',timeout=2).read();
+                time.sleep(2)
+        volumeMounts:
+        - name: code
+          mountPath: /course
+          readOnly: true
+        securityContext:
+          runAsUser: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      volumes:
+      - name: code
+        configMap:
+          name: operations-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: budget-web
+  namespace: operations-lab
+spec:
+  selector:
+    app: budget-web
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080

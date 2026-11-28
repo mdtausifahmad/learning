@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Containers, images, and registries · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Containers, images, and registries</h1></header><p class="import-note">Lesson 2 of 58 · Foundations: intent becomes execution · Prerequisite: <a href="0001-what-kubernetes-does.html">Lesson 1</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-2">Reading edition</a></p><p><strong>Package → distribute → run</strong> · Foundations · About 25 minutes · No cluster required</p>
+<p><a href="0001-what-kubernetes-does.html">Previous: what Kubernetes does</a> · <a href="../index.html">Learning journey</a> · Canvas frame <strong>02 · Containers, images &amp; registries — package, distribute, run</strong></p>
+<p>The question for this lesson is: <strong>how do we move an application to another machine without rebuilding its runtime environment by hand?</strong> We will follow the same <code>web</code> application from Lesson 01.</p>
+<p><strong>Analogy:</strong> A container image is like a reproducible meal kit: the recipe and ingredients travel together to different kitchens.</p>
+<p><strong>Where it breaks:</strong> A container still depends on its runtime, kernel, configuration, and external services.</p>
+<p><strong>Web thread:</strong> The <code>web</code> image is the packaged artifact; Kubernetes placement and runtime are separate from building and publishing it. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="1--the-problem-the-application-is-more-than-its-code">1 · The problem: the application is more than its code</h2>
+<p>Imagine our web application needs a particular language runtime and set of libraries. It works on your laptop, but fails on a server with a different runtime or a missing library.</p>
+<p>Installing dependencies on every machine can work, but versions can drift and applications may need conflicting versions.</p>
+<p>A virtual machine provides a separate guest OS; containers share the host OS and are comparatively lightweight. [S6]</p>
+<p>Our goal: <strong>package the application and its runtime dependencies so another compatible machine can execute the same artifact</strong>. Containers improve consistency, but do not remove host compatibility, configuration, data, or operational concerns. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 2"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Build</strong>image digest = sha256:abc…</div><div class="trace-actor"><strong>2. Registry</strong>registry.example/web@sha256:abc…</div><div class="trace-actor"><strong>3. Node image store</strong>Node has required image content</div><div class="trace-actor"><strong>4. Runtime</strong>Two containers from one image</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Package once">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Publish artifact">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Resolve and obtain">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Create execution">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The build captures application files and dependencies; the digest identifies bytes.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Build: Package once.</strong> image digest = sha256:abc…. The build captures application files and dependencies; the digest identifies bytes.</li><li><strong>Registry: Publish artifact.</strong> registry.example/web@sha256:abc…. A registry distributes the image. A mutable tag alone does not pin its contents.</li><li><strong>Node image store: Resolve and obtain.</strong> Node has required image content. Pull policy, credentials, network access and local cache affect retrieval.</li><li><strong>Runtime: Create execution.</strong> Two containers from one image. A container is a running instance with its own writable layer; changing that layer does not change the image.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":2,"actors":["Build","Registry","Node image store","Runtime"],"steps":[{"actor":0,"title":"Package once","state":"image digest = sha256:abc…","why":"The build captures application files and dependencies; the digest identifies bytes."},{"actor":1,"title":"Publish artifact","state":"registry.example/web@sha256:abc…","why":"A registry distributes the image. A mutable tag alone does not pin its contents."},{"actor":2,"title":"Resolve and obtain","state":"Node has required image content","why":"Pull policy, credentials, network access and local cache affect retrieval."},{"actor":3,"title":"Create execution","state":"Two containers from one image","why":"A container is a running instance with its own writable layer; changing that layer does not change the image."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/02-containers-images-registries.png" alt="Excalidraw: environment mismatch leads to images for packaging, registries for distribution, and containers for execution; the node runtime pulls image data separately from the API specification path."></details>
+<p><a href="../diagrams/02-containers-images-registries.png">Full-size diagram</a> · <a href="../diagrams/02-containers-images-registries.svg">Vector SVG</a> · <a href="../diagrams/02-containers-images-registries.excalidraw">Editable Excalidraw frame</a></p>
+<p>Read the red problem strip, then the three concept cards. Follow the lower diagram to see where each part fits into Kubernetes. The image and registry are artifacts and infrastructure, not Kubernetes API resource kinds.</p>
+<h2 id="2--image-carry-the-application-and-its-dependencies">2 · Image: carry the application and its dependencies</h2>
+<p><strong>Why it exists.</strong> Copying only the application leaves the receiving machine responsible for recreating its runtime environment.</p>
+<p><strong>How it helps.</strong> A container image is a ready-to-run software package containing application code, any required language runtime, application and system libraries, and default settings. The packaged runtime might be a JVM; it is different from the <strong>container runtime</strong> that starts containers on a node. [S1]</p>
+<p>For our example, the image packages:</p>
+<pre><code class="language-text">web image
+├── web application code
+├── required language runtime
+├── required libraries and supporting files
+└── default startup configuration
+</code></pre>
+<p>An image is an <strong>artifact</strong>, not a running application. It can create many containers. To change packaged code or dependencies, build a new image and recreate containers from it. Editing a running container is not the release process. [S1, S2]</p>
+<p>Image filesystem changes are stored in read-only layers that runtimes can cache and reuse.</p>
+<h3 id="build-publish-and-run-optional">Build, publish, and run (optional)</h3>
+<p>Assume the project contains <code>app/main.py</code> and <code>requirements.txt</code>, and the app listens on <code>0.0.0.0:8080</code>:</p>
+<pre><code class="language-dockerfile"># Containerfile
+FROM docker.io/library/python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app/ .
+CMD [&quot;python&quot;, &quot;main.py&quot;]
+</code></pre>
+<pre><code class="language-bash">podman build -t web:v1 .
+podman tag web:v1 registry.example/team/web:v1
+podman login registry.example
+podman push registry.example/team/web:v1
+podman run --rm -p 8080:8080 web:v1
+</code></pre>
+<p>Replace <code>registry.example</code> with a registry you can access; publishing requires registry credentials. This packages an existing app—the Kubernetes node later pulls the published image.</p>
+<p><strong>Tradeoff.</strong> Someone must maintain dependencies and rebuild outdated images. Images also assume a compatible host platform; image indexes can reference platform-specific variants. [S1, S2]</p>
+<h2 id="3--registry-make-the-image-available-to-the-machines-that-need-it">3 · Registry: make the image available to the machines that need it</h2>
+<p><strong>Why it exists.</strong> A package on your laptop does not help a worker node that cannot obtain it. Copying release files manually to each node brings back per-machine distribution work.</p>
+<p><strong>How it helps.</strong> The usual workflow is to create an image, push it to a registry, and refer to it in a Pod specification. Nodes obtain images using those references. A registry stores and serves images; it does not execute your application. [S2]</p>
+<p>Consider this fictional reference:</p>
+<pre><code class="language-text">registry.example/team/web:v1
+└───────┬──────┘ └──┬───┘ └┬┘
+     registry    repository tag
+</code></pre>
+<p>The path identifies an image repository. <code>v1</code> is a tag that can move to different content; a digest identifies specific, immutable content. If no tag is given, Kubernetes assumes <code>latest</code>. [S2]</p>
+<p>For example, these express different identity choices:</p>
+<pre><code class="language-text">registry.example/team/web:v1
+registry.example/team/web@sha256:&lt;64-hex-digit-content-digest&gt;
+</code></pre>
+<p>Replace the digest placeholder with a real published digest before using it.</p>
+<p>Private-registry credentials can be supplied through <code>imagePullSecrets</code> on the Pod (or its ServiceAccount); the referenced Secret must be in the same namespace. [S2]</p>
+<p><strong>Tradeoff.</strong> Image acquisition depends on registry access, network connectivity, and credentials. If a pull fails, the container may wait with <code>ImagePullBackOff</code> while Kubernetes retries with backoff. [S2]</p>
+<h3 id="pull-policy-is-a-real-design-choice">Pull policy is a real design choice</h3>
+<table>
+<thead>
+<tr>
+<th>Explicit policy</th>
+<th>Behavior</th>
+<th>Consequence to consider</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>IfNotPresent</code></td>
+<td>Use the local image if present; pull when absent</td>
+<td>A changed tag can resolve differently across nodes with different cache histories</td>
+</tr>
+<tr>
+<td><code>Always</code></td>
+<td>On container launch, the kubelet asks the runtime to pull; the runtime resolves the reference through the registry and can reuse cached layers</td>
+<td>Does not mean downloading every image byte every time; registry access still matters</td>
+</tr>
+<tr>
+<td><code>Never</code></td>
+<td>Do not fetch the image; it must already be present locally</td>
+<td>A node missing the image cannot start that container</td>
+</tr>
+</tbody></table>
+<p>If omitted, Kubernetes sets the policy when a Pod or workload Pod template is first created: <code>Always</code> for no tag or <code>:latest</code>; <code>IfNotPresent</code> for another tag or a digest. Changing the image reference later does not recalculate an already-set policy. [S2]</p>
+<p>Pinning a digest controls <strong>which content</strong> is selected; pull policy controls <strong>how it is obtained</strong>. Neither moving a tag nor setting <code>Always</code> replaces already-running containers; policy applies when launching a container. [S2]</p>
+<h2 id="4--container-execute-an-instance-from-the-image">4 · Container: execute an instance from the image</h2>
+<p><strong>Why it exists.</strong> A distributable artifact still needs to become an executing application, with an environment separated from neighboring applications.</p>
+<p><strong>How it helps.</strong> A container runtime creates and manages container execution from an image. Kubernetes uses a CRI-compatible runtime on each node; containerd and CRI-O are examples. The <strong>Container Runtime Interface (CRI)</strong> is the interface between kubelet and the runtime. [S1, S3]</p>
+<p>On Linux, containers share the node&#39;s kernel; they do not boot a separate guest OS. An image may package a language runtime and system libraries, but not its own kernel. [S3, S6]</p>
+<p>One image can supply our two application instances:</p>
+<pre><code class="language-text">                   same web image
+                    /          \
+             container A    container B
+             execution A    execution B
+</code></pre>
+<p>Each container has its own writable layer. Writes there do not change the image or appear in another container, and are lost when that container instance is replaced. Use a volume for data that must survive. [S5]</p>
+<p>Kubernetes resource requests and limits manage CPU and memory; volumes manage data lifetimes. [S5, S7]</p>
+<h2 id="5--fit-it-into-the-architecture-trace-one-startup">5 · Fit it into the architecture: trace one startup</h2>
+<p>Compare the node-execution panel in Lesson 01 with the Pod containment view in Lesson 03. This lesson expands how the runtime obtains the image used by application containers.</p>
+<ol>
+<li><strong>Build/publish:</strong> a developer or build pipeline creates the image and publishes it to a registry. Kubernetes does not build application source as part of this execution flow. [S1, S2, S6]</li>
+<li><strong>Declare:</strong> a Pod specification refers to the image. In the earlier Deployment example, the image reference belongs in the Deployment&#39;s Pod template. [S2, S4]</li>
+<li><strong>Place:</strong> after a Pod is assigned to a node, that node&#39;s kubelet works to run it. Placement remains the scheduler&#39;s responsibility, as introduced in Lesson 01. [S3, S4]</li>
+<li><strong>Obtain:</strong> according to pull policy, the kubelet asks the node runtime to obtain the image. The runtime communicates with the registry when required and can reuse local image data. [S2, S3]</li>
+<li><strong>Execute:</strong> the runtime starts the application containers. The same image can supply multiple independent container executions. [S1, S4]</li>
+</ol>
+<p>The <strong>API path carries the desired specification</strong>, including the image reference. The <strong>image distribution path brings image data from the registry to the node runtime</strong>. Keeping those paths separate explains how the API can be healthy while image acquisition blocks container startup. [S2, S3, S4]</p>
+<p>The registry can be inside or outside the cluster, and a build pipeline can run as a Kubernetes workload. Building an image is separate from a node starting a Pod from an existing image. [S2, S6]</p>
+<p>The following fragment locates the fields; it is not a complete Pod or Deployment manifest:</p>
+<pre><code class="language-yaml">spec:
+  containers:
+    - name: web
+      image: registry.example/team/web:v1
+      imagePullPolicy: IfNotPresent
+</code></pre>
+<p>In a Deployment, these fields sit under <code>spec.template.spec</code>.</p>
+<h3 id="optional-checks">Optional checks</h3>
+<p>After building the image, inspect it locally:</p>
+<pre><code class="language-bash">podman images
+podman history web:v1
+</code></pre>
+<p>If you have cluster access, <code>kubectl describe pod &lt;pod-name&gt;</code> shows Pod events, including image-pull failures.</p>
+<h2 id="6--tradeoffs-which-problem-comes-next">6 · Tradeoffs: which problem comes next?</h2>
+<table>
+<thead>
+<tr>
+<th>Remaining problem</th>
+<th>Related concept</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tag content can change, or a node cannot pull an image</td>
+<td><strong>Digest, registry access, credentials, and pull policy</strong> [S2]</td>
+</tr>
+<tr>
+<td>Image targets a different platform</td>
+<td><strong>Compatible image variants</strong> [S2]</td>
+</tr>
+<tr>
+<td>Containers share host resources and isolation boundaries</td>
+<td><strong>Security design and resource requests/limits</strong> [S3, S7]</td>
+</tr>
+<tr>
+<td>Writes to a container&#39;s writable layer are lost when it is replaced</td>
+<td><strong>Volumes and persistent storage where required</strong> [S5]</td>
+</tr>
+</tbody></table>
+<p>Use containers when packaging an application&#39;s runtime and dependencies is useful; install directly when consistency is managed another way, or use a VM when a separate guest OS is needed. [S1, S6]</p>
+<h2 id="7--a-prediction-exercise">7 · A prediction exercise</h2>
+<p>Trace each answer on the diagram before reading the explanation.</p>
+<ol>
+<li>You build and publish <code>web:v1</code>. How many running application instances does that action alone create?</li>
+<li>Two Pods use the same image digest. A file is written only into container A&#39;s writable filesystem. Should container B automatically see it? Has the image in the registry changed?</li>
+<li>A node has cached yesterday&#39;s content for tag <code>v1</code>. The tag now points at different content. What can happen with <code>IfNotPresent</code>, and which reference choice removes that tag ambiguity?</li>
+<li>With <code>Always</code>, every layer is already cached. Does the runtime necessarily download all layers again? Can registry access still matter?</li>
+<li>The API accepts the Pod, but the node cannot authenticate to the private registry and has no usable cached image. Where is progress blocked?</li>
+<li>The application must share networking and a working directory with a tightly coupled helper. Which concept should we investigate next?</li>
+</ol>
+<details>
+<summary>Check your explanation</summary>
+
+<ol>
+<li>None. Build/publish creates and distributes an artifact; execution is separate.</li>
+<li>No to both. The executions and their own writable filesystems are distinct. Shared storage must be arranged explicitly; a runtime write does not republish the image.</li>
+<li>The node may use its existing local image while another node pulls different content for the same tag. Pinning a digest selects specific content.</li>
+<li>No. Cached layers can be reused. <code>Always</code> still involves asking the runtime to pull and resolve the reference through the registry.</li>
+<li>Image acquisition at the node, before the application container can run. Check the reference, credentials, reachability, and reported pull failure. This is another example of accepted intent differing from successful execution.</li>
+<li>Pods: shared placement, networking, and configured volumes. We will also examine the cost of coupling container lifecycles and scaling decisions.</li>
+</ol>
+</details>
+
+<p>You are ready to continue when you can explain <strong>what is packaged, where it is distributed, who obtains it, what executes, and which remaining problem requires a Pod</strong>.</p>
+<h2 id="official-sources">Official sources</h2>
+<p>The scenario, layout, tradeoff questions, and exercises are original teaching material. Technical behavior is grounded in these official Kubernetes pages; version-specific optional features are outside this lesson.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://kubernetes.io/docs/concepts/containers/">S1 · Containers</a></td>
+<td>Packaging, included runtimes and dependencies, immutable release process, node runtimes</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/containers/images/">S2 · Images</a></td>
+<td>Publish/pull workflow, references, tags/digests, pull policy, caching, authentication, image-pull failure, platform variants</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/setup/production-environment/container-runtimes/">S3 · Container Runtimes</a></td>
+<td>Runtime on each node, CRI integration, runtime choices, Linux resource controls</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/pods/">S4 · Pods</a></td>
+<td>Image references in specifications, containers on nodes, Pod grouping, shared networking/storage, replication</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/storage/volumes/">S5 · Volumes</a></td>
+<td>Ephemeral container files, volumes across restarts, ephemeral versus persistent volume lifetimes</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/overview/">S6 · Overview</a></td>
+<td>Container versus VM deployment, shared OS, Kubernetes&#39; role and build/CI/CD boundaries</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">S7 · Resource Management for Pods and Containers</a></td>
+<td>Requests, limits, scheduling input, and node resource enforcement</td>
+</tr>
+</tbody></table>
+<p>Kubernetes icons are reused from your library, with the <a href="../diagrams/icons/index.html">same asset notes as Lesson 01</a>. Image and registry boxes are generic drawings. The optional build example requires Podman, local application files, and registry credentials to publish.</p>
+<p><strong>Next: <a href="0003-pods.html">Pods</a>.</strong> We now have a way to package, distribute, and execute software. What should Kubernetes treat as one unit when containers must run together and share networking or volumes? That remaining problem introduces the next concept.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0001-what-kubernetes-does.html" rel="prev">← Previous: What Kubernetes does</a><a href="0003-pods.html" rel="next">Next: Pods: why some containers need a shared execution unit →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

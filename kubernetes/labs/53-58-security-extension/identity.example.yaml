@@ -1,0 +1,19 @@
+# Static teaching fixtures only. No credential is generated or printed by the lab.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web-reader
+  namespace: apps
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-no-api
+  namespace: apps
+spec:
+  serviceAccountName: web-reader
+  automountServiceAccountToken: false
+  containers:
+  - name: web
+    image: registry.example.invalid/course/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

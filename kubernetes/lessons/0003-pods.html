@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pods: why some containers need a shared execution unit · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Pods: why some containers need a shared execution unit</h1></header><p class="import-note">Lesson 3 of 58 · Foundations: intent becomes execution · Prerequisite: <a href="0002-containers-images-registries.html">Lesson 2</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-3">Reading edition</a></p><p><strong>Shared placement, networking, and configured volumes</strong> · Foundations · About 25 minutes · No cluster required</p>
+<p><a href="0002-containers-images-registries.html">Previous: containers, images, and registries</a> · <a href="../index.html">Learning journey</a> · Canvas frame <strong>03 · Pods — shared placement, networking &amp; volumes</strong></p>
+<p><strong>Analogy:</strong> A Pod is like a shared workroom: its occupants share an address and local resources.</p>
+<p><strong>Where it breaks:</strong> Containers are processes with explicit lifecycle and security boundaries, not people sharing a room.</p>
+<p><strong>Web thread:</strong> Treat <code>web</code> as one execution unit before asking which controller creates or replaces it. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="1--the-problem-two-containers-are-useful-only-when-placed-together">1 · The problem: two containers are useful only when placed together</h2>
+<p>Our <code>web</code> application now serves files maintained by a small content-sync helper. The helper periodically refreshes those files from an upstream source. The web server reads them from a local directory.</p>
+<p>We deliberately choose a <strong>local-file contract</strong> for this example: each web instance needs its own helper working on the files that particular web instance serves. The official Pods documentation uses the same kind of web-server-and-file-updater example. The exact paths and names below are teaching choices. [S1]</p>
+<p>Suppose we treat the two executions as unrelated work:</p>
+<pre><code class="language-text">Node A                          Node B
+web reads /site                 sync writes /out
+</code></pre>
+<p>They both run, but their local directories are on different machines. Putting the same pathname in two container configurations does not make it the same storage. The web server cannot simply read the helper&#39;s local files.</p>
+<p>We could arrange remote storage or turn the helper into a network service. Those may be good designs, but they change the local-file contract. We could also put both processes into one container, which makes us manage their combined execution inside that container. Our chosen design instead keeps separate container images and asks the platform to treat the cooperating containers as one placement unit.</p>
+<p>The missing concept is: <strong>these containers belong together on the same node, with an explicitly shared environment</strong>.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 3"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pod specification</strong>web + helper in Pod P</div><div class="trace-actor"><strong>2. Scheduler</strong>P.spec.nodeName = node-a</div><div class="trace-actor"><strong>3. Pod network</strong>One Pod IP, one port namespace</div><div class="trace-actor"><strong>4. Container processes</strong>Both mount volume shared at /data</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Declare a unit">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Assign together">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Share address space">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Share only declared data">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>These containers deliberately share placement and selected resources.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pod specification: Declare a unit.</strong> web + helper in Pod P. These containers deliberately share placement and selected resources.</li><li><strong>Scheduler: Assign together.</strong> P.spec.nodeName = node-a. A Pod is scheduled as one unit; its containers are not independently spread across Nodes.</li><li><strong>Pod network: Share address space.</strong> One Pod IP, one port namespace. Containers can use localhost but cannot both bind the same address and port.</li><li><strong>Container processes: Share only declared data.</strong> Both mount volume shared at /data. Files in unrelated container writable layers are not automatically shared. A new Pod has a new identity.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":3,"actors":["Pod specification","Scheduler","Pod network","Container processes"],"steps":[{"actor":0,"title":"Declare a unit","state":"web + helper in Pod P","why":"These containers deliberately share placement and selected resources."},{"actor":1,"title":"Assign together","state":"P.spec.nodeName = node-a","why":"A Pod is scheduled as one unit; its containers are not independently spread across Nodes."},{"actor":2,"title":"Share address space","state":"One Pod IP, one port namespace","why":"Containers can use localhost but cannot both bind the same address and port."},{"actor":3,"title":"Share only declared data","state":"Both mount volume shared at /data","why":"Files in unrelated container writable layers are not automatically shared. A new Pod has a new identity."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/03-pods.png" alt="Excalidraw: independent placement breaks a web-and-sync local-file contract; a Pod co-locates the containers, shares network identity and an explicitly mounted emptyDir volume, while replicas and replacements remain separate Pods."></details>
+<p><a href="../diagrams/03-pods.png">Full-size diagram</a> · <a href="../diagrams/03-pods.svg">Vector SVG</a> · <a href="../diagrams/03-pods.excalidraw">Editable Excalidraw frame</a></p>
+<p>Read the problem first. Then trace the purple Pod boundary inside the green worker-node boundary. The lower panels distinguish grouping, replication, and recovery before connecting the tradeoffs to later concepts.</p>
+<h2 id="2--the-solution-declare-one-pod-containing-the-cooperating-containers">2 · The solution: declare one Pod containing the cooperating containers</h2>
+<p>A <strong>Pod</strong> is Kubernetes&#39; smallest deployable unit. It describes one or more containers that are co-located and co-scheduled, with shared networking and access to configured storage volumes. Kubernetes manages Pods rather than scheduling each container in a Pod independently. [S1]</p>
+<p>For our example:</p>
+<pre><code class="language-text">One Pod
+├── web container
+├── sync helper container
+├── shared network identity
+└── content volume, mounted into both containers
+</code></pre>
+<p>The scheduler selects a node for the <strong>whole Pod</strong>. The kubelet on that node works with the container runtime to run its containers. The Pod specification records the intended containers and configuration; its reported status describes what the system has observed. [S1, S2]</p>
+<p>An individual Pod also has a <strong>UID</strong>, the unique identity of that particular Pod object. Names are useful labels for humans, but a replacement with a new UID is a different Pod even if it has the same name. [S2]</p>
+<p>The phrase “shared execution unit” means shared placement and context. A Pod is not itself a process, a virtual machine, or a promise that its containers always start, stop, or restart together. [S1, S2]</p>
+<h3 id="a-pod-does-not-require-multiple-containers">A Pod does not require multiple containers</h3>
+<p>The most common pattern is <strong>one application container per Pod</strong>. That container still needs the Pod&#39;s placement and network identity. Multiple containers belong in one Pod when they form a tightly coupled unit, such as our local web-and-sync pair. You do not add a helper merely to justify using a Pod. [S1]</p>
+<h2 id="3--how-the-shared-environment-solves-the-problem">3 · How the shared environment solves the problem</h2>
+<h3 id="shared-placement-the-pair-stays-on-one-node">Shared placement: the pair stays on one node</h3>
+<p>The web and sync containers in Pod A are assigned to the same node. Kubernetes does not place the web half on Node A and the sync half on Node B. If you need another copy of the application unit, create another Pod. [S1]</p>
+<p>The cost is deliberate coupling: both roles depend on the selected node. Sharing a Pod does not protect the pair from that node&#39;s failure. We address recovery and replica placement separately.</p>
+<h3 id="shared-networking-localhost-is-local-to-the-pod">Shared networking: localhost is local to the Pod</h3>
+<p>For the ordinary Pod networking used in this lesson, containers within a Pod share its network namespace, including IP addresses and port space. The diagram uses one illustrative IP address, <code>10.2.0.7</code>; a Pod receives an address for each address family it uses. [S1]</p>
+<p>If web listens on port <code>8080</code>, the helper can reach it at <code>localhost:8080</code>. Both containers are using the same local network context. A container in a <strong>different Pod</strong> does not reach this web server by calling its own localhost. [S1]</p>
+<p>Shared port space is also a constraint. The two containers must coordinate their listeners; they cannot both independently claim the same address, port, and protocol. Sharing the network is useful for cooperation, but it is not independent networking for each container. [S1]</p>
+<h3 id="explicit-shared-storage-one-volume-two-mount-paths">Explicit shared storage: one volume, two mount paths</h3>
+<p>Co-location alone does not merge the containers&#39; filesystems. Define a volume, then mount that same volume into each container that needs it. The mount paths can differ. [S3]</p>
+<p>In this example:</p>
+<table>
+<thead>
+<tr>
+<th>Container</th>
+<th>Mount path</th>
+<th>Use of the same <code>content</code> volume</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sync</code></td>
+<td><code>/out</code></td>
+<td>Write refreshed files</td>
+</tr>
+<tr>
+<td><code>web</code></td>
+<td><code>/site</code></td>
+<td>Read and serve those files</td>
+</tr>
+</tbody></table>
+<p>The containers retain their own image-derived root filesystems. Only the mounted volume provides this shared file view. The application still needs an agreement about when a refreshed file is safe to read; a shared directory alone is not an application-level update protocol. [S3]</p>
+<p>We use <strong><code>emptyDir</code></strong>, a volume tied to this Pod&#39;s lifetime. Its data survives an individual container crashing and restarting within the Pod. When the Pod is removed from the node, that <code>emptyDir</code> is deleted. A replacement Pod gets a new one. [S3]</p>
+<p>That is suitable here because the helper can reconstruct the content from its upstream source. It would be the wrong durability assumption for the only copy of irreplaceable data.</p>
+<h2 id="4--read-the-specification-behind-the-picture">4 · Read the specification behind the picture</h2>
+<p>This teaching specification shows the relationship between containers and mounts. The image names are fictional, and the course does not provide these images; do not apply this as a runnable lab.</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Pod
+metadata:
+  name: web-with-sync
+spec:
+  restartPolicy: Always
+  containers:
+    - name: web
+      image: registry.example/course/web:demo
+      volumeMounts:
+        - name: content
+          mountPath: /site
+    - name: sync
+      image: registry.example/course/content-sync:demo
+      volumeMounts:
+        - name: content
+          mountPath: /out
+  volumes:
+    - name: content
+      emptyDir: {}
+</code></pre>
+<p>Notice four things:</p>
+<ol>
+<li><code>kind: Pod</code> declares <strong>one Pod</strong>, even though <code>containers</code> has two entries.</li>
+<li>Both <code>volumeMounts</code> refer to <code>content</code>; the names connect them to the single volume definition.</li>
+<li><code>/site</code> and <code>/out</code> are different paths into that shared volume, not evidence of two different volumes.</li>
+<li>The image&#39;s application and its configuration determine what listens on port <code>8080</code>. A Pod declaration alone does not implement the web server or the file-sync behavior. [S1, S3]</li>
+</ol>
+<p>This sample defines both roles as regular application containers. It does not establish startup ordering or ensure that the first content refresh is complete before web begins serving. Applications need to handle that condition, or the Pod design can introduce initialization and readiness behavior. [S4, S5]</p>
+<h3 id="init-containers-and-sidecars-address-different-timing-needs">Init containers and sidecars address different timing needs</h3>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Related mechanism</th>
+<th>Important limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prepare initial files before application containers start</td>
+<td><strong>Regular init container</strong></td>
+<td>Runs to successful completion before the next initialization step; it does not keep refreshing files alongside the application. [S4]</td>
+</tr>
+<tr>
+<td>Keep supporting the application while it runs</td>
+<td><strong>Sidecar role; native sidecar lifecycle where appropriate</strong></td>
+<td>Native sidecars are restartable init containers that remain running with the application. This adds lifecycle behavior; it does not make the helper a separately replicated workload. [S5, S1]</td>
+</tr>
+<tr>
+<td>Decide whether the Pod can serve application traffic</td>
+<td><strong>Readiness checks</strong></td>
+<td>Being placed or having a running process does not establish application readiness. We will study probes separately. [S2]</td>
+</tr>
+</tbody></table>
+<p>These are previews of related concepts, not requirements that every Pod use all three. The current drawing explains sharing; a production design must also decide when the unit is ready and how each container should recover.</p>
+<h2 id="5--grouping-replication-and-recovery-are-different-decisions">5 · Grouping, replication, and recovery are different decisions</h2>
+<h3 id="more-replicas-means-more-pods">More replicas means more Pods</h3>
+<p>Suppose one application instance consists of <code>web + sync</code>. Two instances are:</p>
+<pre><code class="language-text">Pod A: web + sync        Pod B: web + sync
+</code></pre>
+<p>That is two web containers and two helpers, grouped into <strong>two Pods</strong>. Each Pod has its own network identity and its own <code>emptyDir</code>. Putting two web containers into one Pod does not give you two independently placed Pod replicas. [S1, S3]</p>
+<p>If you want five web instances but only one sync worker, reconsider the local-file contract and workload boundaries. A separately replicated helper accessed over a network is a different design, often with a Service and suitable shared data access. Another possibility is preparing content during the image-build process. Choose based on the actual data and update requirements, rather than forcing a fixed helper-to-web ratio.</p>
+<h3 id="a-container-restart-can-leave-the-pod-intact">A container restart can leave the Pod intact</h3>
+<p>If the sync process crashes, the kubelet may restart <strong>that container</strong> according to restart policy. This does not necessarily create a new Pod or restart web. The Pod can retain its UID and <code>emptyDir</code> while the container is recreated. [S2, S3]</p>
+<p>Our specification explicitly sets <code>restartPolicy: Always</code> for the ordinary application containers. Other restart policies and some specialized container lifecycle behaviors exist; they are outside this first explanation of Pods. [S2]</p>
+<h3 id="a-replacement-pod-is-a-different-unit">A replacement Pod is a different unit</h3>
+<p>A Pod is scheduled only once in its lifetime. If its node fails, that Pod does not travel to another node. A workload controller can arrange a replacement Pod with a new UID, which may run on another node and may have a different IP address. Recovery takes time. [S1, S2]</p>
+<p>A deleted <strong>bare Pod</strong>, created directly without a workload controller, does not recreate itself. In the earlier lessons, the Deployment and its ReplicaSet provide the desired-replica behavior. The Pod supplies the execution unit; those controllers supply workload management. [S1, S7]</p>
+<h3 id="running-does-not-mean-ready">Running does not mean ready</h3>
+<p><code>Running</code> is a broad Pod phase, not a complete health result. A Pod can be in that phase while a container is starting or restarting. Readiness is reported separately. Check the relevant container states, readiness, and conditions rather than treating one phase as proof that the application works. [S2]</p>
+<h2 id="6--tradeoffs-when-is-this-the-right-boundary">6 · Tradeoffs: when is this the right boundary?</h2>
+<p>The table below is a design guide, not an availability guarantee.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit and cost</th>
+<th>Question to ask</th>
+<th>Related concept and remaining limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Co-location simplifies local cooperation but shares a node dependency</td>
+<td>Should these roles become unavailable together if their node fails?</td>
+<td><strong>Workload controllers and replica placement</strong> support recovery and distribution; a Pod itself does not make its node reliable. [S1, S2, S7]</td>
+</tr>
+<tr>
+<td>One replicated template keeps the cooperating roles together but fixes their horizontal ratio</td>
+<td>Do both roles naturally need one more copy at the same time?</td>
+<td><strong>Separate workloads</strong> allow separate replica counts; <strong>Services</strong> provide network access between changing sets of Pods. The local-file contract must be redesigned. [S1, S6, S7]</td>
+</tr>
+<tr>
+<td>Shared localhost is convenient but shares network identity and port space</td>
+<td>Do these containers need this close a network relationship?</td>
+<td>Separate Pods have separate network identities; use an appropriate <strong>Service</strong> where clients need a stable way to access changing backends. [S1, S6]</td>
+</tr>
+<tr>
+<td><code>emptyDir</code> simplifies file sharing but is tied to the Pod</td>
+<td>Can the data be reconstructed after replacement?</td>
+<td><strong>Persistent storage</strong> addresses a different lifetime requirement; it still needs its own availability, backup, and recovery design. [S3]</td>
+</tr>
+<tr>
+<td>One Pod description groups roles but does not define all application timing</td>
+<td>What happens before the first content refresh, or when a helper restarts?</td>
+<td><strong>Init containers, sidecar lifecycle, and readiness</strong> handle different parts of sequencing and health. Applications still need a coherent cooperation protocol. [S2, S4, S5]</td>
+</tr>
+<tr>
+<td>Pod identity is temporary</td>
+<td>How do clients find the next replacement?</td>
+<td>A <strong>Service</strong> decouples access from the specific set of backend Pods. It does not make unhealthy application code correct. [S6]</td>
+</tr>
+</tbody></table>
+<p>Start with one main application container per Pod. Add another container when there is a clear reason for shared placement and context. “These applications call each other” is not, by itself, that reason: a web frontend and a database often need independent scaling, recovery, and data management. The right boundary follows those requirements. [S1]</p>
+<h2 id="7--fit-it-into-the-overall-architecture">7 · Fit it into the overall architecture</h2>
+<p>Connect this unit to the adjacent lesson diagrams:</p>
+<ul>
+<li><strong>Lesson 01:</strong> controllers work toward desired state; kubelet and the runtime handle node execution.</li>
+<li><strong>Lesson 02:</strong> the runtime obtains image data separately from the Pod specification path.</li>
+<li><strong>Lesson 03:</strong> the Node contains the Pod, which groups cooperating containers and configured volumes.</li>
+<li><strong>Lesson 04:</strong> a whole Pod must fit on one Node; cluster capacity is not one pooled machine.</li>
+<li><strong>Lesson 05:</strong> controllers, scheduler and kubelet coordinate through the API.</li>
+</ul>
+<p>Do not confuse <strong>containment</strong> with <strong>ownership</strong>. A node hosts the Pod&#39;s execution. A Deployment manages ReplicaSets that manage Pod objects. Neither relationship means the Pod is an extra machine running between the node and the containers. [S1, S2, S7]</p>
+<h2 id="8--a-prediction-exercise">8 · A prediction exercise</h2>
+<ol>
+<li>A Pod has one container. Is the Pod missing something?</li>
+<li>Two containers in the same Pod use the directory name <code>/data</code>, but no shared volume is mounted. Have they automatically shared files?</li>
+<li>Web listens on <code>localhost:8080</code>. Where must the helper run for its own <code>localhost:8080</code> to reach that web listener under this lesson&#39;s network model?</li>
+<li>The helper crashes and restarts inside the same Pod. Must the Pod UID change? Must its <code>emptyDir</code> disappear?</li>
+<li>The node fails and a controller creates a replacement elsewhere. Does the old Pod move? Can we rely on the same UID, IP, or <code>emptyDir</code> contents?</li>
+<li>The desired replica count for the <code>web + sync</code> Pod template becomes three. How many web and helper containers does that target describe once achieved?</li>
+<li>A component needs to scale independently from web and only talks to it over a network API. What should you question before putting both in one Pod?</li>
+</ol>
+<details>
+<summary>Check your explanation</summary>
+
+<ol>
+<li>No. One main application container per Pod is the common pattern.</li>
+<li>No. Each container has its own filesystem view. Both must mount an appropriate shared volume to share those files.</li>
+<li>In the same Pod. A different Pod has a different network context; its localhost is not this Pod&#39;s localhost.</li>
+<li>No to both. A container can be recreated while the Pod and its volume persist.</li>
+<li>The old Pod does not move. A replacement is a new Pod with a new UID, its IP may differ, and its <code>emptyDir</code> starts anew. Data with another backing storage lifetime must be evaluated separately.</li>
+<li>Three Pods, with three web containers and three helpers. This is the desired steady outcome; startup, termination, and failures can produce intermediate states.</li>
+<li>Shared placement, failure exposure, and the fixed replica ratio. Separate workloads and a Service may better match independent operation.</li>
+</ol>
+</details>
+
+<p>You are ready to continue when you can explain <strong>why the Pod boundary exists, what is shared, what remains separate, and what a replacement changes</strong>.</p>
+<h2 id="official-sources">Official sources</h2>
+<p>Checked on <strong>21 November 2026</strong>. The scenario details, examples, diagram, questions, and design judgments are original teaching material grounded in these official Kubernetes sources. Networking examples use ordinary Pod networking; specialized host-network and platform configurations are outside this lesson.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/pods/">S1 · Pods</a></td>
+<td>Smallest deployable unit, one or more containers, common single-container pattern, co-location, shared networking/storage, web-and-updater example, replication, spec/binding, controllers</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">S2 · Pod Lifecycle</a></td>
+<td>UID, scheduling once, container restarts, node failure, replacement, phase versus readiness</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/storage/volumes/">S3 · Volumes</a></td>
+<td>Independent mounts, filesystem views, <code>emptyDir</code>, data across container restarts, ephemeral versus persistent lifetimes</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/pods/init-containers/">S4 · Init Containers</a></td>
+<td>Initialization sequencing and completion before application containers</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/">S5 · Sidecar Containers</a></td>
+<td>Supporting roles, native sidecar lifecycle, independent container restarts, regular multi-container alternatives</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/services-networking/service/">S6 · Service</a></td>
+<td>Decoupling clients from temporary backend Pod identities and changing endpoints</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">S7 · Deployments</a></td>
+<td>Desired workload replicas, ReplicaSets, Pod creation and rollout management</td>
+</tr>
+</tbody></table>
+<p>Icons use the <a href="../diagrams/icons/index.html">existing library asset notes</a>. The purple Pod shapes are conceptual containment boxes; the whole lesson is one native Excalidraw frame.</p>
+<p><strong>Next: <a href="0004-nodes-clusters.html">nodes and clusters</a>.</strong> The Pod gives us a placement unit. What provides the machine that hosts it, how do those machines form a cluster, and what changes when one of them becomes unavailable?</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0002-containers-images-registries.html" rel="prev">← Previous: Containers, images, and registries</a><a href="0004-nodes-clusters.html" rel="next">Next: Nodes and clusters: capacity, placement, and failure →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

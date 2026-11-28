@@ -1,0 +1,106 @@
+{
+  "environment": {
+    "verified_on": "2026-11-22",
+    "context": "kind-k8s-visual-lab",
+    "nodes": 1,
+    "node_version": "v1.37.0"
+  },
+  "resources": {
+    "oversized_request_unschedulable": true,
+    "requested_cpu": "1000",
+    "node_allocatable_cpu": "2",
+    "cpu_max": "10000 100000",
+    "memory_max_bytes": 33554432,
+    "bounded_container_oom_reason": "OOMKilled",
+    "node_pressure_induced": false,
+    "cpu_throttling_benchmarked": false
+  },
+  "qos": {
+    "classes": {
+      "qos-besteffort": "BestEffort",
+      "qos-burstable": "Burstable",
+      "qos-guaranteed": "Guaranteed"
+    },
+    "explicit_api_eviction_completed": true,
+    "node_pressure_eviction_tested": false,
+    "oom_and_eviction_are_different": true
+  },
+  "previous_course": {
+    "learn": 2,
+    "visual-dev": 2,
+    "visual-prod": 1,
+    "connectivity-lab": 2
+  },
+  "scheduling": {
+    "bound_node": "k8s-visual-lab-control-plane",
+    "selector_miss_unschedulable": true,
+    "selector_reason": "0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.",
+    "running_pod_migration_tested": false
+  },
+  "placement": {
+    "anti_affinity_ready": 1,
+    "anti_affinity_unscheduled": 1,
+    "required_affinity_client_colocated": true,
+    "spread_ready": 1,
+    "spread_unscheduled": 1,
+    "spread_min_domains": 2,
+    "actual_hostname_domains": 1,
+    "multi_node_distribution_tested": false
+  },
+  "taints": {
+    "no_schedule_blocked_untolerated": true,
+    "tolerated_pod_bound": true,
+    "no_execute_tested": false,
+    "teaching_taint_removed": true
+  },
+  "storage": {
+    "storage_class": "standard",
+    "provisioner": "rancher.io/local-path",
+    "binding_mode": "WaitForFirstConsumer",
+    "initial_claim_phase": "Pending",
+    "claim_was_new": true,
+    "bound_pv": "pvc-bb723c79-90bb-465c-9ffa-da7550027e1f",
+    "reclaim_policy": "Delete",
+    "pvc_data_survived_pod_replacement": true,
+    "empty_dir_data_survived": false,
+    "node_or_cluster_loss_tested": false,
+    "capacity_is_not_a_tested_quota": true
+  },
+  "statefulsets": {
+    "names": [
+      "ledger-0",
+      "ledger-1"
+    ],
+    "replacement_uid_changed": true,
+    "ordinal_pvc_uid_preserved": true,
+    "identity_file_preserved": true,
+    "independent_data_marker_preserved": true,
+    "scale_down_retained_claim": true,
+    "scale_up_reused_claim": true,
+    "database_replication_or_fencing_tested": false
+  },
+  "jobs": {
+    "completed_indexes": "0-2",
+    "succeeded": 3,
+    "failed_job_reason": "BackoffLimitExceeded",
+    "failed_pods": 2,
+    "exactly_once_side_effects_tested": false
+  },
+  "cronjobs": {
+    "manual_template_job_completed": true,
+    "controller_created_scheduled_job": true,
+    "scheduled_job": "heartbeat-29922320",
+    "scheduled_timestamp": "2026-11-22T09:20:00Z",
+    "time_zone": "Etc/UTC",
+    "left_suspended": true,
+    "overlap_or_missed_schedule_failure_tested": false
+  },
+  "daemonsets": {
+    "eligible_nodes": 1,
+    "ready": 1,
+    "pod_replaced_after_deletion": true,
+    "observed_node": "k8s-visual-lab-control-plane",
+    "node_add_remove_tested": false,
+    "privileged_access_or_host_mounts_used": false
+  }
+}

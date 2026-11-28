@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Capacity and cost: budget useful headroom · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Capacity and cost: budget useful headroom</h1></header><p class="import-note">Lesson 50 of 58 · Resilience and platform judgment · Prerequisite: <a href="0049-multi-tenancy.html">Lesson 49</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-50">Reading edition</a></p><p><strong>Problem → feasible placement → priced operating policy</strong> · About 45 minutes</p>
+<p><a href="0049-multi-tenancy.html">Previous: multi-tenancy</a> · <a href="../index.html">Learning journey</a> · <a href="0051-slos.html">Next: SLOs</a></p>
+<p>Canvas frame <strong>50 · Capacity and cost — budget useful headroom</strong></p>
+<h2 id="1--the-problem-cheap-normal-operation-can-make-recovery-impossible">1 · The problem: cheap normal operation can make recovery impossible</h2>
+<p>Six <code>web</code> Pods fit on two Nodes, so the fleet looks efficient. A Node fails during a rollout. Replacement Pods remain Pending while new machine capacity is delayed or unavailable. The cheapest normal-state fleet did not include the failure and change behavior the service needed. [S1, S2]</p>
+<p>Earlier lessons explained requests and autoscaling. Capacity planning combines them with measured demand, resource shape, placement, overhead and a declared failure scenario. Cost analysis then prices that operating policy and explains who receives its costs.</p>
+<p><strong>Analogy:</strong> Plan seats for a transport service, including maintenance and a vehicle breakdown.</p>
+<p><strong>Where it breaks:</strong> Kubernetes Pods need several resource dimensions at once, may require particular locations or storage, and are not freely divisible between Nodes. Total fleet CPU resembles total seats only as a rough lower bound.</p>
+<p><strong>Web thread:</strong> Start with required useful <code>web</code> throughput and latency, translate that into measured replica/resource demand, then test whether the platform can supply it under change and failure.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 50"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Demand and requests</strong>Four Pods, each requesting 600m</div><div class="trace-actor"><strong>2. Feasible packing</strong>2-CPU Node fits three such Pods before other costs</div><div class="trace-actor"><strong>3. Headroom</strong>Need spare capacity for surge or a lost Node</div><div class="trace-actor"><strong>4. Cost allocation</strong>Shared overhead assigned by declared policy</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Measure required service">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Pack on machines">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Reserve change and failure room">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Separate invoice from allocation">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Useful capacity depends on requests, observed behavior and placement constraints.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Demand and requests: Measure required service.</strong> Four Pods, each requesting 600m. Useful capacity depends on requests, observed behavior and placement constraints.</li><li><strong>Feasible packing: Pack on machines.</strong> 2-CPU Node fits three such Pods before other costs. Do not divide total CPU blindly; per-Node shape and system/DaemonSet budgets matter.</li><li><strong>Headroom: Reserve change and failure room.</strong> Need spare capacity for surge or a lost Node. The cheapest normal-state arrangement may block recovery or safe upgrades.</li><li><strong>Cost allocation: Separate invoice from allocation.</strong> Shared overhead assigned by declared policy. Allocated tenant cost is a model, while provider billing includes actual resource and pricing details.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":50,"actors":["Demand and requests","Feasible packing","Headroom","Cost allocation"],"steps":[{"actor":0,"title":"Measure required service","state":"Four Pods, each requesting 600m","why":"Useful capacity depends on requests, observed behavior and placement constraints."},{"actor":1,"title":"Pack on machines","state":"2-CPU Node fits three such Pods before other costs","why":"Do not divide total CPU blindly; per-Node shape and system/DaemonSet budgets matter."},{"actor":2,"title":"Reserve change and failure room","state":"Need spare capacity for surge or a lost Node","why":"The cheapest normal-state arrangement may block recovery or safe upgrades."},{"actor":3,"title":"Separate invoice from allocation","state":"Shared overhead assigned by declared policy","why":"Allocated tenant cost is a model, while provider billing includes actual resource and pricing details."}]}</script></section><section class="live-sim" data-sim="schedule" aria-label="Scheduling constraints"><h3>Scheduling constraints</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/50-capacity-cost.png" alt="Base, surge and failure capacity differ; per-Node fragmentation can exceed aggregate lower bounds, and synthetic asset costs differ from workload cost allocation."></details>
+<p><a href="../diagrams/markdown/50-capacity-cost.png">Full-size diagram</a> · <a href="../diagrams/50-capacity-cost.svg">Vector SVG</a> · <a href="../diagrams/50-capacity-cost.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-demand-becomes-constrained-machine-supply">2 · Architecture fit: demand becomes constrained machine supply</h2>
+<p>The scheduler places Pods using declared requirements and constraints. Runtime usage is a different measurement. Node autoscaling can react to demand and consolidate supply, but depends on implementation, feasible machine types, quotas, availability and timing. It cannot promise instant recovery capacity. [S1, S2]</p>
+<p>Use Node allocatable resources as a starting point, then account for already scheduled system workloads and agents without subtracting the same reservation twice. Include Pod/IP limits, devices, storage attachment limits and topology where relevant. API/control-plane capacity also matters at fleet scale: many tiny objects, clients and watches can create pressure that a CPU-only worker calculation misses. [S3]</p>
+<h2 id="3--mechanism-compute-placement-under-several-operating-states">3 · Mechanism: compute placement under several operating states</h2>
+<p>The deliberately small model gives each Node <strong>3700m CPU and 7680 MiB</strong> usable by this workload after a modeled agent allowance. Each Pod requests <strong>1000m and 2048 MiB</strong>. Three Pods fit a Node; a fourth exceeds the CPU budget.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th align="right">Minimum Nodes under these assumptions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Six ordinary Pods</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>Six Pods plus one surge Pod</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>Initial fleet that can lose one Node and still fit six Pods</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>Initial fleet that can lose one Node and still fit seven Pods</td>
+<td align="right">4</td>
+</tr>
+</tbody></table>
+<p>These are packing results for identical usable Nodes and these resource requests. They do not establish useful throughput, topology resilience, time to reschedule or immediate availability while replacement starts. A real rollout may have additional terminating Pods consuming resources, and the actual failure policy may require more reserve.</p>
+<p>Now change the shape: three Pods each need <strong>1600m</strong> and a Node has <strong>3000m</strong> usable CPU. Aggregate demand is 4800m, suggesting a lower bound of two Nodes. But two such Pods need 3200m, so each Node can hold only one. You need <strong>three Nodes</strong>. This fragmentation is why “free CPU across the cluster” is not a placement guarantee.</p>
+<p>Requests should be informed by usage and service behavior. Inflated requests can waste placement capacity; underestimated requests can hide runtime contention. A lower declared request is not evidence that the application needs less CPU or memory. [S1]</p>
+<h2 id="4--cost-distinguish-the-invoice-from-its-allocation">4 · Cost: distinguish the invoice from its allocation</h2>
+<p>The official OpenCost specification separates asset costs, workload costs, and treatment of idle/shared costs. CPU/memory workload allocation accounting generally uses the greater of request and usage; it is not a universal rule that providers bill each Pod solely by its requests. Provider billing and a chosen internal allocation policy answer different questions. [S4]</p>
+<p>This course uses an invented monthly example:</p>
+<pre><code class="language-text">3 Nodes × 0.25 currency units/hour × 730 hours = 547.50
+Other/shared costs                              120.00
+Illustrative total                              667.50
+</code></pre>
+<p>The hours and rates are assumptions, not a provider quote. Real analysis needs its pricing basis, period, discounts, storage, network, control-plane and other relevant charges. Define how shared overhead and intentional reserve are assigned to avoid misleading comparisons.</p>
+<p>A useful decision metric can be cost per successful business operation, provided its numerator and denominator cover the same period and scope. Cost per requested CPU alone does not reveal the quality or useful output of the service.</p>
+<h2 id="5--lab-identify-headroom-and-fragmentation">5 · Lab: identify headroom and fragmentation</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section capacity_cost
+</code></pre>
+<p>The script exhaustively packs these tiny CPU/memory inputs and checks the synthetic cost calculation. It is not a scheduler simulator or billing integration. It excludes affinity, storage, time-varying workload behavior and provider provisioning delay.</p>
+<p>In the <a href="../labs/45-52-staff/design-review.html">design worksheet</a>, record normal, rollout, one-Node-loss and combined scenarios. Explain whether reserve must already exist or may be provisioned within the recovery objective. Then choose a cost denominator that represents useful service.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Tradeoff</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Keep spare capacity</td>
+<td>Recurring cost</td>
+<td>Size it against explicit failure and startup objectives</td>
+</tr>
+<tr>
+<td>Depend on autoscaling</td>
+<td>Provisioning delay and supply constraints</td>
+<td>Measured recovery path and minimum ready capacity</td>
+</tr>
+<tr>
+<td>Consolidate aggressively</td>
+<td>More disruption and concentrated risk</td>
+<td>Respect workload constraints, SLOs and change budgets</td>
+</tr>
+<tr>
+<td>Lower requests</td>
+<td>Easier placement can conceal contention</td>
+<td>Usage distributions and load/service verification</td>
+</tr>
+<tr>
+<td>Attribute all idle as waste</td>
+<td>Can misclassify deliberate reserve</td>
+<td>Explain reserve ownership and allocation policy</td>
+</tr>
+</tbody></table>
+<p>At staff level, present a priced guarantee: assumptions, feasible placement, required headroom, time to usable service, cost attribution and the evidence that supports each claim. Kubernetes maximum-scale guidance is context for design, not a performance promise for your particular workload. [S3]</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Why do six model Pods fit two Nodes but seven need three?</li>
+<li>How many initial Nodes support seven model Pods after losing one?</li>
+<li>Can aggregate CPU suggest two Nodes while actual fit needs three?</li>
+<li>Does a tenant CPU quota cap every provider charge?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Only three Pods fit each Node&#39;s usable CPU budget.</li>
+<li>Four initial Nodes; three must remain available.</li>
+<li>Yes: the 1600m-on-3000m fragmentation example does exactly that.</li>
+<li>No. Quota admission and provider billing cover different dimensions.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The small packing cases and 667.50 calculation passed offline on <strong>28 November 2026</strong>. No real usage, load capacity, provider bill, autoscaler timing or savings were measured. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource management for Pods and containers</a> — requests, limits and scheduling/runtime behavior.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/">Node autoscaling</a> — supply, consolidation and constraints.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/setup/best-practices/cluster-large/">Considerations for large clusters</a> — worker/control-plane scale considerations.</li>
+<li><strong>[S4]</strong> <a href="https://opencost.io/docs/specification/">OpenCost specification</a> — the project&#39;s official cost model and allocation vocabulary.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0051-slos.html">SLOs</a> — state the useful outcome that capacity and release decisions should protect.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0049-multi-tenancy.html" rel="prev">← Previous: Multi-tenancy: choose the sharing boundary</a><a href="0051-slos.html" rel="next">Next: SLOs: turn user outcomes into an operating budget →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

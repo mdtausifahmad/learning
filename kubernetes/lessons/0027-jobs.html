@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jobs: completion, retries, and side effects · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Jobs: completion, retries, and side effects</h1></header><p class="import-note">Lesson 27 of 58 · Resources, placement and persistence · Prerequisite: <a href="0026-statefulsets.html">Lesson 26</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-27">Reading edition</a></p><p><strong>Problem → finite work → bounded retry and completion</strong> · About 40 minutes</p>
+<p><a href="0026-statefulsets.html">Previous: StatefulSets</a> · <a href="../index.html">Learning journey</a> · <a href="0028-cronjobs.html">Next: CronJobs</a></p>
+<p>Canvas frame <strong>27 · Jobs — completion, retries and side effects</strong></p>
+<p><strong>Analogy:</strong> A Job is like a task card with a completion condition and bounded retries.</p>
+<p><strong>Where it breaks:</strong> Retrying a task can repeat an external side effect.</p>
+<p><strong>Web thread:</strong> A finite <code>web</code> maintenance or report task belongs in a Job, not in the long-running frontend Deployment. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-this-program-should-finish">1 · The problem: this program should finish</h2>
+<p>An import, report, or migration should execute to completion and stop. If its machine disappears, another attempt may be useful. But keeping a fixed number of service processes alive forever is the wrong target.</p>
+<p>A standalone Pod has no workload controller tracking completion intent. A Deployment maintains running replicas and its normal restart behavior does not model a finished task. A <strong>Job</strong> reconciles finite work toward a required completion outcome, with configurable retry, parallelism, and termination controls. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 27"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Job</strong>Job report: completions=1</div><div class="trace-actor"><strong>2. Pod attempt</strong>Attempt A fails; attempt B starts</div><div class="trace-actor"><strong>3. Durable side effect</strong>Unique report key prevents duplicate publication</div><div class="trace-actor"><strong>4. Completion</strong>Job condition Complete</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Declare finite work">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Retry failed execution">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Protect the effect">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Report completion">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The objective is successful completion, unlike a long-running Deployment.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Job: Declare finite work.</strong> Job report: completions=1. The objective is successful completion, unlike a long-running Deployment.</li><li><strong>Pod attempt: Retry failed execution.</strong> Attempt A fails; attempt B starts. Retries can duplicate work and sometimes overlap; execution identity is not a business transaction.</li><li><strong>Durable side effect: Protect the effect.</strong> Unique report key prevents duplicate publication. Use application idempotency or durable transactional boundaries where repeating a side effect is unsafe.</li><li><strong>Completion: Report completion.</strong> Job condition Complete. A successful process exit is execution evidence. Verify that the required business output exists and is correct.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":27,"actors":["Job","Pod attempt","Durable side effect","Completion"],"steps":[{"actor":0,"title":"Declare finite work","state":"Job report: completions=1","why":"The objective is successful completion, unlike a long-running Deployment."},{"actor":1,"title":"Retry failed execution","state":"Attempt A fails; attempt B starts","why":"Retries can duplicate work and sometimes overlap; execution identity is not a business transaction."},{"actor":2,"title":"Protect the effect","state":"Unique report key prevents duplicate publication","why":"Use application idempotency or durable transactional boundaries where repeating a side effect is unsafe."},{"actor":3,"title":"Report completion","state":"Job condition Complete","why":"A successful process exit is execution evidence. Verify that the required business output exists and is correct."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/27-jobs.png" alt="Job diagram: three logical task indexes progress through successful, failed/retried, and queued execution; completion count, intended parallelism, retry bounds, runtime deadline, and cleanup are separate concerns."></details>
+<p><a href="../diagrams/markdown/27-jobs.png">Full-size diagram</a> · <a href="../diagrams/27-jobs.svg">Vector SVG</a> · <a href="../diagrams/27-jobs.excalidraw">Editable frame</a></p>
+<p>The task index is logical work identity. A Pod is an attempt to execute work. Conflating them makes duplicate side effects easy to overlook.</p>
+<h2 id="2--read-the-controls-as-separate-questions">2 · Read the controls as separate questions</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Question answered</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>completions</code></td>
+<td>How many successful completions are required?</td>
+</tr>
+<tr>
+<td><code>parallelism</code></td>
+<td>How much active execution is intended concurrently?</td>
+</tr>
+<tr>
+<td><code>completionMode</code></td>
+<td>Count unindexed successes or track indexed logical tasks?</td>
+</tr>
+<tr>
+<td>Pod <code>restartPolicy</code></td>
+<td>Does this Pod restart its container after failure?</td>
+</tr>
+<tr>
+<td><code>backoffLimit</code></td>
+<td>How much failure retry is allowed under this Job&#39;s retry model?</td>
+</tr>
+<tr>
+<td><code>activeDeadlineSeconds</code></td>
+<td>How long may this Job remain active?</td>
+</tr>
+<tr>
+<td><code>ttlSecondsAfterFinished</code></td>
+<td>When may finished Job objects be cleaned up?</td>
+</tr>
+</tbody></table>
+<p>Where each field sits (from the lab&#39;s <a href="../labs/20-29-resources/jobs.yaml">Indexed Job</a>):</p>
+<pre><code class="language-yaml">apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-indexed
+spec:                           # Job-level controls
+  completionMode: Indexed
+  completions: 3
+  parallelism: 2
+  backoffLimit: 1
+  activeDeadlineSeconds: 90
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:                       # Pod-level controls
+      restartPolicy: Never
+      containers:
+      - name: app
+        image: docker.io/library/busybox:1.37.0
+        command: [sh, -c, &#39;printf &quot;completed task index %s\n&quot; &quot;$JOB_COMPLETION_INDEX&quot;&#39;]
+</code></pre>
+<p>For Job Pods, use <code>Never</code> or <code>OnFailure</code>, not <code>Always</code>. With Never, failed attempts remain separate Pods and are easier to inspect. OnFailure can retry the container within the same Pod; Job-level replacement is another layer. [S1]</p>
+<p><code>parallelism</code> is not a guarantee that exactly N processes run at every instant. Capacity, failure handling, terminating Pods, and controller behavior affect actual execution. Even a Job with one completion and parallelism one may start the same program more than once. [S1]</p>
+<h3 id="indexed-work">Indexed work</h3>
+<p>An Indexed Job with three completions has logical indexes 0, 1, and 2. Workers can use <code>JOB_COMPLETION_INDEX</code> to select their partition. The controller tracks completed indexes. Duplicate attempts for an index are still possible; an index is not a universal exactly-once execution lock. The worker&#39;s partitioning and side-effect protocol must remain correct under retries. [S1]</p>
+<h2 id="3--architecture-fit-execution-evidence-versus-durable-outcome">3 · Architecture fit: execution evidence versus durable outcome</h2>
+<p>The Job controller creates Pods and observes completion/failure through the API. The scheduler places each unscheduled Pod. Kubelet starts its containers and reports their state. These loops remain separate from the task&#39;s database writes, messages, files, or external requests.</p>
+<p>A worker can commit a business effect and then lose connectivity or crash before Kubernetes records successful termination. Retrying may repeat that effect. Exit success can also be misleading if the program returns zero before its intended durable effect actually completes.</p>
+<p>Therefore, design retries around a durable task identity, idempotent operations, deduplication, or appropriate transactional coordination. The required mechanism depends on the business system. The Kubernetes Job API does not supply an atomic transaction across Pod completion and your external database. [S1]</p>
+<h2 id="4--lab-complete-three-indexes-and-stop-a-bounded-failure">4 · Lab: complete three indexes and stop a bounded failure</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/jobs.yaml&quot;
+k -n resources-lab wait --for=condition=Complete job/batch-indexed --timeout=120s
+k -n resources-lab wait --for=condition=Failed job/batch-fail --timeout=120s
+k -n resources-lab get jobs
+k -n resources-lab get pods -l lesson=batch
+</code></pre>
+<p>The <a href="../labs/20-29-resources/jobs.yaml">Indexed Job</a> requests three completions and parallelism two. Each worker prints its index and exits successfully. Inspect the controller&#39;s completion evidence:</p>
+<pre><code class="language-bash">k -n resources-lab get job batch-indexed -o jsonpath=&#39;{.status.completedIndexes}{&quot;\n&quot;}{.status.succeeded}{&quot;\n&quot;}&#39;
+k -n resources-lab logs -l batch.kubernetes.io/job-name=batch-indexed --prefix
+k -n resources-lab describe job batch-fail
+</code></pre>
+<p><code>batch-fail</code> intentionally exits nonzero, uses Never and <code>backoffLimit: 1</code>, and also has an overall deadline. Expect two failed Pods (the first attempt plus one retry) and a <code>BackoffLimitExceeded</code> reason. This is a teaching outcome, not an unexpected broken application.</p>
+<p>The successful Job should report completed indexes <code>0-2</code> and three successes. Neither fixture performs a real business side effect, so these results cannot verify an exactly-once payment/import protocol.</p>
+<p>Reapplying an already completed Job does not mean “run it again.” For a new run, create a new Job identity, or use the verifier&#39;s explicit reset of these named teaching Jobs:</p>
+<pre><code class="language-bash">python3 scripts/verify-resource-lessons.py --section jobs
+</code></pre>
+<p>It deletes and recreates only <code>batch-indexed</code> and <code>batch-fail</code> in the course namespace. Completed fixtures have a one-day TTL so evidence is available for inspection without indefinite retention.</p>
+<h2 id="5--tradeoffs-and-related-concepts">5 · Tradeoffs and related concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Retry interrupted finite work</td>
+<td>Attempts can repeat external effects</td>
+<td>Durable task IDs and idempotency/deduplication</td>
+</tr>
+<tr>
+<td>Parallel execution</td>
+<td>Shared dependencies can overload before the cluster does</td>
+<td>Requests, quotas, concurrency budgets, and rate control</td>
+</tr>
+<tr>
+<td>Bounded retry/deadline</td>
+<td>A failed Job still needs an owner and recovery decision</td>
+<td>Alerts, diagnostic retention, and explicit replay procedures</td>
+</tr>
+<tr>
+<td>Indexed partitions</td>
+<td>Data partitioning and duplicate-index safety remain application concerns</td>
+<td>Durable checkpoints and partition-aware workers</td>
+</tr>
+<tr>
+<td>Automatic cleanup</td>
+<td>Deleting evidence too early hinders diagnosis</td>
+<td>Central logs and deliberate retention</td>
+</tr>
+</tbody></table>
+<p>Advanced Job features include failure policies, per-index retry controls, suspension, and other versioned capabilities. Start with the business retry contract before adding control fields. More retry capacity does not repair a deterministic bad input or make a non-idempotent operation safe. [S1]</p>
+<p>A Pod UID is attempt identity, not a business deduplication key; define a durable task ID that survives retries.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>A worker commits a payment, then dies before reporting success. Can the Job retry it?</li>
+<li>Does parallelism one guarantee exactly-once execution?</li>
+<li>Does TTL limit how long the running task may execute?</li>
+<li>Does applying an unchanged completed Job create a fresh execution?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Yes. The application must prevent duplicate business effects.</li>
+<li>No.</li>
+<li>No. TTL handles cleanup after finishing; activeDeadlineSeconds bounds active Job duration.</li>
+<li>No. Use deliberate new-run identity or an explicit fixture reset.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p><code>batch-indexed</code> is Complete with indexes 0–2 and three successes; <code>batch-fail</code> is Failed with <code>BackoffLimitExceeded</code> and two failed Pods. Exactly-once business effects are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Jobs</a> — completions, parallelism, indexes, retry behavior, deadlines, cleanup, and duplicate-execution implications.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0028-cronjobs.html">CronJobs</a> — add a calendar trigger and reason about lateness and overlap.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0026-statefulsets.html" rel="prev">← Previous: StatefulSets: stable identity and per-member storage</a><a href="0028-cronjobs.html" rel="next">Next: CronJobs: calendar intent, lateness, and overlap →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

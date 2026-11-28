@@ -1,0 +1,44 @@
+# Standalone samples deliberately use app=selector-sample, outside web's selector.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sample-a
+  namespace: visual-dev
+  labels:
+    app: selector-sample
+    environment: dev
+    tier: frontend
+spec:
+  containers:
+    - name: sample
+      image: registry.k8s.io/e2e-test-images/agnhost:2.53
+      command: ["/agnhost", "pause"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sample-b
+  namespace: visual-dev
+  labels:
+    app: selector-sample
+    environment: staging
+    tier: backend
+spec:
+  containers:
+    - name: sample
+      image: registry.k8s.io/e2e-test-images/agnhost:2.53
+      command: ["/agnhost", "pause"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sample-c
+  namespace: visual-dev
+  labels:
+    app: selector-sample
+    tier: frontend
+spec:
+  containers:
+    - name: sample
+      image: registry.k8s.io/e2e-test-images/agnhost:2.53
+      command: ["/agnhost", "pause"]

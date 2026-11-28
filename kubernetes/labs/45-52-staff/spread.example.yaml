@@ -1,0 +1,9 @@
+# Pod-spec fragment only. This is not a complete object for kubectl apply.
+# At least three eligible domains are expected by this illustrative hard policy.
+topologySpreadConstraints:
+- maxSkew: 1
+  minDomains: 3
+  topologyKey: topology.kubernetes.io/zone
+  whenUnsatisfiable: DoNotSchedule
+  labelSelector:
+    matchLabels: {app: web}

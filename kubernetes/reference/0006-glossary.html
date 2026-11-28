@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kubernetes guide glossary · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Kubernetes guide glossary</h1></header><h1 id="kubernetes-guide-glossary">Kubernetes guide glossary</h1>
+<p>Use this as a retrieval aid, not as a substitute for the lesson that explains each mechanism.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Working meaning</th>
+<th>First lesson</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API object</td>
+<td>A versioned record with identity, desired spec, and reported status</td>
+<td><a href="../lessons/0006-api-objects-spec-status.html">06</a></td>
+</tr>
+<tr>
+<td>Reconciliation</td>
+<td>Repeatedly compare observed state with declared intent and act toward the target</td>
+<td><a href="../lessons/0001-what-kubernetes-does.html">01</a></td>
+</tr>
+<tr>
+<td>Container image</td>
+<td>Packaged filesystem and metadata used to create a container</td>
+<td><a href="../lessons/0002-containers-images-registries.html">02</a></td>
+</tr>
+<tr>
+<td>Pod</td>
+<td>Smallest ordinary scheduling unit; containers in it share selected resources</td>
+<td><a href="../lessons/0003-pods.html">03</a></td>
+</tr>
+<tr>
+<td>Node</td>
+<td>A machine registered to a cluster and able to run Pods</td>
+<td><a href="../lessons/0004-nodes-clusters.html">04</a></td>
+</tr>
+<tr>
+<td>Control plane</td>
+<td>API and control components that record and act on cluster state</td>
+<td><a href="../lessons/0005-control-plane-components.html">05</a></td>
+</tr>
+<tr>
+<td>Namespace</td>
+<td>Scope for namespaced API objects and a policy attachment point</td>
+<td><a href="../lessons/0008-namespaces.html">08</a></td>
+</tr>
+<tr>
+<td>Label</td>
+<td>Key/value metadata used to identify objects</td>
+<td><a href="../lessons/0009-labels-selectors.html">09</a></td>
+</tr>
+<tr>
+<td>Selector</td>
+<td>A rule a consumer evaluates to choose matching objects</td>
+<td><a href="../lessons/0009-labels-selectors.html">09</a></td>
+</tr>
+<tr>
+<td>Owner reference</td>
+<td>UID-based relationship recording an object&#39;s controller/owner</td>
+<td><a href="../lessons/0010-deployments-replicasets.html">10</a></td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Controller-managed declarative application updates using ReplicaSets</td>
+<td><a href="../lessons/0010-deployments-replicasets.html">10</a></td>
+</tr>
+<tr>
+<td>ReplicaSet</td>
+<td>Controller that maintains a target number of matching Pods</td>
+<td><a href="../lessons/0010-deployments-replicasets.html">10</a></td>
+</tr>
+<tr>
+<td>Pod UID</td>
+<td>Identity of one Pod incarnation</td>
+<td><a href="../lessons/0011-pod-lifecycle.html">11</a></td>
+</tr>
+<tr>
+<td>Readiness</td>
+<td>Observation that a container/Pod is currently eligible for use under configured rules</td>
+<td><a href="../lessons/0012-probes-readiness.html">12</a></td>
+</tr>
+<tr>
+<td>CNI</td>
+<td>Interface used by runtimes to integrate container networking</td>
+<td><a href="../lessons/0013-pod-networking.html">13</a></td>
+</tr>
+<tr>
+<td>Service</td>
+<td>Stable access abstraction for a backend set or other configured target</td>
+<td><a href="../lessons/0014-services-endpointslices.html">14</a></td>
+</tr>
+<tr>
+<td>EndpointSlice</td>
+<td>API representation of a subset of Service endpoints and their conditions</td>
+<td><a href="../lessons/0014-services-endpointslices.html">14</a></td>
+</tr>
+<tr>
+<td>Cluster DNS</td>
+<td>Name-resolution service for cluster resource records</td>
+<td><a href="../lessons/0015-dns.html">15</a></td>
+</tr>
+<tr>
+<td>Gateway API</td>
+<td>Routing API with resources interpreted by an installed controller</td>
+<td><a href="../lessons/0016-gateway-ingress.html">16</a></td>
+</tr>
+<tr>
+<td>Ingress</td>
+<td>Stable API for HTTP(S) routing intent; an implementation is required</td>
+<td><a href="../lessons/0016-gateway-ingress.html">16</a></td>
+</tr>
+<tr>
+<td>NetworkPolicy</td>
+<td>API rules selecting Pods and describing allowed traffic directions</td>
+<td><a href="../lessons/0017-networkpolicy.html">17</a></td>
+</tr>
+<tr>
+<td>ConfigMap</td>
+<td>API object for non-confidential configuration data</td>
+<td><a href="../lessons/0018-configmaps.html">18</a></td>
+</tr>
+<tr>
+<td>Secret</td>
+<td>API object for sensitive configuration data; access and storage protections are separate</td>
+<td><a href="../lessons/0019-secrets.html">19</a></td>
+</tr>
+<tr>
+<td>Request</td>
+<td>Resource budget used in scheduling/accounting and other decisions</td>
+<td><a href="../lessons/0020-requests-limits.html">20</a></td>
+</tr>
+<tr>
+<td>Limit</td>
+<td>Runtime resource boundary with resource-specific enforcement behavior</td>
+<td><a href="../lessons/0020-requests-limits.html">20</a></td>
+</tr>
+<tr>
+<td>QoS class</td>
+<td>Classification derived from admitted CPU/memory settings</td>
+<td><a href="../lessons/0021-qos-eviction.html">21</a></td>
+</tr>
+<tr>
+<td>Eviction</td>
+<td>Termination through a specific kubelet or API policy path</td>
+<td><a href="../lessons/0021-qos-eviction.html">21</a></td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>Component that selects a Node for an unscheduled Pod</td>
+<td><a href="../lessons/0022-scheduling.html">22</a></td>
+</tr>
+<tr>
+<td>Affinity</td>
+<td>Hard or preferred placement relationship</td>
+<td><a href="../lessons/0023-affinity-topology.html">23</a></td>
+</tr>
+<tr>
+<td>Taint / toleration</td>
+<td>Node repulsion rule and Pod-side matching permission</td>
+<td><a href="../lessons/0024-taints-tolerations.html">24</a></td>
+</tr>
+<tr>
+<td>PersistentVolumeClaim (PVC)</td>
+<td>Namespaced request for storage</td>
+<td><a href="../lessons/0025-persistent-storage.html">25</a></td>
+</tr>
+<tr>
+<td>PersistentVolume (PV)</td>
+<td>Cluster storage resource bound to a claim</td>
+<td><a href="../lessons/0025-persistent-storage.html">25</a></td>
+</tr>
+<tr>
+<td>StatefulSet</td>
+<td>Controller for Pods needing stable identity and ordered semantics</td>
+<td><a href="../lessons/0026-statefulsets.html">26</a></td>
+</tr>
+<tr>
+<td>Job</td>
+<td>Controller that tracks finite work toward completion</td>
+<td><a href="../lessons/0027-jobs.html">27</a></td>
+</tr>
+<tr>
+<td>CronJob</td>
+<td>Schedule that creates Jobs approximately at configured times</td>
+<td><a href="../lessons/0028-cronjobs.html">28</a></td>
+</tr>
+<tr>
+<td>DaemonSet</td>
+<td>Controller that runs a Pod on each eligible Node</td>
+<td><a href="../lessons/0029-daemonsets.html">29</a></td>
+</tr>
+</tbody></table>
+<p><a href="../index.html">Back to the learning journey</a></p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0005-defaults-cheatsheet.html" rel="prev">← Previous: Kubernetes defaults cheat sheet</a><a href="0007-stage-1.html" rel="next">Next: Foundations: intent becomes execution — retrieval sheet →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>External traffic with Gateway API and Ingress · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>External traffic with Gateway API and Ingress</h1></header><p class="import-note">Lesson 16 of 58 · Connectivity and configuration · Prerequisite: <a href="0015-dns.html">Lesson 15</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0009-stage-3.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-16">Reading edition</a></p><p><strong>Problem → declarations → controller-managed traffic entry</strong> · About 40 minutes</p>
+<p><a href="0015-dns.html">Previous: DNS</a> · <a href="../index.html">Learning journey</a> · <a href="0017-networkpolicy.html">Next: NetworkPolicy</a></p>
+<p>Canvas frame <strong>16 · External traffic — Gateway API &amp; Ingress</strong></p>
+<p><strong>Analogy:</strong> A Gateway is like a building entrance with a route plan interpreted by facilities staff.</p>
+<p><strong>Where it breaks:</strong> API declarations do not themselves create a listener or data plane.</p>
+<p><strong>Web thread:</strong> The <code>web</code> route needs both recorded intent and a working controller-managed entry point. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-03">stage map</a></p>
+<h2 id="1--the-problem-internal-discovery-is-not-external-access">1 · The problem: internal discovery is not external access</h2>
+<p>Our clients inside Kubernetes can resolve and reach <code>web</code>. An outside browser still needs a reachable address, a listener, and a rule mapping its hostname/path to the application. HTTPS also needs an appropriate certificate and termination design.</p>
+<p>Port forwarding is useful for a temporary experiment, but depends on the local client process. A Service of type LoadBalancer can request an implementation-provided external entry point. For richer routing, <strong>Gateway API</strong> and <strong>Ingress</strong> declare how an installed controller should configure traffic-handling infrastructure. [S1, S2]</p>
+<p>The Kubernetes project recommends Gateway API for new routing designs. Ingress remains a stable API with stability guarantees, but its feature set is frozen. That does not make every Ingress installation stop working; it means new API capabilities develop elsewhere. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 16"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Route intent</strong>Host shop.example; path /web</div><div class="trace-actor"><strong>2. Gateway controller</strong>Controller accepts and programs route</div><div class="trace-actor"><strong>3. Data plane</strong>Listener forwards eligible requests</div><div class="trace-actor"><strong>4. Application Service</strong>Service web → ready backends</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Declare an HTTP route">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Reconcile implementation">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Receive external traffic">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Reach the application">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The API describes intended routing and references; this declaration alone opens no external port.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Route intent: Declare an HTTP route.</strong> Host shop.example; path /web. The API describes intended routing and references; this declaration alone opens no external port.</li><li><strong>Gateway controller: Reconcile implementation.</strong> Controller accepts and programs route. The relevant CRDs, controller, permissions and attachment rules must exist.</li><li><strong>Data plane: Receive external traffic.</strong> Listener forwards eligible requests. A reachable load balancer or proxy implements the data path; inspect addresses and conditions.</li><li><strong>Application Service: Reach the application.</strong> Service web → ready backends. Gateway or Ingress routing still depends on backend discovery, policy and application readiness.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":16,"actors":["Route intent","Gateway controller","Data plane","Application Service"],"steps":[{"actor":0,"title":"Declare an HTTP route","state":"Host shop.example; path /web","why":"The API describes intended routing and references; this declaration alone opens no external port."},{"actor":1,"title":"Reconcile implementation","state":"Controller accepts and programs route","why":"The relevant CRDs, controller, permissions and attachment rules must exist."},{"actor":2,"title":"Receive external traffic","state":"Listener forwards eligible requests","why":"A reachable load balancer or proxy implements the data path; inspect addresses and conditions."},{"actor":3,"title":"Reach the application","state":"Service web → ready backends","why":"Gateway or Ingress routing still depends on backend discovery, policy and application readiness."}]}</script></section><section class="live-sim" data-sim="service" aria-label="Service backend membership"><h3>Service backend membership</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/16-gateway-ingress.png" alt="External traffic diagram: GatewayClass, Gateway, and HTTPRoute references are compared with IngressClass and Ingress; a separate controller-managed proxy or load balancer carries actual traffic to backends."></details>
+<p><a href="../diagrams/16-gateway-ingress.png">Full-size diagram</a> · <a href="../diagrams/16-gateway-ingress.svg">Vector SVG</a> · <a href="../diagrams/16-gateway-ingress.excalidraw">Editable frame</a></p>
+<p>The upper arrows are object references. Requests do not traverse a GatewayClass object, then a Gateway object, then a Route object as if these were three network appliances. Controllers interpret those declarations and program a data plane.</p>
+<h2 id="2--three-layers-to-keep-separate">2 · Three layers to keep separate</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Example</th>
+<th>What it establishes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API schema and declarations</td>
+<td>Gateway API resource definitions; Gateway, HTTPRoute, Ingress</td>
+<td>What can be requested and recorded</td>
+</tr>
+<tr>
+<td>Controller</td>
+<td>A compatible installed implementation</td>
+<td>Reconciliation, status reporting, and infrastructure configuration</td>
+</tr>
+<tr>
+<td>Data plane</td>
+<td>Actual proxy, load balancer, listener, or provider infrastructure</td>
+<td>Receives connections and forwards application traffic</td>
+</tr>
+</tbody></table>
+<p>Installing resource definitions alone does not create a functioning Gateway data plane. An accepted Ingress object alone does not implement its routing rule. The environment must supply the appropriate controller and reachable infrastructure. [S1, S3, S4]</p>
+<p>Ingress (<code>networking.k8s.io/v1</code>) is built into Kubernetes. Gateway API kinds are custom resources defined by CRDs that must be installed separately; a compatible controller and data plane are separate requirements. [S1, S2, S3]</p>
+<h2 id="3--gateway-api-separates-responsibilities">3 · Gateway API separates responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Scope</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>GatewayClass</strong></td>
+<td>Cluster</td>
+<td>Identifies a class of Gateways associated with an implementation/controller contract</td>
+</tr>
+<tr>
+<td><strong>Gateway</strong></td>
+<td>Namespaced</td>
+<td>Requests listeners and traffic-handling infrastructure under a class; defines Route attachment constraints</td>
+</tr>
+<tr>
+<td><strong>HTTPRoute</strong></td>
+<td>Namespaced</td>
+<td>Defines HTTP hostname/match/routing behavior and backend references</td>
+</tr>
+</tbody></table>
+<p>These boundaries support infrastructure providers, cluster/platform operators, and application owners having different responsibilities. They do not by themselves configure your RBAC ownership model. [S3]</p>
+<p>A Gateway listener and HTTPRoute connect the pieces. This listener excerpt matches the Route below; <code>example</code> is a placeholder, so do not apply it as-is:</p>
+<pre><code class="language-yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web-edge
+  namespace: connectivity-lab
+spec:
+  gatewayClassName: example
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+</code></pre>
+<p>The HTTPRoute refers to this listener by <code>web-edge</code> and <code>sectionName: http</code>:</p>
+<pre><code class="language-yaml">apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web
+  namespace: connectivity-lab
+spec:
+  parentRefs:
+    - name: web-edge
+      sectionName: http
+  hostnames: [web.example.test]
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: web
+          port: 80
+</code></pre>
+<p>The parent is a Gateway listener; <code>backendRefs.port</code> refers to the Service port. An implementation may forward to discovered backend endpoints without sending packets through a separate Service-IP hop. The portable intent is to route to that Service backend contract. [S3, S4]</p>
+<h3 id="attachment-trust-and-backend-trust-are-distinct">Attachment trust and backend trust are distinct</h3>
+<p>A listener&#39;s <code>allowedRoutes</code> controls which Routes can attach. Cross-namespace Route attachment requires the appropriate Gateway configuration. A covered cross-namespace backend reference uses a <strong>ReferenceGrant</strong> in the target namespace to authorize that reference. Configuring attachment does not automatically authorize a Route to reference every other namespace&#39;s backends. [S3, S5]</p>
+<p>Keep routing permission separate from application authentication and NetworkPolicy. A permitted Route reference is not proof that a particular user&#39;s request is authorized or that the proxy-to-backend network path is allowed.</p>
+<h2 id="4--ingress-expresses-a-related-older-contract">4 · Ingress expresses a related, older contract</h2>
+<p>An <code>Ingress</code> commonly specifies HTTP/HTTPS host and path rules pointing to Services. <code>ingressClassName</code> references an <code>IngressClass</code>, whose controller contract identifies an implementation. Implementations also use configuration and annotations that may not be portable. [S1]</p>
+<pre><code class="language-text">IngressClass → implementation
+Ingress host/path/TLS intent → controller reconciliation
+external client → real entry point → application backend
+</code></pre>
+<p>Ingress is not a universal arbitrary TCP/UDP routing API. Other Service exposure mechanisms and supported Gateway Route types address other requirements. Check the selected implementation and conformance/support level for the protocols and features you need. [S1, S3]</p>
+<h2 id="5--lab-check-prerequisites-not-external-routing">5 · Lab: check prerequisites, not external routing</h2>
+<p>This local lab checks API prerequisites and Ingress schema validation only; it does not test a working external route. It provides <a href="../labs/13-19-connectivity/gateway-example.yaml">Gateway templates</a> and an <a href="../labs/13-19-connectivity/ingress-example.yaml">Ingress example</a>. Their <code>example</code> class/controller names are placeholders. A real platform should supply the appropriate class and implementation settings.</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/13-19-connectivity/env.sh
+k api-resources --api-group=gateway.networking.k8s.io
+k get ingressclasses
+k apply --dry-run=server -f &quot;$COURSE_LAB/ingress-example.yaml&quot;
+</code></pre>
+<p>In the checked local cluster, Gateway API resources were absent. The Ingress passed server-side dry-run validation, but that test did not install a controller, allocate an external address, configure DNS, or send a request. No external routing success is claimed.</p>
+<h3 id="on-a-controller-equipped-environment">On a controller-equipped environment</h3>
+<p>Use the chosen implementation&#39;s official installation and compatibility guidance, starting from the <a href="https://gateway-api.sigs.k8s.io/guides/getting-started/">Gateway API getting-started guide</a>. Then:</p>
+<ol>
+<li>Identify the provided GatewayClass and supported features; adapt the example to that class.</li>
+<li>Create the intended Gateway/listener and attach the HTTPRoute under its allowed attachment rules.</li>
+<li>Inspect resource status, observed generations, listener conditions, and Route parent conditions. <code>Accepted</code>, <code>Programmed</code>, and <code>ResolvedRefs</code> answer different questions where defined.</li>
+<li>Verify the provisioned reachable address and the backend Service&#39;s ready EndpointSlices.</li>
+<li>Send a request with the intended hostname/path. For HTTP testing against a known address, an example form is <code>curl -H &#39;Host: web.example.test&#39; http://ADDRESS/hostname</code>.</li>
+<li>For HTTPS, use the intended hostname, trust chain, TLS configuration, and client behavior; also establish the external DNS record or an explicit test-time name override. [S3, S4, S5]</li>
+</ol>
+<p>This is a validation sequence, not a command that assumes an arbitrary laptop already has a provider load balancer. Existing HTTP readiness from inside the cluster remains useful backend evidence, but is not a complete external test.</p>
+<h2 id="6--tradeoffs-and-design-choices">6 · Tradeoffs and design choices</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Benefit</th>
+<th>Cost or remaining problem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Port forwarding</td>
+<td>Fast local debugging</td>
+<td>Temporary client process and selected endpoint</td>
+</tr>
+<tr>
+<td>LoadBalancer Service</td>
+<td>Simple transport exposure with an implementation</td>
+<td>Provisioning, address allocation, provider behavior, cost</td>
+</tr>
+<tr>
+<td>Ingress</td>
+<td>Established HTTP routing ecosystem</td>
+<td>Frozen API; implementation-specific extensions and operational lifecycle</td>
+</tr>
+<tr>
+<td>Gateway API</td>
+<td>Richer contracts, role separation, attachment model</td>
+<td>Additional resource types, controller compatibility, feature support, and ownership decisions</td>
+</tr>
+<tr>
+<td>Shared edge infrastructure</td>
+<td>Central operational control and reuse</td>
+<td>Blast radius, noisy neighbors, delegation, TLS ownership, and routing conflicts</td>
+</tr>
+</tbody></table>
+<p>An edge entry point does not finish the security design. Consider external DNS, certificate issuance and renewal, network policy, source-address handling, authentication, authorization, rate control, and backend protocol expectations at their appropriate layers.</p>
+<p>Evaluate both API portability and operational portability. A portable Route manifest can still rely on implementation-specific capacity, address, TLS, or observability behavior.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does creating Gateway API resource definitions create a public listener?</li>
+<li>Does a valid Ingress imply its controller is installed?</li>
+<li>Does <code>allowedRoutes</code> automatically authorize every cross-namespace backend reference?</li>
+<li>Does a successful internal Service request prove HTTPS works from an external client?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Definitions, controllers, and data planes are separate layers.</li>
+<li>No.</li>
+<li>No. Attachment and covered backend-reference trust use different mechanisms.</li>
+<li>No. The entry point, routing, DNS, and TLS still need evidence.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>Gateway API discovery shows whether its CRDs are installed; the Ingress example can be checked against the built-in schema with server-side dry run. Neither check demonstrates external routing. <a href="../labs/13-19-connectivity/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/ingress/">Ingress</a> and <a href="https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/">Ingress controllers</a> — routing, implementation requirements, and frozen API status.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/gateway/">Kubernetes Gateway API overview</a> — API roles and traffic entry concepts.</li>
+<li><strong>[S3]</strong> <a href="https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/">Gateway API resource model</a> — classes, Gateways, Routes, attachment, and roles.</li>
+<li><strong>[S4]</strong> <a href="https://gateway-api.sigs.k8s.io/guides/http-routing/">HTTP routing</a> and <a href="https://gateway-api.sigs.k8s.io/guides/multiple-ns/">cross-namespace routing</a> — concrete object relationships and delegation.</li>
+<li><strong>[S5]</strong> <a href="https://gateway-api.sigs.k8s.io/references/spec/">Gateway API specification</a> — status conditions, ReferenceGrant, and resource field contracts.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0017-networkpolicy.html">NetworkPolicy</a> — control permitted Pod connections independently of whether a route has been declared.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Name resolution, packet delivery, request handling and configuration adoption need separate evidence.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0015-dns.html" rel="prev">← Previous: DNS: names to network targets</a><a href="0017-networkpolicy.html" rel="next">Next: NetworkPolicy: select, isolate, and allow →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

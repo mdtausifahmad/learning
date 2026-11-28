@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>What Kubernetes does · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>What Kubernetes does</h1></header><p class="import-note">Lesson 1 of 58 · Foundations: intent becomes execution · Prerequisites: shell basics and a simple HTTP application. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-1">Reading edition</a></p><p><strong>Desired state and reconciliation</strong> · Foundations · About 20 minutes · No cluster required</p>
+<p><a href="../index.html">Learning journey</a> · Canvas frame <strong>01 · What Kubernetes does — desired state &amp; reconciliation</strong> · <a href="../diagrams/01-what-kubernetes-does.excalidraw">Editable frame</a></p>
+<p>By the end, you should be able to trace a request for two application replicas from your intent to running containers, then explain what happens when one Pod is deleted.</p>
+<p><strong>Web thread:</strong> Start with the same <code>web</code> workload as a desired outcome; later lessons will add its implementation pieces one at a time. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="start-with-the-picture">Start with the picture</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 1"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. API server</strong>web.spec.replicas = 2</div><div class="trace-actor"><strong>2. Deployment controller</strong>ReplicaSet web-a: desired = 2</div><div class="trace-actor"><strong>3. ReplicaSet controller</strong>Pod B deleted → create Pod C</div><div class="trace-actor"><strong>4. Kubelet/runtime</strong>Pod A + Pod C become Ready</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Record intent">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Select a revision">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Replace missing work">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Run assigned work">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Accepting the Deployment records a target; it does not start containers.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>API server: Record intent.</strong> web.spec.replicas = 2. Accepting the Deployment records a target; it does not start containers.</li><li><strong>Deployment controller: Select a revision.</strong> ReplicaSet web-a: desired = 2. The Deployment controller manages revision-specific ReplicaSets through the API.</li><li><strong>ReplicaSet controller: Replace missing work.</strong> Pod B deleted → create Pod C. The ReplicaSet still targets two. C has a new UID and still needs scheduling.</li><li><strong>Kubelet/runtime: Run assigned work.</strong> Pod A + Pod C become Ready. Given feasible placement and successful startup, execution catches up with intent. Recovery is not instantaneous.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":1,"actors":["API server","Deployment controller","ReplicaSet controller","Kubelet/runtime"],"steps":[{"actor":0,"title":"Record intent","state":"web.spec.replicas = 2","why":"Accepting the Deployment records a target; it does not start containers."},{"actor":1,"title":"Select a revision","state":"ReplicaSet web-a: desired = 2","why":"The Deployment controller manages revision-specific ReplicaSets through the API."},{"actor":2,"title":"Replace missing work","state":"Pod B deleted → create Pod C","why":"The ReplicaSet still targets two. C has a new UID and still needs scheduling."},{"actor":3,"title":"Run assigned work","state":"Pod A + Pod C become Ready","why":"Given feasible placement and successful startup, execution catches up with intent. Recovery is not instantaneous."}]}</script></section><section class="live-sim" data-sim="reconcile" aria-label="Desired state and replacement"><h3>Desired state and replacement</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/01-what-kubernetes-does.png" alt="Excalidraw: desired state enters through the API, controllers reconcile, and workers run containers; deleting Pod B leads to a new Pod C."></details>
+<p><a href="../diagrams/01-what-kubernetes-does.png">Open the full-size image</a> · <a href="../diagrams/01-what-kubernetes-does.svg">Vector SVG</a> or <a href="../diagrams/01-what-kubernetes-does.excalidraw">edit the frame in Excalidraw</a>. The image is an export of the editable Excalidraw frame, rather than a separate drawing.</p>
+<p>Read left to right: <strong>declare → reconcile → run</strong>. Then read the three snapshots at the bottom. These are teaching stages; they do not mean Kubernetes is one centralized script executing all work in a fixed sequence.</p>
+<h2 id="the-problem-before-the-vocabulary">The problem before the vocabulary</h2>
+<p>Imagine you have a small web application. Packaging it as a container makes it possible to distribute and run the application. But a running service raises more questions: which machine should run it, what happens when an instance disappears, and how do you keep the requested number of instances running?</p>
+<p>Kubernetes is an open source platform for managing containerized workloads and services using declarative configuration and automation. Its building blocks support placement, scaling, service discovery, storage orchestration, and recovery. It does not build your application from source or prescribe your CI/CD, logging, and monitoring systems. [S1]</p>
+<p>For this lesson, focus on one responsibility: <strong>keep working toward the outcome you declared</strong>.</p>
+<h2 id="1--declare-the-outcome">1 · Declare the outcome</h2>
+<p>Suppose our desired outcome is:</p>
+<blockquote>
+<p>Run two replicas of the web application described by this Pod template.</p>
+</blockquote>
+<p>In Kubernetes, we can record that intent using a <strong>Deployment</strong>. Here is only the relevant fragment, not a complete manifest to apply:</p>
+<pre><code class="language-yaml">kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  # A complete Deployment also needs a selector and a Pod template.
+</code></pre>
+<p><code>spec.replicas: 2</code> describes what we want. It is not a report that two instances are already running. Many Kubernetes objects have a <code>spec</code> for desired state and a <code>status</code> for the state reported by system components. [S3]</p>
+<p>You can submit an object through the Kubernetes API. <code>kubectl</code> is one client that makes API calls for you. YAML is a convenient way to author a manifest; the server stores API objects, not your local YAML file. The API server exposes the cluster API, with API data persisted in etcd. [S2, S3]</p>
+<p><strong>Point at the diagram:</strong> the declaration panel represents your intent. The Deployment icon represents an API object; it is not a process that runs your web code.</p>
+<h2 id="2--reconcile-observe-compare-act-repeat">2 · Reconcile: observe, compare, act, repeat</h2>
+<p>The official controller documentation uses a thermostat as an analogy: you set a desired temperature, the thermostat observes the current temperature, and it acts to reduce the difference. [S4]</p>
+<p>Our application&#39;s simplified comparison is:</p>
+<pre><code class="language-text">Desired: 2 application replicas
+Observed: 1 relevant Pod remains after a deletion
+Action: request another Pod
+Observe again as scheduling and startup proceed
+</code></pre>
+<p>The work is divided among components. For this Deployment example:</p>
+<ol>
+<li><strong>The API server accepts and records a valid request.</strong> The desired Deployment becomes shared cluster state.</li>
+<li><strong>The Deployment controller manages a ReplicaSet.</strong> A Deployment manages ReplicaSets, which manage the Pods for its revisions. [S5]</li>
+<li><strong>The ReplicaSet controller creates the needed Pod objects through the API.</strong> A Pod object describes work to run; creating it does not itself execute a container. [S4, S5]</li>
+<li><strong>The scheduler selects nodes for unassigned Pods.</strong> It records placement through the API. [S2, S6]</li>
+<li><strong>The kubelet on each selected node works to run its assigned Pods.</strong> It uses a container runtime to run the containers, and reports Pod status to the API server. [S2, S6]</li>
+</ol>
+<p>The components continue reacting as state changes. The arrows around the API server show this shared coordination surface. They do not mean that controllers or the scheduler call etcd directly, or that the scheduler starts containers.</p>
+<p>For now, treat a <strong>Pod</strong> as the unit that contains one or more containers and is assigned to a node. Our example uses one web container in each Pod. We will study containers, Pods, and each controller separately in later lessons. [S6]</p>
+<h2 id="3--run-connect-the-concept-to-the-architecture">3 · Run: connect the concept to the architecture</h2>
+<p>Go back to <strong>01 · Kubernetes cluster architecture</strong> and locate the same parts. Then use <strong>02 · Kubernetes component hierarchy</strong> to find Pods and containers.</p>
+<table>
+<thead>
+<tr>
+<th>Place in the architecture</th>
+<th>Responsibility in this example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Outside the cluster: you and an API client</td>
+<td>Submit or change the desired Deployment</td>
+</tr>
+<tr>
+<td>Control plane: API server and etcd</td>
+<td>Expose the API and persist cluster API data</td>
+</tr>
+<tr>
+<td>Control plane: controller manager</td>
+<td>Run built-in controllers, including Deployment and ReplicaSet controllers</td>
+</tr>
+<tr>
+<td>Control plane: scheduler</td>
+<td>Select a suitable node for each unscheduled Pod</td>
+</tr>
+<tr>
+<td>Worker node: kubelet</td>
+<td>Reconcile the node&#39;s assigned Pod specifications with local execution</td>
+</tr>
+<tr>
+<td>Worker node: container runtime</td>
+<td>Run the application containers</td>
+</tr>
+<tr>
+<td>Pod on that node</td>
+<td>Group the container or containers that run the application instance</td>
+</tr>
+</tbody></table>
+<p>These responsibilities follow the official component and controller documentation. [S2, S4, S6] The drawing uses one worker node to keep the example readable. Asking for two replicas does not, by itself, express a requirement to spread them across two nodes.</p>
+<p>There are two different relationships here. <strong>Ownership</strong> is Deployment → ReplicaSet → Pods. <strong>Placement</strong> is a Pod assigned to a node, with containers inside that Pod. A Deployment is not a physical box containing worker nodes.</p>
+<h2 id="trace-a-pod-deletion">Trace a Pod deletion</h2>
+<p>Assume both Pods are healthy, the controllers are running, and the cluster has enough resources to recover. Read the bottom strip of the diagram as three selected snapshots:</p>
+<table>
+<thead>
+<tr>
+<th>Snapshot</th>
+<th>Desired replicas</th>
+<th>What is happening</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Before</td>
+<td>2</td>
+<td>Pod A and Pod B run the application</td>
+</tr>
+<tr>
+<td>Gap</td>
+<td>2</td>
+<td>Pod B is deleted; Pod A remains</td>
+</tr>
+<tr>
+<td>After recovery</td>
+<td>2</td>
+<td>A replacement Pod C is created, scheduled, and starts successfully</td>
+</tr>
+</tbody></table>
+<p>The ReplicaSet requests a replacement because the declared count still requires it. You do not need to apply the same Deployment again. Pod C is a <strong>new Pod with a new UID</strong>; Pod B does not move to another node or come back with the same identity. Kubernetes does not guarantee that the replacement will use the old Pod&#39;s node. [S5, S6]</p>
+<p>The snapshots omit intermediate states. Pod C must still be scheduled and started, and a terminating Pod can overlap with its replacement. <code>replicas: 2</code> is a target, not a promise that exactly two live processes exist at every instant. [S5]</p>
+<p>Also distinguish <strong>a container restart</strong> from <strong>a Pod replacement</strong>. A kubelet can restart a failed container within its existing Pod according to restart policy. Our diagram specifically shows deletion of a controller-managed Pod and creation of a new one. A failed application process does not necessarily cause a new Pod. [S6]</p>
+<h2 id="what-the-picture-does-not-guarantee">What the picture does not guarantee</h2>
+<p><strong>API accepted does not mean application available.</strong> The API request can succeed while later work is blocked. The Deployment documentation lists failure causes such as insufficient quota, image pull errors, readiness probe failures, and application configuration errors. A Pod can also wait for suitable placement. [S2, S5, S6]</p>
+<p>Kubernetes keeps trying within the behavior of its components, but the declared state alone cannot create missing capacity or repair an invalid image reference. Read reported status and conditions to see where progress stopped. Status is reported information, not an instantaneous view of all physical execution. [S3, S4, S5]</p>
+<p>Two Pods also do not establish an end-to-end availability guarantee. We have not yet designed routing, readiness checks, failure-domain spread, storage behavior, or the application&#39;s own handling of failures. Those are later lessons, connected back to this same loop.</p>
+<p>This is the first staff engineering question to keep asking:</p>
+<blockquote>
+<p>What observes the gap, what can act on it, what can block progress, and how will we know?</p>
+</blockquote>
+<h2 id="a-five-minute-prediction-exercise">A five-minute prediction exercise</h2>
+<p>Use the diagram as your answer sheet. No commands or cluster access are needed.</p>
+<ol>
+<li>Pod B is deleted. Does the desired replica count change from two to one?</li>
+<li>A valid request for two replicas is accepted, but the new Pod cannot obtain suitable placement. Has the desired outcome been achieved? Which component selects placement?</li>
+<li>A web container crashes and the kubelet restarts it in the same Pod. Is that necessarily a replacement Pod?</li>
+<li>You deliberately change the Deployment&#39;s desired replicas from two to one. Should the controller keep restoring two?</li>
+<li>Why can the API be responding successfully while users still cannot use the application?</li>
+</ol>
+<details>
+<summary>Check your explanation</summary>
+
+<ol>
+<li>No. The Deployment still declares two. The managing ReplicaSet requests a replacement Pod.</li>
+<li>No. Accepted intent is not successful execution. The scheduler selects placement; a Pod can remain waiting when suitable placement is unavailable.</li>
+<li>No. A container can restart within its existing Pod. A replacement Pod has a new UID.</li>
+<li>No. Reconciliation follows the new desired state. Scaling down deliberately changes the target; failure of an instance does not.</li>
+<li>The API, controllers, placement, container startup, readiness, and application request handling are separate parts of the system. Progress or health in one part does not prove success in the others.</li>
+</ol>
+</details>
+
+<p>You are ready to continue when you can point to <strong>who records intent, who creates Pod objects, who chooses nodes, and who runs containers</strong>, without treating them as the same component.</p>
+<h2 id="official-sources">Official sources</h2>
+<p>Read and checked on <strong>21 November 2026</strong>. The examples, exercises, and diagram layout are teaching material. The Kubernetes behavior comes from these official sources:</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it supports</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://kubernetes.io/docs/concepts/overview/">S1 · Overview</a></td>
+<td>Kubernetes&#39; purpose, capabilities, and boundaries</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/overview/components/">S2 · Kubernetes Components</a></td>
+<td>API server, etcd, controllers, scheduler, kubelet, and runtime responsibilities</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/">S3 · Objects in Kubernetes</a></td>
+<td>Persistent API objects, manifests, desired <code>spec</code>, reported <code>status</code>, and kubectl as a client</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/architecture/controller/">S4 · Controllers</a></td>
+<td>Control loops, observation and action through the API, and the thermostat analogy</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">S5 · Deployments</a></td>
+<td>Deployment/ReplicaSet/Pod management, replacement on deletion, rollout status, and failure conditions</td>
+</tr>
+<tr>
+<td><a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">S6 · Pod Lifecycle</a></td>
+<td>Pod scheduling, kubelet behavior, container restarts, Pod replacement, UID, and node lifetime</td>
+</tr>
+</tbody></table>
+<p>Icons were reused from the Kubernetes collections you added to the Excalidraw library. They are visual aids, not sources for behavioral claims. <a href="../diagrams/icons/index.html">Icon asset notes</a>.</p>
+<p><strong>Next concept:</strong> <a href="0002-containers-images-registries.html">containers, images, and registries</a> — why packaging is needed, how artifacts reach nodes and become executions, and which problems remain for Pods, storage, and resource management.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><span>Start of this section</span><a href="0002-containers-images-registries.html" rel="next">Next: Containers, images, and registries →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

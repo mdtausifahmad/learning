@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Helm charts: package related Kubernetes intent · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Helm charts: package related Kubernetes intent</h1></header><p class="import-note">Lesson 42 of 58 · Delivery and release decisions · Prerequisite: <a href="0041-blue-green.html">Lesson 41</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0012-stage-6.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-42">Reading edition</a></p><p><strong>Problem → reusable inputs → reviewable generated resources</strong> · About 45 minutes</p>
+<p><a href="0041-blue-green.html">Previous: blue/green releases</a> · <a href="../index.html">Learning journey</a> · <a href="0043-cicd-integration.html">Next: CI/CD integration</a></p>
+<p>Canvas frame <strong>42 · Helm charts — package related Kubernetes intent</strong></p>
+<h2 id="1--the-problem-copied-resource-bundles-drift">1 · The problem: copied resource bundles drift</h2>
+<p><code>web</code> now needs a Deployment, Service and configuration in several environments. Copying entire YAML bundles makes it easy to fix one copy while another keeps an old port, selector or image. A giant shell substitution script merely moves the duplication into another language.</p>
+<p>A <strong>Helm chart</strong> packages related Kubernetes resource templates, default values and optional supporting files such as an input schema and dependencies. Helm combines those inputs into manifests. Standalone Helm commands can also manage a named installation, called a <strong>release</strong>. [S1–S4]</p>
+<p><strong>Analogy:</strong> A building-plan package has reusable drawings and a controlled list of site-specific options.</p>
+<p><strong>Where it breaks:</strong> A rendered plan does not prove that construction was admitted, completed or useful. It also cannot restore the surrounding city&#39;s history.</p>
+<p><strong>Web thread:</strong> Helm generates the Deployment and Service intent. Kubernetes controllers still reconcile the resulting API objects, and the network implementation still forwards traffic.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 42"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Chart</strong>templates, Chart.yaml, default values</div><div class="trace-actor"><strong>2. Values</strong>replicaCount=2, image digest pinned</div><div class="trace-actor"><strong>3. Rendered manifests</strong>Deployment + Service with matching selectors</div><div class="trace-actor"><strong>4. Lifecycle owner</strong>Helm CLI or a GitOps reconciler</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Package a resource set">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Choose explicit input">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Render concrete YAML">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Assign one release owner">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A chart packages related Kubernetes intent; it is not itself a running controller.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Chart: Package a resource set.</strong> templates, Chart.yaml, default values. A chart packages related Kubernetes intent; it is not itself a running controller.</li><li><strong>Values: Choose explicit input.</strong> replicaCount=2, image digest pinned. Schema validation and values policy can reject invalid combinations.</li><li><strong>Rendered manifests: Render concrete YAML.</strong> Deployment + Service with matching selectors. Helm template is a local transformation, not evidence that the server accepts or executes it.</li><li><strong>Lifecycle owner: Assign one release owner.</strong> Helm CLI or a GitOps reconciler. Rendering, applying and continuous reconciliation are distinct. Multiple competing owners can overwrite each other.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":42,"actors":["Chart","Values","Rendered manifests","Lifecycle owner"],"steps":[{"actor":0,"title":"Package a resource set","state":"templates, Chart.yaml, default values","why":"A chart packages related Kubernetes intent; it is not itself a running controller."},{"actor":1,"title":"Choose explicit input","state":"replicaCount=2, image digest pinned","why":"Schema validation and values policy can reject invalid combinations."},{"actor":2,"title":"Render concrete YAML","state":"Deployment + Service with matching selectors","why":"Helm template is a local transformation, not evidence that the server accepts or executes it."},{"actor":3,"title":"Assign one release owner","state":"Helm CLI or a GitOps reconciler","why":"Rendering, applying and continuous reconciliation are distinct. Multiple competing owners can overwrite each other."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/42-helm-charts.png" alt="A chart and values are rendered into Kubernetes manifests, with separate lifecycle ownership for standalone Helm CLI releases and Argo CD using Helm as a renderer."></details>
+<p><a href="../diagrams/markdown/42-helm-charts.png">Full-size diagram</a> · <a href="../diagrams/42-helm-charts.svg">Vector SVG</a> · <a href="../diagrams/42-helm-charts.excalidraw">Editable frame</a></p>
+<h2 id="2--understand-the-package-before-the-commands">2 · Understand the package before the commands</h2>
+<p>The <a href="../labs/39-44-delivery/chart/Chart.yaml">small course chart</a> contains:</p>
+<table>
+<thead>
+<tr>
+<th>File or directory</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chart.yaml</td>
+<td>Chart metadata, including chart API and package version</td>
+</tr>
+<tr>
+<td>values.yaml</td>
+<td>Default configurable inputs</td>
+</tr>
+<tr>
+<td>values.schema.json</td>
+<td>Constraints on the values structure and allowed values</td>
+</tr>
+<tr>
+<td>templates/</td>
+<td>Templates for ConfigMap, Deployment and Service</td>
+</tr>
+<tr>
+<td>files/app.py</td>
+<td>Public fixture source embedded in the ConfigMap</td>
+</tr>
+</tbody></table>
+<p>Four identities deserve separate names:</p>
+<ul>
+<li><strong>Chart version</strong>, here <code>0.1.0</code>, identifies the chart package version.</li>
+<li><strong>appVersion</strong>, here <code>teaching-a</code>, is informative application metadata; it does not automatically choose the image in every template.</li>
+<li><strong>Release name</strong>, for example <code>course</code>, identifies a named Helm installation in a namespace.</li>
+<li><strong>Image reference</strong>, ideally a published digest for a controlled release, identifies the container artifact the generated workload should use. [S1, S6]</li>
+</ul>
+<p>Our template explicitly reads <code>image.repository</code>, <code>image.tag</code> and <code>image.digest</code>. A nonempty digest takes precedence in that template because we wrote that behavior. Merely changing appVersion does not alter those fields.</p>
+<p>Values can come from chart defaults, values files and command-line overrides. Later/more-specific overrides take precedence according to Helm&#39;s documented rules. Review the effective values and rendered manifests rather than assuming a filename describes the final result. [S2, S4]</p>
+<h2 id="3--architecture-fit-rendering-and-lifecycle-are-different-roles">3 · Architecture fit: rendering and lifecycle are different roles</h2>
+<p><code>helm template</code> renders locally. It does not prove cluster API compatibility, admission, resource availability or application behavior. <code>helm lint</code> catches chart problems but is also not a serving test. [S3]</p>
+<p>Standalone <code>helm install</code> and <code>helm upgrade</code> manage release resources and history. <code>helm rollback</code> selects an earlier release revision; it does not roll back a database or guarantee an older binary can use current external state. Release revisions and Deployment revisions are different histories. [S4, S5]</p>
+<p><strong>Argo CD&#39;s Helm integration differs:</strong> it uses Helm to render templates, while Argo CD manages the application lifecycle. Do not expect an Argo-managed chart to behave like an independently installed Helm CLI release in <code>helm list</code> or to share all hook lifecycle semantics. Choose and document the actual owner. [S7]</p>
+<h2 id="4--offline-lab-render-inspect-and-reject-invalid-input">4 · Offline lab: render, inspect and reject invalid input</h2>
+<p>Run from the repository root. <a href="../labs/39-44-delivery/index.html">Lab setup</a> explains the <code>h</code> helper and pinned Helm version:</p>
+<pre><code class="language-bash">source labs/39-44-delivery/env.sh
+h version --short
+h lint &quot;$COURSE_DELIVERY/chart&quot; --strict
+h template course &quot;$COURSE_DELIVERY/chart&quot; --namespace delivery-lab &gt; /tmp/course-a.yaml
+h template course &quot;$COURSE_DELIVERY/chart&quot; --namespace delivery-lab \
+  -f &quot;$COURSE_DELIVERY/values-green.yaml&quot; &gt; /tmp/course-b.yaml
+diff -u /tmp/course-a.yaml /tmp/course-b.yaml
+</code></pre>
+<p>The override changes replicas from one to two and the visible RELEASE value from teaching-a to teaching-b. The Deployment selector and Service selector remain stable. A changing application version is not used as the immutable Deployment selector.</p>
+<p>The ConfigMap contains fixture code, and the Pod-template checksum annotation changes if that code changes. This is an explicit chart convention that triggers replacement through template change; a mutable ConfigMap alone does not restart already running Python processes.</p>
+<p>Try an input that violates the values schema:</p>
+<pre><code class="language-bash">h template course &quot;$COURSE_DELIVERY/chart&quot; \
+  -f &quot;$COURSE_DELIVERY/values-invalid.yaml&quot;
+# Expected rejection: replicaCount must be at least one.
+python3 scripts/verify-delivery-lessons.py
+</code></pre>
+<p>The verifier also checks digest rendering with a <strong>synthetic</strong> SHA-256 value. That proves template construction, not that the digest exists in a registry. Never deploy that synthetic value as if it were a published image.</p>
+<h2 id="5--optional-cluster-continuation-a-standalone-helm-release">5 · Optional cluster continuation: a standalone Helm release</h2>
+<p>These commands were <strong>not run in this batch</strong>. Use them only with the dedicated course cluster running and the namespace prepared:</p>
+<pre><code class="language-bash">hc upgrade --install course &quot;$COURSE_DELIVERY/chart&quot; \
+  --namespace delivery-lab --wait --timeout 120s
+k -n delivery-lab rollout status deployment/course-web --timeout=120s
+k -n delivery-lab exec delivery-client -- wget -qO- http://course-web.delivery-lab.svc/
+hc upgrade course &quot;$COURSE_DELIVERY/chart&quot; --namespace delivery-lab \
+  -f &quot;$COURSE_DELIVERY/values-green.yaml&quot; --wait --timeout 120s
+hc history course --namespace delivery-lab
+</code></pre>
+<p>Read the actual history before choosing an earlier revision for rollback. After a rollback, repeat rollout and application checks. The chart contains no Helm test hook; invoking <code>helm test</code> would not supply a meaningful application test we never authored. [S8]</p>
+<p><strong>Version note:</strong> checks used <strong>Helm 4.3.2</strong> on 28 November 2026. Its CLI exposes <code>--rollback-on-failure</code> for upgrade recovery and an optional wait strategy; do not blindly copy Helm 3 <code>--atomic</code> examples. The consulted generated command pages were labelled 4.3.1, while the general charts guide carried a Helm-4-update warning. The basic chart features used here were therefore also checked by the actual 4.3.2 CLI. Waiting or rollback-on-failure still does not establish business correctness. [S1, S4]</p>
+<h2 id="6--tradeoffs-and-staff-level-questions">6 · Tradeoffs and staff-level questions</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or remaining problem</th>
+<th>Related solution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reusable templates</td>
+<td>Indirection hides the final API intent</td>
+<td>Render and review the actual manifests</td>
+</tr>
+<tr>
+<td>Flexible values</td>
+<td>Too many combinations become hard to support</td>
+<td>Narrow platform interfaces and input schemas</td>
+</tr>
+<tr>
+<td>Versioned package</td>
+<td>Unpinned dependencies or mutable image tags can change inputs</td>
+<td>Controlled artifacts and release identity</td>
+</tr>
+<tr>
+<td>Release history</td>
+<td>External data and side effects remain outside it</td>
+<td>Compatibility and an application recovery plan</td>
+</tr>
+<tr>
+<td>Many lifecycle integrations</td>
+<td>Two owners can fight over the same fields</td>
+<td>Explicit Helm/GitOps ownership</td>
+</tr>
+</tbody></table>
+<p>A chart is useful when a reusable resource package has a coherent interface. Plain manifests can remain clearer for a small one-off workload; another abstraction is not automatically a better operating contract. At staff level, treat chart values as a supported API with compatibility, defaults, upgrade behavior and ownership.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does changing appVersion necessarily change the rendered image?</li>
+<li>Does successful template rendering prove admission or readiness?</li>
+<li>Does Helm rollback restore a database snapshot?</li>
+<li>Who manages an Argo CD application&#39;s lifecycle when its source is a Helm chart?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. The template must explicitly use the relevant value.</li>
+<li>No. Those require different checks.</li>
+<li>No.</li>
+<li>Argo CD; Helm is used for rendering in that integration.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>Helm 4.3.2 linting, override rendering, stable selectors, schema rejection and synthetic digest construction passed offline on <strong>28 November 2026</strong>. Installation, upgrade, rollback, admission and application behavior were not tested against a cluster. <a href="../labs/39-44-delivery/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://helm.sh/docs/topics/charts/">Charts</a> — package structure, metadata, versions and schemas; heed its Helm 4 update note.</li>
+<li><strong>[S2]</strong> <a href="https://helm.sh/docs/chart_template_guide/values_files/">Values files</a> — inputs and precedence.</li>
+<li><strong>[S3]</strong> <a href="https://helm.sh/docs/helm/helm_template/">helm template</a> — local rendering and validation limits.</li>
+<li><strong>[S4]</strong> <a href="https://helm.sh/docs/helm/helm_upgrade/">helm upgrade</a> — release updates, flags and waiting.</li>
+<li><strong>[S5]</strong> <a href="https://helm.sh/docs/helm/helm_rollback/">helm rollback</a> — release revision selection.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/docs/concepts/containers/images/">Kubernetes images</a> — tags and content digests.</li>
+<li><strong>[S7]</strong> <a href="https://github.com/argoproj/argo-cd/blob/stable/docs/user-guide/helm.md">Official Argo CD Helm integration source</a> — renderer versus lifecycle ownership.</li>
+<li><strong>[S8]</strong> <a href="https://helm.sh/docs/helm/helm_test/">helm test</a> — authored release test hooks.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0043-cicd-integration.html">CI/CD integration</a> — connect source, tested artifacts, promotion intent and observed deployment outcomes.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0041-blue-green.html" rel="prev">← Previous: Blue/green releases: prepare, validate, switch</a><a href="0043-cicd-integration.html" rel="next">Next: CI/CD integration: promote evidence with an artifact →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

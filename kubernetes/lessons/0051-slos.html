@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SLOs: turn user outcomes into an operating budget · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>SLOs: turn user outcomes into an operating budget</h1></header><p class="import-note">Lesson 51 of 58 · Resilience and platform judgment · Prerequisite: <a href="0050-capacity-cost.html">Lesson 50</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-51">Reading edition</a></p><p><strong>Problem → measured user outcome → reliability decisions</strong> · About 45 minutes</p>
+<p><a href="0050-capacity-cost.html">Previous: capacity and cost</a> · <a href="../index.html">Learning journey</a> · <a href="0052-platform-interfaces-ownership.html">Next: platform interfaces and ownership</a></p>
+<p>Canvas frame <strong>51 · SLOs — turn user outcomes into an operating budget</strong></p>
+<h2 id="1--the-problem-healthy-pods-can-still-disappoint-users">1 · The problem: healthy Pods can still disappoint users</h2>
+<p>All <code>web</code> replicas are Ready and CPU looks normal, yet customers cannot complete their operation. A dependency returns errors or responses miss the useful latency threshold. Infrastructure signals help diagnose this, but they do not directly define whether the service fulfilled the user&#39;s need.</p>
+<p>A <strong>service level indicator (SLI)</strong> measures a chosen service outcome. A <strong>service level objective (SLO)</strong> sets a target over a defined window. Its <strong>error budget</strong> expresses the tolerated fraction or count of bad outcomes. These give teams a shared basis for release, capacity and recovery decisions. [S1]</p>
+<p><strong>Analogy:</strong> Judge a delivery service by orders delivered correctly and on time.</p>
+<p><strong>Where it breaks:</strong> The percentage means little until you define which orders count, what “on time” means and where the observation occurs. A Kubernetes readiness probe is not automatically the user&#39;s SLI.</p>
+<p><strong>Web thread:</strong> Pick one user operation, then measure at a boundary that can observe its success. Use internal metrics to explain failures and support early detection, while keeping the user objective explicit.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 51"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. User SLI</strong>Successful eligible requests / eligible requests</div><div class="trace-actor"><strong>2. Target</strong>99.9% over 100,000 requests</div><div class="trace-actor"><strong>3. Error budget</strong>Budget=100 bad; observed=60; remaining=40</div><div class="trace-actor"><strong>4. Operating decision</strong>Fast consumption may pause risky change</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Choose the measured outcome">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Set the target">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Count consumption">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Act on burn and evidence">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Define denominator, exclusions, source and window before computing a percentage.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>User SLI: Choose the measured outcome.</strong> Successful eligible requests / eligible requests. Define denominator, exclusions, source and window before computing a percentage.</li><li><strong>Target: Set the target.</strong> 99.9% over 100,000 requests. The target leaves an allowed bad fraction of 0.1%.</li><li><strong>Error budget: Count consumption.</strong> Budget=100 bad; observed=60; remaining=40. A request-based budget is counted in requests. It is not automatically a duration.</li><li><strong>Operating decision: Act on burn and evidence.</strong> Fast consumption may pause risky change. Burn rate compares observed bad ratio with allowed bad ratio; missing data and window policy require deliberate handling.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":51,"actors":["User SLI","Target","Error budget","Operating decision"],"steps":[{"actor":0,"title":"Choose the measured outcome","state":"Successful eligible requests / eligible requests","why":"Define denominator, exclusions, source and window before computing a percentage."},{"actor":1,"title":"Set the target","state":"99.9% over 100,000 requests","why":"The target leaves an allowed bad fraction of 0.1%."},{"actor":2,"title":"Count consumption","state":"Budget=100 bad; observed=60; remaining=40","why":"A request-based budget is counted in requests. It is not automatically a duration."},{"actor":3,"title":"Act on burn and evidence","state":"Fast consumption may pause risky change","why":"Burn rate compares observed bad ratio with allowed bad ratio; missing data and window policy require deliberate handling."}]}</script></section><section class="live-sim" data-sim="slo" aria-label="Request-based error budget"><h3>Request-based error budget</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/51-slos.png" alt="One million eligible requests with a 99.9 percent target allow 1000 bad events; a healthy monthly ratio can coexist with high current error-budget burn."></details>
+<p><a href="../diagrams/markdown/51-slos.png">Full-size diagram</a> · <a href="../diagrams/51-slos.svg">Vector SVG</a> · <a href="../diagrams/51-slos.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-from-an-operation-to-a-decision">2 · Architecture fit: from an operation to a decision</h2>
+<p>Trace user → external entry → Service/backend → <code>web</code> → required data/dependencies. Place measurement where the chosen outcome is visible. A server-only counter can miss failures before the server; a synthetic probe samples only its chosen journeys. State those coverage limits. [S1]</p>
+<p>Kubernetes does not install your organization&#39;s SLO policy by creating a Deployment. The telemetry, evaluation, notification and operating decision paths from <a href="0035-metrics-alerts.html">metrics and alerts</a> need implementations and owners.</p>
+<p>Define the SLI before selecting a target:</p>
+<table>
+<thead>
+<tr>
+<th>Contract field</th>
+<th>Example question</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Operation and population</td>
+<td>Which production <code>web</code> requests are eligible?</td>
+</tr>
+<tr>
+<td>Good event</td>
+<td>Must the request succeed, finish below a latency threshold, or satisfy both?</td>
+</tr>
+<tr>
+<td>Measurement boundary</td>
+<td>Does it observe what the user experienced?</td>
+</tr>
+<tr>
+<td>Exclusions and retries</td>
+<td>Which exclusions are justified, and do retries hide failed attempts?</td>
+</tr>
+<tr>
+<td>Window and aggregation</td>
+<td>Rolling 30 days? Per region or user cohort as well as globally?</td>
+</tr>
+<tr>
+<td>Missing/low-volume data</td>
+<td>What means unknown, and what independent signal detects telemetry loss?</td>
+</tr>
+<tr>
+<td>Owner and action</td>
+<td>Who responds, changes rollout policy and accepts an exception?</td>
+</tr>
+</tbody></table>
+<p>For this lesson&#39;s arithmetic, eligible and bad counts are predefined synthetic inputs. They do not implement this measurement contract.</p>
+<h2 id="3--mechanism-compute-budget-in-the-sli39s-own-units">3 · Mechanism: compute budget in the SLI&#39;s own units</h2>
+<p>For a request-based success objective:</p>
+<pre><code class="language-text">SLI                 = good events / eligible events
+allowed bad fraction = 1 - target
+allowed bad events   = eligible events × allowed bad fraction
+remaining budget     = allowed bad events - observed bad events
+</code></pre>
+<p>With <strong>1,000,000 eligible requests</strong>, <strong>400 bad</strong>, a <strong>99.9% target</strong> and a <strong>30-day window</strong>:</p>
+<ul>
+<li>Good events: 999,600; measured SLI: <strong>99.96%</strong>.</li>
+<li>Allowed bad events: <strong>1000</strong>.</li>
+<li>Remaining request error budget: <strong>600</strong>.</li>
+</ul>
+<p>These are request counts. They cannot automatically be converted to downtime minutes: traffic varies, partial failures differ from total outages, and time-based SLIs use a different denominator. A rolling window also changes as older events leave it; its remaining budget is not a fixed prepaid balance. [S1]</p>
+<p>Latency may require a separate SLI, for example the fraction of eligible operations below a chosen threshold. A success percentage alone does not establish acceptable latency or correctness.</p>
+<h2 id="4--detect-rapid-consumption-before-the-whole-window-fails">4 · Detect rapid consumption before the whole window fails</h2>
+<p>Burn rate compares the current bad-event fraction with the fraction the objective allows:</p>
+<pre><code class="language-text">burn = observed bad fraction / allowed bad fraction
+</code></pre>
+<p>The current synthetic windows contain:</p>
+<table>
+<thead>
+<tr>
+<th>Window</th>
+<th align="right">Bad / eligible</th>
+<th align="right">Bad fraction</th>
+<th align="right">Burn for a 99.9% target</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 hour</td>
+<td align="right">200 / 10,000</td>
+<td align="right">2%</td>
+<td align="right">20×</td>
+</tr>
+<tr>
+<td>5 minutes</td>
+<td align="right">50 / 2,000</td>
+<td align="right">2.5%</td>
+<td align="right">25×</td>
+</tr>
+</tbody></table>
+<p>The five-minute events are a subset of the hour; that hour is a subset of the 30-day population. The monthly SLI can still be 99.96% while current burn is high.</p>
+<p>The official SRE guidance uses multiple windows to balance detection, noise and reset behavior. This exercise chooses a <strong>14.4× threshold in both the one-hour and five-minute windows</strong>. Both values exceed it, so the model&#39;s gate fires. That is an illustrative policy informed by the official examples, not a universal default or an installed alert. [S2]</p>
+<p>A burn value is a normalized error-rate comparison, not a forecast that traffic volume will remain constant. With no eligible events, this model returns <strong>unknown</strong> rather than 100% success. Real low-volume services may need additional strategies; telemetry absence needs a deliberate policy. [S2]</p>
+<h2 id="5--lab-predict-the-operating-signal">5 · Lab: predict the operating signal</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section slos
+</code></pre>
+<p>The script checks the SLI, request budget, both burn windows, the illustrative gate and the no-events result. It does not scrape a workload, evaluate production alert rules or deliver a page.</p>
+<p>Use the <a href="../labs/45-52-staff/design-review.html">design worksheet</a> to define one <code>web</code> journey. Decide what happens at rapid burn: who investigates, whether promotion pauses, what recovery path is available and who can approve an exception. Explain which independent evidence verifies that a responder receives an actionable notification.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Tradeoff</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Higher reliability target</td>
+<td>More engineering, capacity and operating cost</td>
+<td>Choose from user needs and dependency capability</td>
+</tr>
+<tr>
+<td>Global aggregate SLI</td>
+<td>Can hide one region or cohort&#39;s failures</td>
+<td>Relevant segmented indicators and explicit objectives</td>
+</tr>
+<tr>
+<td>Very short alert window</td>
+<td>Faster detection but more noise</td>
+<td>Suitable long/short windows and low-traffic treatment</td>
+</tr>
+<tr>
+<td>Exclude hard-to-measure failures</td>
+<td>Makes the ratio look healthier</td>
+<td>Document coverage and improve measurement</td>
+</tr>
+<tr>
+<td>Configure a rule</td>
+<td>Does not prove a responder can act</td>
+<td>Test evaluation, routing, delivery and runbook usefulness</td>
+</tr>
+</tbody></table>
+<p>An error-budget policy is a team agreement about decisions, not a Kubernetes control loop by itself. Tie it to delivery owners, incident response and platform investment. Review targets and exclusions when real user evidence changes. [S1, S2]</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Can monthly SLI 99.96% coexist with a 20× current burn rate?</li>
+<li>What remains from the example request budget?</li>
+<li>Does no traffic establish perfect availability?</li>
+<li>Does an evaluated alert prove notification reached a responder?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Yes. They describe different windows and ratios.</li>
+<li>600 bad requests under this population and target.</li>
+<li>No. The request ratio is undefined without eligible events; this model returns unknown.</li>
+<li>No. Notification delivery and action are separate boundaries to verify.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>All synthetic calculations passed offline on <strong>28 November 2026</strong>. No telemetry collection, production SLO, live rule evaluation, notification delivery or operating policy enforcement was tested. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://sre.google/workbook/implementing-slos/">Google SRE Workbook: Implementing SLOs</a> — SLIs, objectives, budgets, user focus and policy.</li>
+<li><strong>[S2]</strong> <a href="https://sre.google/workbook/alerting-on-slos/">Google SRE Workbook: Alerting on SLOs</a> — burn rates, multiple windows, low traffic and alert tradeoffs.</li>
+</ul>
+<p>These are the publisher&#39;s official SRE materials. The arithmetic and chosen course policy are teaching examples.</p>
+<p><strong>Next:</strong> <a href="0052-platform-interfaces-ownership.html">Platform interfaces and ownership</a> — turn the supported capability and recovery responsibilities into an explicit contract.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0050-capacity-cost.html" rel="prev">← Previous: Capacity and cost: budget useful headroom</a><a href="0052-platform-interfaces-ownership.html" rel="next">Next: Platform interfaces and ownership: expose a supportable contract →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

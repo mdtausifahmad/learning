@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Canary release: expose a subset, learn, decide · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Canary release: expose a subset, learn, decide</h1></header><p class="import-note">Lesson 40 of 58 · Delivery and release decisions · Prerequisite: <a href="0039-deployment-strategies.html">Lesson 39</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0012-stage-6.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-40">Reading edition</a></p><p><strong>Problem → limited exposure → evidence-based promotion</strong> · About 40 minutes</p>
+<p><a href="0039-deployment-strategies.html">Previous: strategy selection</a> · <a href="../index.html">Learning journey</a> · <a href="0041-blue-green.html">Next: blue/green releases</a></p>
+<p>Canvas frame <strong>40 · Canary release — expose a subset, learn, decide</strong></p>
+<h2 id="1--the-problem-a-healthy-process-can-still-be-a-bad-release">1 · The problem: a healthy process can still be a bad release</h2>
+<p>The new <code>web</code> version passes startup and readiness checks but may fail for real inputs. Replacing the entire fleet immediately increases the impact of an undiscovered regression. Testing only an isolated candidate may miss realistic dependencies and traffic.</p>
+<p>A <strong>canary release</strong> keeps a stable version while exposing a candidate to a limited subset of relevant traffic or work. Observe both, then explicitly promote, hold or abort. Kubernetes supports independent versioned Deployments; exposure and analysis require additional choices. [S1, S2]</p>
+<p><strong>Analogy:</strong> Trial a new checkout process at a small number of counters while keeping the current process available.</p>
+<p><strong>Where it breaks:</strong> A counter&#39;s customers may not represent everyone. Both versions may also depend on the same payment system.</p>
+<p><strong>Web thread:</strong> The Deployment creates candidate capacity; selectors identify versions; the traffic implementation chooses exposure; the release owner decides whether observed behavior justifies expansion.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 40"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Stable fleet</strong>stable has its own selector and identity</div><div class="trace-actor"><strong>2. Candidate fleet</strong>Candidate Ready, same request contract</div><div class="trace-actor"><strong>3. Traffic router</strong>Router assigns 10% new requests to candidate</div><div class="trace-actor"><strong>4. Promotion policy</strong>Enough fresh samples → hold, abort or promote</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Keep stable serving">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Prepare candidate">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Expose a subset">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Decide from evidence">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Do not accidentally overlap controller selectors or transfer ownership.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Stable fleet: Keep stable serving.</strong> stable has its own selector and identity. Do not accidentally overlap controller selectors or transfer ownership.</li><li><strong>Candidate fleet: Prepare candidate.</strong> Candidate Ready, same request contract. Readiness is necessary evidence but does not prove equivalent user outcomes.</li><li><strong>Traffic router: Expose a subset.</strong> Router assigns 10% new requests to candidate. Replica proportions alone do not guarantee traffic weights. Routing implementation and connection behavior matter.</li><li><strong>Promotion policy: Decide from evidence.</strong> Enough fresh samples → hold, abort or promote. Compare user outcomes with a declared observation and recovery policy; a quiet small sample is weak evidence.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":40,"actors":["Stable fleet","Candidate fleet","Traffic router","Promotion policy"],"steps":[{"actor":0,"title":"Keep stable serving","state":"stable has its own selector and identity","why":"Do not accidentally overlap controller selectors or transfer ownership."},{"actor":1,"title":"Prepare candidate","state":"Candidate Ready, same request contract","why":"Readiness is necessary evidence but does not prove equivalent user outcomes."},{"actor":2,"title":"Expose a subset","state":"Router assigns 10% new requests to candidate","why":"Replica proportions alone do not guarantee traffic weights. Routing implementation and connection behavior matter."},{"actor":3,"title":"Decide from evidence","state":"Enough fresh samples → hold, abort or promote","why":"Compare user outcomes with a declared observation and recovery policy; a quiet small sample is weak evidence."}]}</script></section><section class="live-sim" data-sim="canary" aria-label="Canary exposure and evidence"><h3>Canary exposure and evidence</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/40-canary-release.png" alt="An implemented router sends illustrative 95:5 traffic weights to stable and canary Services, each selecting its own Deployment, while promotion uses a separate observation loop."></details>
+<p><a href="../diagrams/markdown/40-canary-release.png">Full-size diagram</a> · <a href="../diagrams/40-canary-release.svg">Vector SVG</a> · <a href="../diagrams/40-canary-release.excalidraw">Editable frame</a></p>
+<h2 id="2--create-candidate-capacity-without-confusing-its-owner">2 · Create candidate capacity without confusing its owner</h2>
+<p>The <a href="../labs/39-44-delivery/canary.yaml">fixture</a> contains separate <code>web-stable</code> and <code>web-canary</code> Deployments with non-overlapping version selectors. Both label Pods <code>app: web</code>, but use <code>release: stable</code> or <code>release: canary</code> to distinguish them.</p>
+<p>Three Services make the selection choices visible:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Selector</th>
+<th>Intended set</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>web-stable</td>
+<td>app=web, release=stable</td>
+<td>Stable ready backends</td>
+</tr>
+<tr>
+<td>web-canary</td>
+<td>app=web, release=canary</td>
+<td>Candidate ready backends</td>
+</tr>
+<tr>
+<td>web-shared</td>
+<td>app=web</td>
+<td>Both versions&#39; eligible backends</td>
+</tr>
+</tbody></table>
+<p>Labels connect sets; ownership remains with the appropriate workload controllers. Keep Deployment selectors separate so controllers do not contend over the same intended set. [S1–S3]</p>
+<p>A plain Service does not offer a per-version weight field. Using nine stable Pods and one candidate Pod behind a broad selector is a <strong>coarse capacity-ratio approach</strong>, not a promise of exactly 10% of user requests. Connections, affinity, topology, implementation and workload behavior affect observed distribution. [S2]</p>
+<h2 id="3--an-explicit-router-separates-traffic-share-from-replica-share">3 · An explicit router separates traffic share from replica share</h2>
+<p>An implemented Gateway API HTTPRoute can refer to separate Services with relative weights. In this example:</p>
+<pre><code class="language-yaml">backendRefs:
+- name: web-stable
+  port: 80
+  weight: 95
+- name: web-canary
+  port: 80
+  weight: 5
+</code></pre>
+<p>The candidate&#39;s configured share is <code>5 / (95 + 5)</code> for the matching weighted route. The numbers are proportional weights; they do not have to sum to 100. They do not guarantee that exactly five of every hundred observed requests, users or existing connections reach the candidate. [S4]</p>
+<p>The <a href="../labs/39-44-delivery/weighted-route.example.yaml">complete route example</a> needs Gateway API CRDs, a supported implementation, a usable Gateway and the referenced Services. A YAML file alone does not enforce traffic. The diagram shows this implemented-router case; the optional local cluster exercise below tests selector membership instead.</p>
+<p>Cohort matching can be useful when a particular representative group should see the candidate. Define the cohort and its limitations deliberately; a convenient internal test header is not automatically representative customer evidence. [S4]</p>
+<h2 id="4--the-missing-part-a-promotion-contract">4 · The missing part: a promotion contract</h2>
+<p>An illustrative course policy is:</p>
+<ol>
+<li>Hold when either version has fewer than 100 samples or stale/missing evidence.</li>
+<li>Abort when candidate error rate exceeds 2%, or exceeds stable by more than one percentage point.</li>
+<li>Otherwise mark the candidate <strong>eligible for review</strong>, then consider latency, useful outcomes and other release constraints before promotion.</li>
+</ol>
+<p>These thresholds are original teaching policy, not a Kubernetes default, statistical proof or an installed analysis controller. The <a href="../lab-tools/verify-delivery-lessons.py">offline verifier</a> exercises examples where evidence is insufficient, stale, regressed or within the policy.</p>
+<p>Choose an observation window and comparable traffic. A candidate with zero failures among twenty requests can still conceal a rare defect. If both versions fail because a shared database is down, a simple candidate-versus-stable difference can hide severe absolute impact. Keep both absolute outcome and relative-regression checks in the operating design.</p>
+<h2 id="5--lab-inspect-membership-then-reason-about-exposure">5 · Lab: inspect membership, then reason about exposure</h2>
+<p>The <a href="../labs/39-44-delivery/index.html">shared lab</a> explains prerequisites and the unavailable-API observation. These cluster commands are provided for when the dedicated course cluster is running; they were <strong>not run in this batch</strong>.</p>
+<pre><code class="language-bash">sh labs/39-44-delivery/prepare.sh
+source labs/39-44-delivery/env.sh
+k -n delivery-lab get deployments,pods,services
+k -n delivery-lab get endpointslices -l kubernetes.io/service-name=web-shared -o yaml
+k -n delivery-lab exec delivery-client -- wget -qO- http://web-stable.delivery-lab.svc/
+k -n delivery-lab exec delivery-client -- wget -qO- http://web-canary.delivery-lab.svc/
+k -n delivery-lab exec delivery-client -- sh -c \
+  &#39;for i in $(seq 12); do wget -qO- http://web-shared.delivery-lab.svc/; done&#39;
+</code></pre>
+<p>The fixture has two stable replicas and one candidate. Inspect readiness and endpoint membership before interpreting responses. Twelve samples need not show both versions and cannot establish a precise traffic distribution.</p>
+<p>To stop candidate eligibility at this coarse shared Service boundary, select stable explicitly:</p>
+<pre><code class="language-bash">k -n delivery-lab patch service web-shared --type=merge \
+  -p=&#39;{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;web&quot;,&quot;release&quot;:&quot;stable&quot;}}}&#39;
+</code></pre>
+<p>This is a selector change, not a weighted canary-controller abort. Direct candidate access and candidate background work are separate. Re-running prepare restores the fixture&#39;s broad shared selector.</p>
+<p>The offline check runs without a cluster:</p>
+<pre><code class="language-bash">python3 scripts/verify-delivery-lessons.py
+</code></pre>
+<h2 id="6--tradeoffs-and-related-solutions">6 · Tradeoffs and related solutions</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Implication</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Small or biased traffic sample</td>
+<td>Passing evidence may not generalize</td>
+<td>Longer/comparable observations and workload-specific tests</td>
+</tr>
+<tr>
+<td>Candidate side effects escape the HTTP router</td>
+<td>Low request share may still have broad impact</td>
+<td>Idempotency, queue/work partitioning and dependency controls</td>
+</tr>
+<tr>
+<td>More versions and routing states</td>
+<td>More operating complexity</td>
+<td>Explicit ownership, automation and a recorded release plan</td>
+</tr>
+<tr>
+<td>Traffic routed back</td>
+<td>Committed data or emitted messages remain</td>
+<td>Compatibility and an application recovery plan</td>
+</tr>
+<tr>
+<td>Missing telemetry</td>
+<td>The gate cannot justify promotion</td>
+<td>Monitoring-pipeline freshness and hold behavior</td>
+</tr>
+</tbody></table>
+<p>At staff level, identify the unit whose impact you are limiting. A percentage on a dashboard is insufficient without a defined population, time window, shared-dependency analysis and decision owner.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does one candidate among ten Pods guarantee 10% of requests?</li>
+<li>Does creating the candidate Deployment automatically begin a weighted rollout?</li>
+<li>Should missing metrics be treated as zero errors?</li>
+<li>Does routing back undo candidate writes?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Replica share and measured request share differ.</li>
+<li>No. Capacity, routing and promotion are separate controls.</li>
+<li>No. Hold and diagnose missing evidence.</li>
+<li>No. External effects have their own recovery contract.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>On <strong>28 November 2026</strong>, selector-membership and promotion-policy <strong>models</strong> passed offline. No requests, weighted Gateway implementation or live promotion were tested because the course API was unavailable. <a href="../labs/39-44-delivery/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — separate versioned Deployments and controller selectors.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a> — selectors, backends and traffic behavior.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/">Labels and selectors</a> — set membership and selection.</li>
+<li><strong>[S4]</strong> <a href="https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/">Gateway API traffic splitting</a> — weights, backend references and matching examples.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0041-blue-green.html">Blue/green releases</a> — prepare a separate target before moving ordinary traffic.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0039-deployment-strategies.html" rel="prev">← Previous: Deployment strategy selection: choose the change contract</a><a href="0041-blue-green.html" rel="next">Next: Blue/green releases: prepare, validate, switch →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

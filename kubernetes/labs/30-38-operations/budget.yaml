@@ -1,0 +1,11 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: budget-web
+  namespace: operations-lab
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: budget-web

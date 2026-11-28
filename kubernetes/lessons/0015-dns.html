@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DNS: names to network targets · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>DNS: names to network targets</h1></header><p class="import-note">Lesson 15 of 58 · Connectivity and configuration · Prerequisite: <a href="0014-services-endpointslices.html">Lesson 14</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0009-stage-3.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-15">Reading edition</a></p><p><strong>Problem → discovery → separate lookup from transport</strong> · About 30 minutes</p>
+<p><a href="0014-services-endpointslices.html">Previous: Services and EndpointSlices</a> · <a href="../index.html">Learning journey</a> · <a href="0016-gateway-ingress.html">Next: external traffic</a></p>
+<p>Canvas frame <strong>15 · DNS — names to network targets</strong></p>
+<p><strong>Analogy:</strong> DNS is like a phone book that resolves a name to an address.</p>
+<p><strong>Where it breaks:</strong> Looking up a number does not place or complete the call.</p>
+<p><strong>Web thread:</strong> Resolve <code>web</code> by name, then diagnose its network and application path separately. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-03">stage map</a></p>
+<h2 id="1--the-problem-clients-need-a-meaningful-target">1 · The problem: clients need a meaningful target</h2>
+<p>A Service gives <code>web</code> a stable virtual IP for its lifetime, but distributing that numeric address through every application&#39;s configuration is inconvenient. For headless workloads, the endpoint set itself changes.</p>
+<p>Cluster DNS publishes records based on Kubernetes resources. A client can ask for a Service by name, receive the appropriate answer, and then connect using the network. <strong>DNS resolution and application traffic are separate exchanges.</strong> [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 15"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Client resolver</strong>web → web.apps.svc.cluster.local</div><div class="trace-actor"><strong>2. Cluster DNS</strong>DNS returns Service ClusterIP</div><div class="trace-actor"><strong>3. Resolved address</strong>Client holds an answer until cache policy expires</div><div class="trace-actor"><strong>4. Application path</strong>TCP to resolved IP and port</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Expand a short name">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Resolve a normal Service">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Cache an answer">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Open a connection">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Search configuration and the caller namespace influence short-name interpretation.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Client resolver: Expand a short name.</strong> web → web.apps.svc.cluster.local. Search configuration and the caller namespace influence short-name interpretation.</li><li><strong>Cluster DNS: Resolve a normal Service.</strong> DNS returns Service ClusterIP. A normal Service name usually resolves to its stable entry, whereas a headless Service can return endpoint addresses.</li><li><strong>Resolved address: Cache an answer.</strong> Client holds an answer until cache policy expires. DNS is name resolution; it does not measure application success or forward every request.</li><li><strong>Application path: Open a connection.</strong> TCP to resolved IP and port. A successful lookup can coexist with a wrong targetPort, a blocked connection or a failing application.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":15,"actors":["Client resolver","Cluster DNS","Resolved address","Application path"],"steps":[{"actor":0,"title":"Expand a short name","state":"web → web.apps.svc.cluster.local","why":"Search configuration and the caller namespace influence short-name interpretation."},{"actor":1,"title":"Resolve a normal Service","state":"DNS returns Service ClusterIP","why":"A normal Service name usually resolves to its stable entry, whereas a headless Service can return endpoint addresses."},{"actor":2,"title":"Cache an answer","state":"Client holds an answer until cache policy expires","why":"DNS is name resolution; it does not measure application success or forward every request."},{"actor":3,"title":"Open a connection","state":"TCP to resolved IP and port","why":"A successful lookup can coexist with a wrong targetPort, a blocked connection or a failing application."}]}</script></section><section class="live-sim" data-sim="service" aria-label="Service backend membership"><h3>Service backend membership</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/15-dns.png" alt="DNS diagram: a Pod resolver queries cluster DNS, which observes resource records; the client then connects separately to the returned Service or endpoint addresses."></details>
+<p><a href="../diagrams/15-dns.png">Full-size diagram</a> · <a href="../diagrams/15-dns.svg">Vector SVG</a> · <a href="../diagrams/15-dns.excalidraw">Editable frame</a></p>
+<p>The DNS server does not become the HTTP proxy after returning an address. A successful answer can coexist with an unreachable port or an unhealthy application.</p>
+<h2 id="2--name-scope-and-record-type">2 · Name, scope, and record type</h2>
+<p>An ordinary Service name has the form:</p>
+<pre><code class="language-text">web.connectivity-lab.svc.&lt;cluster-domain&gt;
+</code></pre>
+<p><code>cluster.local</code> is a common cluster domain and the one configured in this kind lab. The suffix is configuration, not a universal requirement. Pod resolver search rules allow shorter names; the caller&#39;s namespace affects how a short Service name is expanded. Use namespace-qualified names when referring to another namespace. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Resource or question</th>
+<th>Typical DNS answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ordinary Service A/AAAA</td>
+<td>Its Service address for the relevant address family</td>
+</tr>
+<tr>
+<td>Headless Service with selected Pods</td>
+<td>Endpoint addresses, with documented readiness/publication behavior</td>
+</tr>
+<tr>
+<td>Named Service port SRV</td>
+<td>Port and target information for that named port/protocol</td>
+</tr>
+<tr>
+<td>ExternalName Service</td>
+<td>A CNAME alias to the configured external name</td>
+</tr>
+</tbody></table>
+<p>Dual-stack configuration affects A and AAAA answers. <code>ExternalName</code> is DNS indirection; it does not create a proxy, and HTTP host headers or TLS names may still need deliberate configuration. [S1, S2]</p>
+<p>For a headless Service, the client receives endpoint identity more directly and becomes responsible for using the returned set appropriately. Publishing unready addresses changes the ordinary readiness assumptions; inspect the Service contract rather than treating every record as a healthy endpoint guarantee.</p>
+<h2 id="3--architecture-fit">3 · Architecture fit</h2>
+<p>Kubelet configures a Pod&#39;s DNS settings according to its DNS policy and cluster configuration. A common cluster DNS implementation is <strong>CoreDNS</strong>. It observes Kubernetes resource information and answers the relevant queries. Pod resolver behavior also depends on the application/runtime and its local resolver configuration. [S1, S3]</p>
+<p>For ordinary <code>ClusterFirst</code> behavior, names outside the cluster domain can be forwarded through the DNS infrastructure according to configuration. Host-network Pods and custom DNS policies introduce additional cases. Inspect <code>/etc/resolv.conf</code> and the actual client, rather than assuming every lookup follows the same search sequence. [S1]</p>
+<p>Distinguish DNS availability, answer freshness, address reachability, listener behavior, and application success. They have different owners and failure signals.</p>
+<h2 id="4--lab-normal-service-versus-headless-answers">4 · Lab: normal Service versus headless answers</h2>
+<p>Use the prepared networking lab:</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/13-19-connectivity/env.sh
+k -n connectivity-lab exec client-allowed -- cat /etc/resolv.conf
+k -n connectivity-lab get service web web-headless
+k -n connectivity-lab get endpointslices -l kubernetes.io/service-name=web-headless -o yaml
+</code></pre>
+<p>Ask deterministic A-record questions using this lab&#39;s configured domain and a trailing dot:</p>
+<pre><code class="language-bash">k -n connectivity-lab exec client-allowed -- nslookup -type=A web.connectivity-lab.svc.cluster.local.
+k -n connectivity-lab exec client-allowed -- nslookup -type=A web-headless.connectivity-lab.svc.cluster.local.
+</code></pre>
+<p>The first answer contains the ordinary Service IP. The second contains the ready backend Pod IPs. Those are different access models even though both resources are Services.</p>
+<p>In <code>/etc/resolv.conf</code>, <code>search</code> lists suffixes the resolver may try for a relative name. With this lab&#39;s <code>ndots:5</code> setting, a name with fewer than five dots is tried with search suffixes before an absolute lookup; a trailing dot marks it absolute and skips those suffixes.</p>
+<p>Now make an application request from another namespace:</p>
+<pre><code class="language-bash">k -n connectivity-peer wait --for=condition=Ready pod/client-peer --timeout=120s
+k -n connectivity-peer exec client-peer -- wget -qO- -T 3 http://web.connectivity-lab.svc/hostname
+</code></pre>
+<p>The qualified name identifies the target namespace. This demonstrates discovery and HTTP reachability; it does not mean namespaces enforce authorization or traffic isolation.</p>
+<details>
+<summary>Optional: BusyBox lookup output and exit status</summary>
+
+<p>Try the short query:</p>
+<pre><code class="language-bash">k -n connectivity-lab exec client-allowed -- nslookup -type=A web
+</code></pre>
+<p>In this BusyBox environment, the query prints the correct <code>web.connectivity-lab.svc.cluster.local</code> answer <strong>and</strong> NXDOMAIN responses for other search-suffix candidates, then returns exit status 1. This is client/tool behavior, not evidence that the correct Service record is missing. Compare the explicit fully qualified query and an actual request when diagnosing the result.</p>
+</details>
+
+<p>The earlier probe lab also showed that a Pod&#39;s own short hostname can be found through its local host entries before an identically named Service. Qualified names help make the intended target clear. [S1; observed lab behavior]</p>
+<h2 id="5--debug-one-layer-at-a-time">5 · Debug one layer at a time</h2>
+<table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Next evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fully qualified lookup fails</td>
+<td>Pod DNS policy/configuration, DNS Service and endpoints, DNS Pods/logs, and relevant egress policy</td>
+</tr>
+<tr>
+<td>Normal Service resolves to the expected VIP, but HTTP fails</td>
+<td>Service ports, EndpointSlices, readiness, data plane, NetworkPolicy, and application listener</td>
+</tr>
+<tr>
+<td>Direct Pod IP works but Service IP fails</td>
+<td>Selection, backend port mapping, Service forwarding</td>
+</tr>
+<tr>
+<td>Headless lookup returns an old set in a client</td>
+<td>DNS TTL, client caching, readiness/publication state, and retry/re-resolution behavior</td>
+</tr>
+<tr>
+<td>A public hostname fails from outside</td>
+<td>External DNS and edge exposure; internal Service DNS does not publish a public record</td>
+</tr>
+</tbody></table>
+<p>DNS egress policy must consider the actual resolver path, including UDP/TCP and any NodeLocal DNS design. Allowing arbitrary traffic to port 53 is not a complete universal policy template. [S3]</p>
+<h2 id="6--tradeoffs-and-prediction">6 · Tradeoffs and prediction</h2>
+<p>DNS removes hard-coded addresses, while introducing caching and resolver dependencies. Ordinary Service DNS keeps the client behind a virtual access point; headless discovery asks the client to handle endpoint changes. Use the model that matches the client&#39;s capabilities.</p>
+<p>Predict:</p>
+<ol>
+<li>Does a successful lookup prove the destination application accepts HTTP?</li>
+<li>Does headless Service DNS normally return an ordinary ClusterIP?</li>
+<li>Will the short name <code>web</code> always select a Service in another namespace?</li>
+<li>Does ExternalName allocate a forwarding proxy?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. It proves an address-discovery observation.</li>
+<li>No. It exposes endpoint addresses under its documented conditions.</li>
+<li>No. Namespace and resolver context matter.</li>
+<li>No. It supplies a DNS alias.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The normal Service&#39;s A answer contains its ClusterIP, the headless answer contains ready backend Pod addresses, and the qualified cross-namespace request reaches the application. <a href="../labs/13-19-connectivity/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a> — name forms, search behavior, record types, policies, and configuration.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a> — headless and ExternalName semantics.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/">Debugging DNS resolution</a> — resolver, DNS components, and diagnostic steps.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0016-gateway-ingress.html">external traffic with Gateway API and Ingress</a> — give external clients a reachable, controller-managed entry point.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Name resolution, packet delivery, request handling and configuration adoption need separate evidence.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0014-services-endpointslices.html" rel="prev">← Previous: Services and EndpointSlices: stable entry, changing backends</a><a href="0016-gateway-ingress.html" rel="next">Next: External traffic with Gateway API and Ingress →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lessons 30–38 · Safe change and operation · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Lessons 30–38 · Safe change and operation</h1></header><h1 id="lessons-3038--safe-change-and-operation">Lessons 30–38 · Safe change and operation</h1>
+<p>Public, bounded teaching fixtures for the dedicated <strong>single-node local kind cluster</strong> from <a href="../../lessons/0007-local-cluster-kubectl.html">Lesson 07</a>. They continue the recurring <code>web</code> workload in a separate namespace, <code>operations-lab</code>.</p>
+<h2 id="setup-and-explicit-target">Setup and explicit target</h2>
+<p>Run commands from the repository root. The earlier local cluster and its dedicated kubeconfig must already exist. The helpers always specify both kubeconfig and context; they do not depend on the shell&#39;s current kubectl context.</p>
+<pre><code class="language-bash">sh labs/30-38-operations/prepare.sh
+source labs/30-38-operations/env.sh
+k get nodes
+k -n operations-lab get deployments,pods,services
+</code></pre>
+<p><code>prepare.sh</code> creates the namespace, publishes the public Python source as <code>operations-code</code>, applies web revision A and the client Pod, and explicitly restarts web to adopt the source. <strong>Every setup run resets web to A.</strong> It does not reset every optional fixture from later lessons. The verifier runs setup before every invocation, even when selecting one section.</p>
+<p>The server uses Python&#39;s standard library in the public <code>python:3.12-alpine</code> image. Its environment value changes visible revision behavior without requiring an image build. These mutable-tag learning fixtures are not production image-pinning or HTTP-server recommendations.</p>
+<p>Do not apply the entire directory indiscriminately: web-a, web-b and web-broken are alternative templates for the same Deployment; the VPA manifest requires an API that is absent here.</p>
+<h2 id="experiments-and-fixtures">Experiments and fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Fixtures / experiment</th>
+<th>Observable result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../../lessons/0030-rolling-updates.html">30 · Rolling updates</a></td>
+<td>web-a → web-b; maxSurge 1, maxUnavailable 0</td>
+<td>New ready UIDs replace old while samples show A and B</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0031-rollbacks.html">31 · Rollbacks</a></td>
+<td>web-broken; explicit undo to captured good revision</td>
+<td>Progress deadline reports failure; explicit undo restores template behavior</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0032-graceful-termination.html">32 · Graceful termination</a></td>
+<td>drain-web; bounded slow request during deletion</td>
+<td>preStop precedes stop signal; admitted work completes</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0033-disruption-budgets.html">33 · Disruption budgets</a></td>
+<td>budget-web + budget; Eviction API</td>
+<td>Strict budget blocks; relaxed budget admits and replacement becomes Ready</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0034-logs.html">34 · Logs</a></td>
+<td>log-demo; first attempt intentionally exits</td>
+<td>Current/previous container logs, same Pod UID</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0035-metrics-alerts.html">35 · Metrics and alerts</a></td>
+<td>web <code>/metrics</code>, successful and failed requests</td>
+<td>Counter changes; missing Metrics API provider identified</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0036-debugging.html">36 · Debugging</a></td>
+<td>debug-service with wrong targetPort</td>
+<td>DNS works, Service fails, Pod listener works; narrow port repair restores Service</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0037-pod-autoscaling.html">37 · Pod autoscaling</a></td>
+<td>autoscale-web + hpa; manual request change</td>
+<td>Missing metrics condition; manual 20m→40m change, clearly separate from VPA</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0038-node-autoscaling.html">38 · Node autoscaling</a></td>
+<td>capacity-waiter asks for 3 CPUs</td>
+<td>Pending because the static local Node exposes 2 allocatable CPUs</td>
+</tr>
+</tbody></table>
+<h2 id="reproduce-recorded-checks">Reproduce recorded checks</h2>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py
+</code></pre>
+<p>The verifier checks the exact named single-node local cluster before setup. It changes only these teaching fixtures; it does not drain or taint a Node, install a telemetry stack, provision cloud capacity, or send notifications. It also records Ready replica counts of the earlier course web workloads.</p>
+<p>For a selected experiment:</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section graceful_termination
+python3 scripts/verify-operation-lessons.py --from-section logs
+</code></pre>
+<p>Section names are <code>rolling_updates</code>, <code>rollbacks</code>, <code>graceful_termination</code>, <code>disruption_budgets</code>, <code>logs</code>, <code>metrics_alerts</code>, <code>debugging</code>, <code>pod_autoscaling</code>, and <code>node_autoscaling</code>. The script records completed sections in <a href="verification.json">verification.json</a>, preserving earlier records for sections not selected. A single selected section still resets shared web through setup; revision numbers can therefore differ across runs.</p>
+<p>The recorded batch was verified on <strong>22 November 2026</strong>, Kubernetes v1.37.0. The first four sections passed; after fixing a race that read logs before the second attempt printed both events, the run resumed from logs and all remaining sections passed. The record combines those successful section runs.</p>
+<h2 id="what-was-observed-and-what-remains-untested">What was observed and what remains untested</h2>
+<ul>
+<li><strong>Rollout:</strong> 90 sampled HTTP responses, zero sampled failures, observed availability floor two, and old ready Pod UIDs replaced. This is finite sampling, not universal zero-downtime proof.</li>
+<li><strong>Rollback:</strong> ProgressDeadlineExceeded without automatic undo; explicit target revision restored known behavior. External data/configuration recovery was not exercised.</li>
+<li><strong>Shutdown:</strong> Four-second in-flight request completed; hook, signal and completed-exit ordering recorded; terminating endpoint and replacement identity observed. Force deletion and Node failure were not exercised.</li>
+<li><strong>PDB:</strong> Eviction admission was tested directly. No Node drain, involuntary failure prevention or workload-rollout protection is claimed.</li>
+<li><strong>Logs:</strong> Both streams from current and previous attempts were retrieved. No central shipping, storage or retention system was tested.</li>
+<li><strong>Metrics:</strong> Five successes and one deliberate error increased the counter by six; duration/in-flight exposition worked. The Metrics API provider was absent, and <code>kubectl top</code> failed. No scraper, alert evaluator or notification delivery was tested.</li>
+<li><strong>Debugging:</strong> The original Service path was retested after repairing targetPort 8081→8080. Ephemeral-container and Node-debug paths were not exercised.</li>
+<li><strong>Pod autoscaling:</strong> HPA was accepted but reported FailedGetResourceMetric; it was removed after observation. The VPA API was absent. Manual request modification is not VPA actuation. No automatic replica/resource scaling was demonstrated.</li>
+<li><strong>Node autoscaling:</strong> A real unschedulable capacity mismatch was observed. No cloud autoscaler, provider provisioning or consolidation was tested.</li>
+</ul>
+<p><a href="vpa-example.yaml">VPA example</a> is explanatory only: it uses updateMode Off and RequestsOnly for an environment where VPA is deliberately installed. <a href="official-sources.json">Source index</a> records the official documentation consulted; the lessons link claims to those sources.</p>
+<h2 id="application-endpoints">Application endpoints</h2>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/</code></td>
+<td>Return revision and Pod name; count a completed request</td>
+</tr>
+<tr>
+<td><code>/ready</code></td>
+<td>Fail when deliberately configured unready or draining</td>
+</tr>
+<tr>
+<td><code>/live</code></td>
+<td>Process liveness</td>
+</tr>
+<tr>
+<td><code>/drain</code></td>
+<td>Mark unready and log drain intent for preStop</td>
+</tr>
+<tr>
+<td><code>/slow?seconds=4</code></td>
+<td>Bounded admitted work; clamped to at most eight seconds</td>
+</tr>
+<tr>
+<td><code>/fail</code></td>
+<td>Deliberate HTTP 500 for metric/debug exercises</td>
+</tr>
+<tr>
+<td><code>/metrics</code></td>
+<td>Per-process counters, duration sum/count, in-flight and last-success gauges</td>
+</tr>
+</tbody></table>
+<p>Health and metrics requests are excluded from the business-request counter. Counts reset on process replacement. Logs and metrics contain public fixture identifiers; no real credentials or business data are used.</p>
+<h2 id="state-left-for-inspection">State left for inspection</h2>
+<p>After the recorded runs, shared web is reset to A, debug-service is repaired, budget-web has strict minAvailable two, log-demo has restarted once, autoscale-web requests 40m CPU, and capacity-waiter is intentionally Pending. HPA is absent. Earlier web Ready counts remained learn 2, visual-dev 2, visual-prod 1 and connectivity-lab 2.</p>
+<p>These are observations from the record, not an assertion that the cluster can never change afterward. Reapplying debug-service reintroduces its deliberate error. Re-running the log verifier recreates log-demo. Re-running setup starts a new shared web rollout. To remove the intentionally Pending teaching Pod after study:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k -n operations-lab delete pod capacity-waiter
+</code></pre>
+<p>Leave the namespace available while working through the lessons; no cleanup is performed automatically.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="../20-29-resources/index.html" rel="prev">← Previous: Resources and persistence lab · Lessons 20–29</a><a href="../39-44-delivery/index.html" rel="next">Next: Lessons 39–44 · Delivery →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

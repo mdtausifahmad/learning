@@ -1,0 +1,262 @@
+{
+  "mode": "Disposable copy; no cluster option; historical source evidence untouched",
+  "reports": {
+    "verify-delivery-lessons.py": {
+      "exit_code": 0,
+      "result": {
+        "verified_on": "2026-11-28",
+        "offline": {
+          "helm_version": "v4.3.2+g8346aaa",
+          "helm_lint_passed": true,
+          "values_overrides_rendered": true,
+          "selectors_stable": true,
+          "negative_replicas_rejected": true,
+          "digest_template_rendered": true,
+          "digest_is_synthetic_not_registry_verified": true,
+          "selector_membership_model_passed": true,
+          "canary_policy_model": {
+            "too_little_evidence": "hold",
+            "missing_evidence": "hold",
+            "candidate_regression": "abort",
+            "candidate_within_policy": "eligible-for-review"
+          },
+          "artifact_identity_mismatch_rejected": true,
+          "drift_model_fields": [
+            "image",
+            "replicas"
+          ],
+          "drift_model_is_not_a_controller_test": true,
+          "example_yaml_files_parsed": 10
+        },
+        "cluster": {
+          "run": false,
+          "reason": "Not requested; pass --cluster to run the optional named-cluster experiments"
+        },
+        "not_tested": [
+          "image build or registry push",
+          "Gateway traffic weighting",
+          "Helm install/upgrade/rollback in a cluster",
+          "hosted CI workflow",
+          "Argo CD installation, sync, self-heal or pruning"
+        ]
+      }
+    },
+    "verify-staff-lessons.py": {
+      "exit_code": 0,
+      "result": {
+        "verified_on": "2026-11-28",
+        "mode": "offline models and public-file exercise; no cluster mutations",
+        "checks": {
+          "quorum": {
+            "voters_3_4_5_quorums": [
+              2,
+              3,
+              3
+            ],
+            "failure_tolerance": {
+              "3": 1,
+              "4": 1,
+              "5": 2
+            },
+            "majority_partition_of_five_can_progress": true,
+            "partition_2_2_1_has_no_majority": true,
+            "caveat": "Counts only configured voters and assumed communicating groups; not a consensus or failure experiment."
+          },
+          "recovery": {
+            "public_json_round_trip_passed": true,
+            "integrity_mismatch_detected": true,
+            "public_record_invariants_passed": true,
+            "potential_loss_interval_minutes": 20,
+            "rpo_target_minutes": 15,
+            "rpo_met": false,
+            "sequential_recovery_stage_minutes": {
+              "detect": 5,
+              "provision": 10,
+              "restore": 7,
+              "application_start": 8,
+              "validate": 12
+            },
+            "model_recovery_minutes": 42,
+            "rto_target_minutes": 30,
+            "rto_met": false,
+            "etcd_pv_or_database_restore_tested": false
+          },
+          "upgrades": {
+            "target": "1.37",
+            "catalogue_findings": [
+              {
+                "kind": "PodDisruptionBudget",
+                "apiVersion": "policy/v1beta1",
+                "removed_in": "1.25"
+              },
+              {
+                "kind": "Ingress",
+                "apiVersion": "networking.k8s.io/v1beta1",
+                "removed_in": "1.22"
+              }
+            ],
+            "api_servers": [
+              "1.36",
+              "1.37"
+            ],
+            "kubelet_allowed_minors": [
+              "1.34",
+              "1.35",
+              "1.36"
+            ],
+            "selector_semantics_review_required": true,
+            "cluster_upgrade_or_admission_tested": false
+          },
+          "failure_domains": {
+            "zone_lost": "a",
+            "desired": 6,
+            "surviving_running": 4,
+            "surviving_slots": 8,
+            "aggregate_capacity_sufficient": true,
+            "selected_min_domains": 3,
+            "global_minimum": 0,
+            "proposed_skew": 3,
+            "selected_hard_spread_case_allows_replacement": false,
+            "actual_scheduling_storage_or_zone_failure_tested": false
+          },
+          "tenancy": {
+            "cpu_quota_millis": 2000,
+            "each_request_millis": 400,
+            "model_admissions": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "final_accounted_requests_millis": 2000,
+            "namespace_is_complete_isolation": false,
+            "quota_reserves_worker_capacity": false,
+            "actual_quota_admission_or_security_tested": false
+          },
+          "capacity_cost": {
+            "base_minimum_nodes": 2,
+            "one_surge_pod_minimum_nodes": 3,
+            "nodes_to_survive_one_node_loss_for_base": 3,
+            "base_and_surge_after_one_loss_need_initial_nodes": 4,
+            "fragmentation_actual_nodes": 3,
+            "fragmentation_aggregate_cpu_lower_bound": 2,
+            "illustrative_total_currency_units": "667.50",
+            "hours": 730,
+            "rates_are_synthetic": true,
+            "provider_billing_or_actual_utilization_tested": false
+          },
+          "slos": {
+            "target_percent": "99.9",
+            "window": "30 days",
+            "eligible": 1000000,
+            "bad": 400,
+            "measured_sli_percent": "99.9600",
+            "allowed_bad_events": 1000,
+            "remaining_bad_events": 600,
+            "current_1h_burn": "2E+1",
+            "current_5m_burn": "25",
+            "example_multiwindow_gate_fires": true,
+            "no_events_result": "unknown",
+            "live_telemetry_alert_evaluation_or_delivery_tested": false
+          },
+          "platform": {
+            "local_contract_rendered": true,
+            "rendered_kinds": [
+              "Deployment",
+              "Service"
+            ],
+            "rejected_cases": [
+              "unsupported-version",
+              "unknown-knob",
+              "missing-artifact-identity",
+              "outside-budget"
+            ],
+            "actual_crd_admission_controller_or_application_tested": false
+          }
+        },
+        "scope_limits": [
+          "No live etcd, quorum loss, snapshot restore or database recovery",
+          "No Kubernetes upgrade, target-server admission, zone loss or tenant enforcement",
+          "No cloud billing or live monitoring/alert notification",
+          "No custom API, access grants or platform controller installed"
+        ]
+      }
+    },
+    "verify-security-lessons.py": {
+      "exit_code": 0,
+      "result": {
+        "verified_on": "2026-11-28",
+        "mode": "bounded offline teaching models; no cluster or credential operations",
+        "checks": {
+          "authentication": {
+            "public_metadata_only": true,
+            "expiry_audience_bound_uid_cases": true,
+            "pod_automount_precedence": true,
+            "token_issued_or_signature_verified": false,
+            "live_authentication_tested": false
+          },
+          "rbac": {
+            "selected_requests_granted": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "empty_role_does_not_subtract": true,
+            "clusterrole_via_rolebinding_stays_namespaced": true,
+            "evaluator_scope": "exact core-resource rules and ServiceAccount subjects only; no groups/wildcards/other authorizers",
+            "live_authorization_tested": false
+          },
+          "pod_security": {
+            "selected_linux_fields_pass": true,
+            "privileged_and_unhardened_init_detected": true,
+            "full_pss_validator": false,
+            "actual_psa_or_runtime_tested": false
+          },
+          "admission": {
+            "replica_predicate_cases_pass": true,
+            "binding_scope_and_warn_cases": true,
+            "dependency_failure_choices": {
+              "Fail": "rejected-on-evaluation-error",
+              "Ignore": "continue-on-evaluation-error"
+            },
+            "cel_engine_executed": false,
+            "live_policy_or_webhook_tested": false
+          },
+          "crds": {
+            "valid_example": true,
+            "selected_defaulting_and_pruning": true,
+            "rejected_cases": [
+              "wrong-type",
+              "outside-bounds",
+              "mutable-image"
+            ],
+            "status_subresource_declared": true,
+            "api_server_schema_or_conversion_tested": false,
+            "controller_implicitly_created": false
+          },
+          "controllers": {
+            "retry_after_external_effect_no_duplicate": true,
+            "repeated_reconcile_stable": true,
+            "child_drift_repaired": true,
+            "new_generation_observed": true,
+            "readiness_not_fabricated": true,
+            "foreign_owner_conflict_detected": true,
+            "deletion_cleanup_idempotent": true,
+            "garbage_collection_simulated": false,
+            "live_controller_operator_or_external_provider_tested": false
+          }
+        },
+        "scope_limits": [
+          "No token issuance/signature verification, real authentication or RBAC grants",
+          "No full PSS validation, admission/CEL engine, webhook or runtime enforcement",
+          "No CRD registration/conversion or deployed controller/operator",
+          "In-memory examples do not model API concurrency, watch delivery, leader election, real garbage collection or provider guarantees"
+        ]
+      }
+    }
+  }
+}

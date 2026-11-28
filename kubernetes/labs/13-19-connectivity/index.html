@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connectivity and configuration lab · Lessons 13–19 · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Connectivity and configuration lab · Lessons 13–19</h1></header><h1 id="connectivity-and-configuration-lab--lessons-1319">Connectivity and configuration lab · Lessons 13–19</h1>
+<p>Use the dedicated local cluster from <a href="../../lessons/0007-local-cluster-kubectl.html">Lesson 07</a>. Read the individual lesson before its experiment. All Kubernetes commands use the course kubeconfig and <code>kind-k8s-visual-lab</code> context explicitly.</p>
+<p>The lab uses namespaces <code>connectivity-lab</code> and <code>connectivity-peer</code>. The Secret fixture is a <strong>public fake token</strong>, not a credential for any service.</p>
+<h2 id="prepare-and-explore">Prepare and explore</h2>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/13-19-connectivity/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/web.yaml&quot; -f &quot;$COURSE_LAB/clients.yaml&quot;
+k -n connectivity-lab rollout status deployment/web --timeout=120s
+k -n connectivity-lab wait --for=condition=Ready pod/client-allowed pod/client-other --timeout=120s
+k -n connectivity-peer wait --for=condition=Ready pod/client-peer --timeout=120s
+</code></pre>
+<p>Follow the lessons in order:</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Experiment</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../../lessons/0013-pod-networking.html">13 · Pod networking</a></td>
+<td>Call a Pod IP directly</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0014-services-endpointslices.html">14 · Services and EndpointSlices</a></td>
+<td>Replace a backend while retaining the Service</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0015-dns.html">15 · DNS</a></td>
+<td>Compare ordinary and headless answers</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0016-gateway-ingress.html">16 · Gateway API and Ingress</a></td>
+<td>Inspect prerequisites; server dry-run the placeholder Ingress</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0017-networkpolicy.html">17 · NetworkPolicy</a></td>
+<td>Test an isolated destination and an additive allow; remove experimental policies</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0018-configmaps.html">18 · ConfigMaps</a></td>
+<td>Compare environment, projected volume, and <code>subPath</code> adoption</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0019-secrets.html">19 · Secrets</a></td>
+<td>Compare the same delivery paths using only the public fixture</td>
+</tr>
+</tbody></table>
+<p>Do not apply every YAML file in this directory indiscriminately. The Gateway example uses placeholder implementation names, and the policy examples intentionally restrict the selected lab backend. Each lesson identifies what to apply and remove.</p>
+<p><code>course_ready_pod APP_LABEL</code> selects a ready, non-terminating Pod after rollout. It avoids accidentally inspecting an older Pod that is still shutting down.</p>
+<h2 id="automated-verification">Automated verification</h2>
+<pre><code class="language-bash">python3 scripts/verify-connectivity-lessons.py
+</code></pre>
+<p>This full run prepares the networking fixtures, replaces one managed backend Pod, tests the two experimental policies, resets the dedicated ConfigMap/fake Secret, patches them, and restarts their reader Deployments. It writes <a href="verification.json">verification.json</a>. It removes its experimental policies after the policy test. It leaves the lab running with ConfigMap mode green and the public v2 Secret fixture.</p>
+<p><code>--resume</code> reuses the recorded Pod/Service observations and repeats the later checks; the network fixtures and recorded Service must still exist. Prefer a full run for a new verification. Public dummy values are compared internally; the record contains no Secret contents.</p>
+<p>The original behavior checks passed on <strong>22 November 2026</strong>. Subsequent script improvements reset the fixtures for repeatability and compare backend <strong>UID</strong> removal instead of assuming IP addresses cannot be reused. Those maintenance edits received syntax/static review; the full cluster experiment was not repeated after them.</p>
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Recorded outcome</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pod HTTP</td>
+<td>Passed on the single local Node; cross-node path not tested</td>
+</tr>
+<tr>
+<td>Service replacement</td>
+<td>Service IP retained; ready endpoint set converged</td>
+</tr>
+<tr>
+<td>DNS</td>
+<td>Ordinary VIP and headless Pod answers verified; qualified cross-namespace HTTP passed</td>
+</tr>
+<tr>
+<td>External routing</td>
+<td>Ingress server dry-run accepted; Gateway CRDs absent; external controller/data plane not tested</td>
+</tr>
+<tr>
+<td>NetworkPolicy</td>
+<td>Deny blocked a fresh connection; matching client allowed; other two clients denied</td>
+</tr>
+<tr>
+<td>ConfigMap</td>
+<td>Ordinary file updated; existing environment/<code>subPath</code> stayed old; rollout loaded new environment</td>
+</tr>
+<tr>
+<td>Secret</td>
+<td>Same delivery checks passed using the public fixture; base64/write-only field behavior verified</td>
+</tr>
+<tr>
+<td>Secret storage</td>
+<td>Encryption at rest not verified</td>
+</tr>
+<tr>
+<td>Previous lessons</td>
+<td>Both previous <code>web</code> Deployments retained two ready replicas</td>
+</tr>
+</tbody></table>
+<p>Official factual references are linked in each lesson. The examples and verification are teaching material, not production deployment templates.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="../../diagrams/icons/index.html" rel="prev">← Previous: Kubernetes library icons</a><a href="../20-29-resources/index.html" rel="next">Next: Resources and persistence lab · Lessons 20–29 →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

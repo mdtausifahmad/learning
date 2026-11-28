@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Security and extension labs · Lessons 53–58 · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Security and extension labs · Lessons 53–58</h1></header><h1 id="security-and-extension-labs--lessons-5358">Security and extension labs · Lessons 53–58</h1>
+<p>Run these six bounded exercises from the repository root with Python 3 and PyYAML:</p>
+<pre><code class="language-bash">python3 scripts/verify-security-lessons.py
+</code></pre>
+<p><a href="verification.json">Recorded checks</a> · <a href="design-review.html">Design review worksheet</a> · <a href="official-sources.json">Official source index</a> · <a href="../../index.html">Learning journey</a></p>
+<p>The verifier makes no Kubernetes API/network calls, issues no credentials and changes no permissions. The images and registry in the examples are synthetic and cannot run. Files are teaching fixtures, not a manifest bundle to apply together.</p>
+<h2 id="predict-run-and-explain-the-boundary">Predict, run and explain the boundary</h2>
+<p>Append the indicated suffix to <code>python3 scripts/verify-security-lessons.py</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Suffix</th>
+<th>Exercise</th>
+<th>What remains untested</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../../lessons/0053-serviceaccounts-authentication.html">53 · ServiceAccounts/authentication</a></td>
+<td><code>--section authentication</code></td>
+<td>Public metadata cases for audience, expiration, bound UID; automount precedence</td>
+<td>Token issuance/signature, full authentication and real rotation</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0054-rbac.html">54 · RBAC</a></td>
+<td><code>--section rbac</code></td>
+<td>Exact named core-resource grant, namespace scope, additive permissions</td>
+<td>Full RBAC/authorizer behavior and installed grants</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0055-pod-security.html">55 · Pod security</a></td>
+<td><code>--section pod_security</code></td>
+<td>Selected Linux fields and an unconfigured init container</td>
+<td>Complete PSS rules, PSA decisions and runtime enforcement</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0056-admission-policy.html">56 · Admission</a></td>
+<td><code>--section admission</code></td>
+<td>Replica predicate, binding scope and Warn/Deny choices</td>
+<td>CEL compilation/evaluation, real policy/webhook and server matching</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0057-crds.html">57 · CRDs</a></td>
+<td><code>--section crds</code></td>
+<td>Selected scalar spec validation/default/pruning</td>
+<td>Structural-schema validity, registration, conversion and persisted migration</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0058-controllers-operators.html">58 · Controllers/operators</a></td>
+<td><code>--section controllers</code></td>
+<td>In-memory retry, drift, ownership, status and cleanup</td>
+<td>API concurrency, real watches/queues, leader election, provider effects and garbage collection</td>
+</tr>
+</tbody></table>
+<p>Full runs update <code>verification.json</code>; section runs write <code>verification-SECTION.json</code> without replacing the full record. Before running, predict the accepted/rejected cases from the diagram. A passing exercise means its selected assertions held, not that a real cluster enforces the corresponding guarantee.</p>
+<h2 id="inspect-the-examples">Inspect the examples</h2>
+<ul>
+<li><a href="identity.example.yaml">identity.example.yaml</a>: ServiceAccount and Pod with automatic credential mounting disabled. No token is produced.</li>
+<li><a href="rbac.example.yaml">rbac.example.yaml</a>: one named ConfigMap <code>get</code> permission. It is an access-design example, not an installed grant.</li>
+<li><a href="pod-security.example.yaml">pod-security.example.yaml</a>: namespace PSA labels pinned to v1.37 and a Linux Pod. The local checker covers only a subset of these controls and does not claim full Restricted conformance.</li>
+<li><a href="admission.example.yaml">admission.example.yaml</a>: ValidatingAdmissionPolicy plus an observation-first Warn/Audit binding. This binding does not reject violations on its own; the Deny cases exist only in the Python model.</li>
+<li><a href="webapp-crd.example.yaml">webapp-crd.example.yaml</a>: original course API design with schema and status subresource.</li>
+<li><a href="webapp.example.yaml">webapp.example.yaml</a>: one namespaced synthetic instance; no controller is created by declaring it.</li>
+<li><a href="../../lab-tools/verify-security-lessons.py">Verifier source</a>: includes the small in-memory <code>reconcile()</code> function for lesson 58. It is not a Kubernetes API client or production controller.</li>
+</ul>
+<h2 id="observe-the-simulated-interruption-carefully">Observe the simulated interruption carefully</h2>
+<p>The controller exercise adds a finalizer, ensures an external allocation keyed by parent UID, then raises an exception. Retry ensures the same set entry rather than adding another allocation. It repairs a changed child, handles a new generation, reports Unknown readiness and detects another owner&#39;s Service. On modeled deletion it removes the external entry before its own finalizer key.</p>
+<p>These actions have no API transactions, network, actual process crash or provider. The dictionaries/set are retained by the exercise. The status timestamp is fixed synthetic data, not a clock measurement. Children and parent are not garbage-collected by this model. Production code needs durable sequencing, appropriate retries, concurrency handling, provider guarantees and lifecycle tests.</p>
+<h2 id="evidence-on-28-november-2026">Evidence on 28 November 2026</h2>
+<p>All six offline sections passed. The dedicated course cluster was checked read-only with explicit kubeconfig <code>labs/07-local-cluster/.state/kubeconfig</code> and context <code>kind-k8s-visual-lab</code>; the localhost endpoint refused connection. No cluster state was changed. No security enforcement, CRD registration or deployed controller behavior is claimed.</p>
+<p>The <a href="official-sources.json">source index</a> records 23 successfully fetched official Kubernetes documentation/community/sample-controller pages with resolved URLs and content hashes. API designs, scalar checker, local access evaluator and operating worksheets are original teaching material grounded in those sources.</p>
+<p>Use the <a href="design-review.html">review worksheet</a> to state the missing evidence for a real environment. Start with the intended operation and failure model, then trace identity → authorization → admission → stored intent → reconciliation → runtime → useful outcome and recovery ownership.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="design-review.html" rel="prev">← Previous: Security and extension design review worksheet</a><a href="../../learning-records/0001-course-delivered.md" rel="next">Next: Course delivery · 28 November 2026 →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

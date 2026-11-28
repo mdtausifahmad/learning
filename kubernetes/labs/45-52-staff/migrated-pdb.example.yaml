@@ -1,0 +1,8 @@
+# Review example. Namespace and workload ownership must be set before real use.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: reviewed-budget}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: web}

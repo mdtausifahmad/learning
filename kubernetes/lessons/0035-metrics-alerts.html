@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Metrics and alerts: samples to actionable signals · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Metrics and alerts: samples to actionable signals</h1></header><p class="import-note">Lesson 35 of 58 · Safe change and operations · Prerequisite: <a href="0034-logs.html">Lesson 34</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-35">Reading edition</a></p><p><strong>Problem → measured outcomes → a verified response path</strong> · About 40 minutes</p>
+<p><a href="0034-logs.html">Previous: logs</a> · <a href="../index.html">Learning journey</a> · <a href="0036-debugging.html">Next: debugging</a></p>
+<p>Canvas frame <strong>35 · Metrics &amp; alerts — samples to actionable signals</strong></p>
+<h2 id="1--the-problem-running-pods-can-serve-failing-requests">1 · The problem: Running Pods can serve failing requests</h2>
+<p>All <code>web</code> Pods are Running, yet users report errors. Logs show individual events, but we also need to see rates, latency, saturation and stalled progress over time. An operator cannot continuously query every Pod manually.</p>
+<p><strong>Metrics</strong> summarize measured behavior as numeric samples. An <strong>alerting pipeline</strong> evaluates an operational policy over those samples and routes a useful notification. Instrumentation, collection, storage, rule evaluation and delivery are distinct capabilities. [S1–S3]</p>
+<p><strong>Analogy:</strong> Instruments measure a building&#39;s condition; an alarm system interprets readings and calls the right responder.</p>
+<p><strong>Where it breaks:</strong> A silent alarm may mean a quiet building, a broken sensor, a broken evaluator or a failed notification route.</p>
+<p><strong>Web thread:</strong> Kubernetes resource usage helps explain capacity. HTTP success, duration and useful progress help explain the application outcome. Neither substitutes for the other.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 35"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Application metrics</strong>http_requests_total and latency histogram</div><div class="trace-actor"><strong>2. Collector</strong>Scraper stores samples with labels</div><div class="trace-actor"><strong>3. Rule evaluation</strong>Sustained error ratio breaches policy</div><div class="trace-actor"><strong>4. Notification</strong>Receiver routes to an owned response</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Expose measurements">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Collect time series">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Evaluate a rule">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Deliver actionable notice">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Exposition is a source of samples, not evidence that collection is working.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Application metrics: Expose measurements.</strong> http_requests_total and latency histogram. Exposition is a source of samples, not evidence that collection is working.</li><li><strong>Collector: Collect time series.</strong> Scraper stores samples with labels. Collection intervals, availability and label cardinality affect evidence quality and cost.</li><li><strong>Rule evaluation: Evaluate a rule.</strong> Sustained error ratio breaches policy. Thresholds, windows and missing-data behavior determine operational meaning.</li><li><strong>Notification: Deliver actionable notice.</strong> Receiver routes to an owned response. A working /metrics endpoint does not prove alert evaluation or notification delivery. Test the entire pipeline.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":35,"actors":["Application metrics","Collector","Rule evaluation","Notification"],"steps":[{"actor":0,"title":"Expose measurements","state":"http_requests_total and latency histogram","why":"Exposition is a source of samples, not evidence that collection is working."},{"actor":1,"title":"Collect time series","state":"Scraper stores samples with labels","why":"Collection intervals, availability and label cardinality affect evidence quality and cost."},{"actor":2,"title":"Evaluate a rule","state":"Sustained error ratio breaches policy","why":"Thresholds, windows and missing-data behavior determine operational meaning."},{"actor":3,"title":"Deliver actionable notice","state":"Receiver routes to an owned response","why":"A working /metrics endpoint does not prove alert evaluation or notification delivery. Test the entire pipeline."}]}</script></section><section class="live-sim" data-sim="slo" aria-label="Request-based error budget"><h3>Request-based error budget</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/35-metrics-alerts.png" alt="Resource metrics flow through a provider and the Metrics API to kubectl top or autoscaling, while a separate monitoring pipeline collects application and component metrics, evaluates rules and sends notifications."></details>
+<p><a href="../diagrams/markdown/35-metrics-alerts.png">Full-size diagram</a> · <a href="../diagrams/35-metrics-alerts.svg">Vector SVG</a> · <a href="../diagrams/35-metrics-alerts.excalidraw">Editable frame</a></p>
+<h2 id="2--separate-the-two-pipelines">2 · Separate the two pipelines</h2>
+<table>
+<thead>
+<tr>
+<th>Pipeline</th>
+<th>Typical role</th>
+<th>What its presence does not prove</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Kubelet resource measurements → Metrics Server or another provider → <code>metrics.k8s.io</code></td>
+<td>Recent CPU/memory usage for <code>kubectl top</code> and resource autoscaling</td>
+<td>Long-term history, application SLOs, alert evaluation or notification</td>
+</tr>
+<tr>
+<td>Application/component metric endpoints → collector → time-series storage → evaluator → notification route</td>
+<td>Operational trends, application outcomes and alert policies</td>
+<td>Correct measurement, complete collection or successful notification delivery</td>
+</tr>
+</tbody></table>
+<p>Metrics Server is a separately deployed resource-metrics component, not a full monitoring system. Kubernetes components expose metrics, but installing Kubernetes does not choose and configure the entire application-monitoring stack. [S1–S3]</p>
+<p><strong>Version note, checked 22 November 2026:</strong> official documentation marks Metrics API v1 stable in Kubernetes v1.37; current kubectl can consume v1 and v1beta1. The HPA documentation still says its resource-metrics consumer needs <code>metrics.k8s.io/v1beta1</code>. A provider working for <code>top</code> is therefore not sufficient evidence of HPA API compatibility. Recheck the installed versions rather than copying that compatibility assumption indefinitely. [S3, S4]</p>
+<h2 id="3--choose-a-measurement-that-answers-a-question">3 · Choose a measurement that answers a question</h2>
+<p>The public <a href="../labs/30-38-operations/app.py">lab server</a> exposes original teaching instrumentation:</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Type and interpretation</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>course_http_requests_total{route,code}</code></td>
+<td>Counter of completed application handlers</td>
+<td>Resets per process; client receipt can differ from server completion</td>
+</tr>
+<tr>
+<td><code>course_request_duration_seconds_sum</code> / <code>_count</code></td>
+<td>Aggregate duration and completed handler count</td>
+<td>A mean does not reveal a tail percentile</td>
+</tr>
+<tr>
+<td><code>course_inflight_requests</code></td>
+<td>Gauge of active handlers</td>
+<td>A low number can reflect low traffic or broken admission</td>
+</tr>
+<tr>
+<td><code>course_last_success_timestamp_seconds</code></td>
+<td>Time of latest successful handler completion</td>
+<td>Only meaningful with expected traffic and clock assumptions</td>
+</tr>
+</tbody></table>
+<p>Routes use bounded names such as <code>root</code>, <code>slow</code> and <code>fail</code>; raw URLs or user identifiers would create unbounded label sets. Health and metrics endpoints are excluded from the business-request counter so probe traffic does not mask application inactivity. These are course instrumentation choices, not Kubernetes defaults.</p>
+<p>For a steady observation window, a mean duration is <code>change in duration sum / change in count</code>, provided count increased. Handle process resets in the chosen monitoring system. Do not average per-Pod averages without weighting by count, and do not derive a p99 from these sum/count samples.</p>
+<h2 id="4--lab-prove-exposition-then-identify-the-missing-consumers">4 · Lab: prove exposition, then identify the missing consumers</h2>
+<p>Run <a href="../labs/30-38-operations/index.html">shared setup</a>, then:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+METRIC_POD=&quot;$(course_ops_pod web)&quot;
+METRIC_IP=&quot;$(k -n operations-lab get pod &quot;$METRIC_POD&quot; -o jsonpath=&#39;{.status.podIP}&#39;)&quot;
+k -n operations-lab exec client -- wget -qO- &quot;http://$METRIC_IP:8080/metrics&quot;
+k -n operations-lab exec client -- wget -qO- &quot;http://$METRIC_IP:8080/&quot;
+k -n operations-lab exec client -- wget -qO- &quot;http://$METRIC_IP:8080/fail&quot;
+# /fail intentionally returns HTTP 500 and wget reports failure.
+k -n operations-lab exec client -- wget -qO- &quot;http://$METRIC_IP:8080/metrics&quot;
+k -n operations-lab top pods
+k get apiservices
+</code></pre>
+<p>Using the same Pod IP avoids comparing counters from different replicas. <code>top</code> is expected to fail in the recorded environment because the resource-metrics provider is absent. Successful <code>/metrics</code> output does not install that provider or a scraper.</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section metrics_alerts
+</code></pre>
+<p>The verifier records a counter increase of six from five successful requests and one intentional failure. It also verifies duration/in-flight exposition and records provider discovery. It does not evaluate alert rules or send notifications.</p>
+<h2 id="5--turn-signals-into-operational-policies">5 · Turn signals into operational policies</h2>
+<p>The following are <strong>illustrative course policies</strong>, written as pseudocode requirements for a future monitoring stack. Thresholds are examples to calibrate against workload objectives; they are not Kubernetes built-in rules or tested notifications.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Example policy</th>
+<th>Action and no-data handling</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Are users receiving failures?</td>
+<td>Completed 5xx / completed requests &gt; 5% over five minutes, with at least 100 requests</td>
+<td>Investigate release/dependency changes; missing samples get a separate telemetry signal</td>
+</tr>
+<tr>
+<td>Are requests slowing down?</td>
+<td>Mean handler duration &gt; 0.5 seconds over five minutes with sufficient traffic</td>
+<td>Examine saturation and dependencies; add a histogram before making percentile claims</td>
+</tr>
+<tr>
+<td>Is the serving path working end to end?</td>
+<td>A synthetic request through the real entry point fails three consecutive checks</td>
+<td>Trace DNS, routing and application outcome; alert on missing checker results too</td>
+</tr>
+<tr>
+<td>Is expected work stalled?</td>
+<td>No successful completion for two minutes while a known synthetic probe is scheduled every ten seconds</td>
+<td>Check freshness and backlog; distinguish idle demand from missing collection</td>
+</tr>
+<tr>
+<td>Is the evidence pipeline alive?</td>
+<td>Expected target or collector sample absent for two minutes</td>
+<td>Route to the monitoring owner; test the notification path independently</td>
+</tr>
+</tbody></table>
+<p>Each actionable alert needs an owner, urgency, diagnostic context and a runbook. Test a known failure through <strong>measurement → stored sample → evaluated rule → delivered notification → resolved state</strong>. The fixture&#39;s <code>last_success</code> value can support a freshness experiment, but real client receipt and business completion need stronger signals.</p>
+<h2 id="6--tradeoffs-and-prediction">6 · Tradeoffs and prediction</h2>
+<p>Sampling and evaluation windows introduce detection delay. High-cardinality labels increase cost. Low thresholds can create noisy alerts; long windows can miss short severe failures. Application outcomes, saturation and telemetry health give complementary evidence. [S1, S2]</p>
+<p>At staff level, decide what warrants waking someone up, what can wait for a ticket, and what evidence proves the system is doing useful work. A dashboard full of healthy infrastructure counters can coexist with a stalled business workflow.</p>
+<ol>
+<li>Does a working <code>kubectl top</code> prove alert notifications are configured?</li>
+<li>Can zero observed errors mean the collector stopped?</li>
+<li>Can sum/count metrics establish p99 latency?</li>
+<li>Is a freshness threshold meaningful without an expected source of work?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. They are different consumers and pipelines.</li>
+<li>Yes. Missing data must have an explicit interpretation.</li>
+<li>No. They support a mean, not the distribution needed for a percentile.</li>
+<li>Usually not. Establish expected traffic or use a known synthetic operation.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, six requests increased the counter by six, including one intentional error. Duration and in-flight metrics were exposed. No Metrics API provider was registered and <code>kubectl top</code> failed. No scraper, long-term store, alert evaluator or notification route was installed or tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/observability/">Observability</a> — metrics, logs, traces and monitoring roles.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/system-metrics/">System metrics</a> — component metric endpoints and metric stability.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">Resource metrics pipeline</a> — measurements, provider and Metrics API versions.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">Horizontal Pod autoscaling</a> — current resource-metrics consumer compatibility.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0036-debugging.html">Debugging</a> — use the architecture to turn a symptom into a testable hypothesis.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0034-logs.html" rel="prev">← Previous: Logs: execution evidence and retention</a><a href="0036-debugging.html" rel="next">Next: Debugging: evidence across the request path →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

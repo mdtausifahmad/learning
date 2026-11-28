@@ -1,0 +1,19 @@
+# Schema example only. A matching installed controller is required for routing.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-example
+  namespace: connectivity-lab
+spec:
+  ingressClassName: example
+  rules:
+    - host: web.example.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80

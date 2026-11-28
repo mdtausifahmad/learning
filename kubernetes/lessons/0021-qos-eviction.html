@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QoS and eviction: classify budgets, distinguish failure paths · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>QoS and eviction: classify budgets, distinguish failure paths</h1></header><p class="import-note">Lesson 21 of 58 · Resources, placement and persistence · Prerequisite: <a href="0020-requests-limits.html">Lesson 20</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-21">Reading edition</a></p><p><strong>Problem → classification → pressure and termination</strong> · About 40 minutes</p>
+<p><a href="0020-requests-limits.html">Previous: CPU/memory budgets</a> · <a href="../index.html">Learning journey</a> · <a href="0022-scheduling.html">Next: scheduling</a></p>
+<p>Canvas frame <strong>21 · QoS &amp; eviction — pressure and termination</strong></p>
+<p><strong>Analogy:</strong> QoS is like a priority category on a crowded flight, while eviction is the actual decision to remove someone.</p>
+<p><strong>Where it breaks:</strong> Kubernetes eviction ordering is not simply the three QoS classes in sequence.</p>
+<p><strong>Web thread:</strong> Trace whether a <code>web</code> interruption is container OOM, Node pressure, API eviction, or scheduling preemption. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-which-work-loses-its-place">1 · The problem: which work loses its place?</h2>
+<p>A Node has finite resources. Requests and limits describe workload budgets, but the Node can still face memory, disk, inode, or other pressure. The system may need to reclaim resources and interrupt work to remain functional.</p>
+<p>Treating every interruption as “Kubernetes restarted it” hides the actor and the recovery contract. <strong>QoS</strong> classifies a Pod from admitted compute settings. <strong>Eviction</strong> terminates a Pod through a particular path. Classification, container OOM, Node-pressure eviction, scheduler preemption, and an API eviction are related but distinct. [S1–S4]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 21"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Admitted resources</strong>CPU/memory requests and limits</div><div class="trace-actor"><strong>2. QoS class</strong>Guaranteed / Burstable / BestEffort</div><div class="trace-actor"><strong>3. Termination actor</strong>Container OOM ≠ Node pressure ≠ API eviction</div><div class="trace-actor"><strong>4. Controller</strong>A controller may create replacement work</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Inspect every container">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Derive QoS">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Identify the mechanism">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Recover if owned">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Classification follows admitted resource settings, not a human label on the workload.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Admitted resources: Inspect every container.</strong> CPU/memory requests and limits. Classification follows admitted resource settings, not a human label on the workload.</li><li><strong>QoS class: Derive QoS.</strong> Guaranteed / Burstable / BestEffort. The class is an input to some resource-management behavior, not an immunity certificate.</li><li><strong>Termination actor: Identify the mechanism.</strong> Container OOM ≠ Node pressure ≠ API eviction. Different actors and policies explain each path. Do not use one remedy for every termination.</li><li><strong>Controller: Recover if owned.</strong> A controller may create replacement work. Replacement still requires feasible capacity and startup. A PDB does not prevent every kind of failure or eviction.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":21,"actors":["Admitted resources","QoS class","Termination actor","Controller"],"steps":[{"actor":0,"title":"Inspect every container","state":"CPU/memory requests and limits","why":"Classification follows admitted resource settings, not a human label on the workload."},{"actor":1,"title":"Derive QoS","state":"Guaranteed / Burstable / BestEffort","why":"The class is an input to some resource-management behavior, not an immunity certificate."},{"actor":2,"title":"Identify the mechanism","state":"Container OOM ≠ Node pressure ≠ API eviction","why":"Different actors and policies explain each path. Do not use one remedy for every termination."},{"actor":3,"title":"Recover if owned","state":"A controller may create replacement work","why":"Replacement still requires feasible capacity and startup. A PDB does not prevent every kind of failure or eviction."}]}</script></section><section class="live-sim" data-sim="resources" aria-label="CPU request and limit"><h3>CPU request and limit</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/21-qos-eviction.png" alt="QoS diagram: BestEffort, Burstable, and Guaranteed classification sits above three distinct termination paths—container OOM, kubelet Node-pressure eviction, and policy-controlled API eviction."></details>
+<p><a href="../diagrams/21-qos-eviction.png">Full-size diagram</a> · <a href="../diagrams/21-qos-eviction.svg">Vector SVG</a> · <a href="../diagrams/21-qos-eviction.excalidraw">Editable frame</a></p>
+<h2 id="2--derive-qos-from-the-admitted-resource-settings">2 · Derive QoS from the admitted resource settings</h2>
+<p>For ordinary container-level CPU/memory settings:</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Classification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Guaranteed</strong></td>
+<td>Every container has positive CPU and memory requests and limits; each resource&#39;s request equals its limit</td>
+</tr>
+<tr>
+<td><strong>Burstable</strong></td>
+<td>Some CPU/memory request or limit exists, but the Pod does not meet Guaranteed criteria</td>
+</tr>
+<tr>
+<td><strong>BestEffort</strong></td>
+<td>No CPU/memory requests or limits are specified</td>
+</tr>
+</tbody></table>
+<p>The class is reported as <code>status.qosClass</code>; it is not a label you set to buy a guarantee. One differently configured container can change the Pod&#39;s classification. Other resource types do not substitute for CPU/memory in these criteria. Current Pod-level resource features add documented classification rules; this lab uses the ordinary container-level case. [S1]</p>
+<p>QoS is not application priority, and Guaranteed does not mean “cannot fail.” It does not exempt the container from its own memory limit or protect the Node from every system-level failure.</p>
+<h2 id="3--follow-the-actor-before-choosing-a-recovery-action">3 · Follow the actor before choosing a recovery action</h2>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Actor / unit affected</th>
+<th>Important consequence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Container memory OOM</td>
+<td>Kernel enforcement; a container process terminates</td>
+<td>Container restart policy governs another attempt; Pod UID may stay the same</td>
+</tr>
+<tr>
+<td>Node-pressure eviction</td>
+<td>Kubelet attempts reclamation, then can fail whole Pods</td>
+<td>A workload controller may create a replacement; placement needs feasible capacity</td>
+</tr>
+<tr>
+<td>API-initiated eviction</td>
+<td>Eviction subresource applies policy-controlled termination</td>
+<td>Respects configured PodDisruptionBudgets and termination grace contract</td>
+</tr>
+<tr>
+<td>Scheduler preemption</td>
+<td>Scheduling logic seeks room for higher-priority pending work</td>
+<td>Different decision from kubelet pressure handling; QoS is not its priority ranking</td>
+</tr>
+</tbody></table>
+<p>Node-pressure eviction does <strong>not</strong> honor a PodDisruptionBudget. Hard eviction thresholds can cause immediate termination; soft thresholds and grace settings have their own rules. A PDB protects a defined voluntary-disruption path, not every failure. [S2–S4]</p>
+<h3 id="why-besteffort-then-burstable-then-guaranteed-is-incomplete">Why “BestEffort, then Burstable, then Guaranteed” is incomplete</h3>
+<p>The detailed Node-pressure documentation states that kubelet considers:</p>
+<ol>
+<li>Whether resource use exceeds requests.</li>
+<li>Pod Priority.</li>
+<li>Resource use relative to requests.</li>
+</ol>
+<p>It explicitly says kubelet does not use QoS class itself as the eviction ordering formula. QoS helps estimate likely behavior for resources such as memory, but disk pressure does not map onto CPU/memory QoS in the same way. Even Pods using below their requests can be selected when system daemons exceed reserved resources and the Node must preserve stability. [S2]</p>
+<p>In an incident, read the actual signal, Pod priority, usage, and termination evidence; the three-class diagram alone cannot predict the victim.</p>
+<h2 id="4--lab-classify-pods-then-perform-an-api-eviction">4 · Lab: classify Pods, then perform an API eviction</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/qos.yaml&quot;
+k -n resources-lab get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass,PHASE:.status.phase
+</code></pre>
+<p>Compare <a href="../labs/20-29-resources/qos.yaml">the fixtures</a> to the classification table. Then wait for the standalone BestEffort Pod and request its eviction:</p>
+<pre><code class="language-bash">k -n resources-lab wait --for=condition=Ready pod/qos-besteffort --timeout=90s
+k create --raw /api/v1/namespaces/resources-lab/pods/qos-besteffort/eviction \
+  -f &quot;$COURSE_LAB/eviction.json&quot;
+k -n resources-lab wait --for=delete pod/qos-besteffort --timeout=60s
+k -n resources-lab get pods
+</code></pre>
+<p>Eviction is a <strong>Pod subresource</strong>, not a standalone resource to create through ordinary kind discovery. This named Pod has no PDB and no owning workload controller. It disappears; a Deployment is not present to replace it. Applying the fixture again creates another Pod object.</p>
+<p>This verifies API-initiated eviction only. It does not simulate low memory or establish a pressure eviction order. The bounded OOM in Lesson 20 is a separate observation.</p>
+<h2 id="5--tradeoffs-and-remaining-problems">5 · Tradeoffs and remaining problems</h2>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Useful protection</th>
+<th>Remaining responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Realistic requests</td>
+<td>Placement and pressure decisions reflect intended needs</td>
+<td>Measure usage and maintain capacity</td>
+</tr>
+<tr>
+<td>Guaranteed classification</td>
+<td>Stronger resource discipline</td>
+<td>Limits, Node failure, application correctness, and recovery still matter</td>
+</tr>
+<tr>
+<td>Pod priority</td>
+<td>Expresses relative importance</td>
+<td>Avoid priority inflation and understand preemption effects</td>
+</tr>
+<tr>
+<td>PDB</td>
+<td>Constrains covered voluntary eviction</td>
+<td>Plan for involuntary failures and sufficient replacement capacity</td>
+</tr>
+<tr>
+<td>Workload replacement</td>
+<td>Restores desired workload membership</td>
+<td>Replacement may remain Pending or lose unpersisted work</td>
+</tr>
+</tbody></table>
+<p>Decide the recovery unit—request retry, container restart, Pod replacement, data restore, or member failover. No single mechanism above establishes availability.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Does the word Guaranteed exempt a container from its memory limit?</li>
+<li>Does a PDB prevent Node-pressure eviction?</li>
+<li>Does an evicted standalone Pod automatically return?</li>
+<li>Does this lab&#39;s successful API eviction prove which Pod would be evicted first under memory pressure?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No.</li>
+<li>No. The API eviction and Node-pressure paths have different contracts.</li>
+<li>No. A suitable controller must maintain replacement intent.</li>
+<li>No. That would require pressure-specific evidence and the relevant ranking inputs.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The three fixtures report BestEffort, Burstable, and Guaranteed respectively; the standalone BestEffort Pod is deleted through the Eviction API and is not replaced. No Node-pressure experiment is performed. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/">Pod QoS classes</a> — classification and scope.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/">Node-pressure eviction</a> — signals, reclamation, ranking, and grace/PDB behavior.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/">API-initiated eviction</a> — subresource and policy checks.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/">Pod priority and preemption</a> — scheduler priority and limits of preemption.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0022-scheduling.html">Scheduling</a> — choose a feasible Node for an unscheduled Pod.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0020-requests-limits.html" rel="prev">← Previous: CPU/memory requests and limits</a><a href="0022-scheduling.html" rel="next">Next: Scheduling: filter, score, and bind →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

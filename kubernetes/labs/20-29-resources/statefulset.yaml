@@ -1,0 +1,76 @@
+# Teaching fixtures for the explicit local learning cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+  namespace: resources-lab
+spec:
+  clusterIP: None
+  selector:
+    app: ledger
+  ports:
+  - name: identity
+    port: 8080
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ledger
+  namespace: resources-lab
+spec:
+  serviceName: ledger
+  replicas: 2
+  podManagementPolicy: OrderedReady
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      app: ledger
+  template:
+    metadata:
+      labels:
+        app: ledger
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+      - name: app
+        image: docker.io/library/busybox:1.37.0
+        command:
+        - sh
+        - -c
+        - if [ ! -s /data/identity ]; then printf "%s\n" "$POD_NAME" > /data/identity;
+          fi; sleep 86400
+        resources:
+          requests:
+            cpu: 5m
+            memory: 8Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        readinessProbe:
+          exec:
+            command:
+            - test
+            - -s
+            - /data/identity
+          initialDelaySeconds: 1
+          periodSeconds: 2
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: standard
+      resources:
+        requests:
+          storage: 128Mi

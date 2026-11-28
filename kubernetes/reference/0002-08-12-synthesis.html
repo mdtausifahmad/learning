@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Synthesis · Keep the `web` workload understandable · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Synthesis · Keep the `web` workload understandable</h1></header><h1 id="synthesis--keep-the-web-workload-understandable">Synthesis · Keep the <code>web</code> workload understandable</h1>
+<p>Use this trace after Lessons 08–12. The two namespaces are logical scopes; they do not imply separate Nodes. The connectivity path is intentionally left for the next stage.</p>
+<p><img src="../diagrams/08-12-synthesis.png" alt="Excalidraw: visual-dev and visual-prod have separate Deployment to ReplicaSet to Pod ownership chains; Pods from both namespaces can share a Node, where kubelet runs different startup, readiness and liveness checks."></p>
+<p><a href="../diagrams/08-12-synthesis.png">Full-size diagram</a> · <a href="../diagrams/08-12-synthesis.svg">Vector SVG</a> · <a href="../diagrams/08-12-synthesis.excalidraw">Editable Excalidraw</a></p>
+<p>Names identify objects; UIDs identify incarnations. A container restart can preserve the Pod UID, while a controller-created replacement Pod has a new UID. A Ready condition is an observation about the Pod, not proof of end-to-end user success.</p>
+<p><strong>Prediction:</strong> If a Pod disappears, which actor creates a replacement? If the same Pod remains but its container restart count increases, what changed?</p>
+<p><a href="../index.html">Back to the learning journey</a> · <a href="../lessons/0012-probes-readiness.html">Lesson 12</a></p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0001-01-07-synthesis.html" rel="prev">← Previous: Synthesis · From an API request to a running Pod</a><a href="0003-13-19-synthesis.html" rel="next">Next: Synthesis · Trace one request to `web` →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

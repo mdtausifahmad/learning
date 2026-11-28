@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Upgrades and API compatibility: manage change over time · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Upgrades and API compatibility: manage change over time</h1></header><p class="import-note">Lesson 47 of 58 · Resilience and platform judgment · Prerequisite: <a href="0046-backup-disaster-recovery.html">Lesson 46</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-47">Reading edition</a></p><p><strong>Problem → consumer compatibility → gated platform evolution</strong> · About 45 minutes</p>
+<p><a href="0046-backup-disaster-recovery.html">Previous: disaster recovery</a> · <a href="../index.html">Learning journey</a> · <a href="0048-failure-domain-design.html">Next: failure-domain design</a></p>
+<p>Canvas frame <strong>47 · Upgrades and APIs — manage compatibility over time</strong></p>
+<h2 id="1--the-problem-healthy-on-the-old-version-does-not-mean-compatible-with-the-target">1 · The problem: healthy on the old version does not mean compatible with the target</h2>
+<p>A <code>web</code> chart still renders a removed API version, or an operator calls an endpoint the target API server no longer serves. Separately, a Node component is upgraded before every API server it can reach supports that version. Normal application health before the upgrade does not expose either problem.</p>
+<p>Safe upgrades treat component-version support, API availability, resource semantics, stored representation and workload behavior as related but distinct compatibility questions. The solution is an inventory of consumers and dependencies, migration before removal, target-version rehearsal and a version-specific operating runbook. [S1–S4]</p>
+<p><strong>Analogy:</strong> Replace a transport system while vehicles and stations temporarily use different generations of signalling.</p>
+<p><strong>Where it breaks:</strong> A vehicle fitting the track does not prove it understands every signal or can still operate after a schema change.</p>
+<p><strong>Web thread:</strong> The consumer set now includes kubectl, CI renderers, GitOps, controllers/operators, add-ons, workload API objects and infrastructure integrations.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 47"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Consumer inventory</strong>Manifests, clients, webhooks, controllers</div><div class="trace-actor"><strong>2. API semantics</strong>policy/v1 PDB selector semantics reviewed</div><div class="trace-actor"><strong>3. Version skew</strong>Every API server constrains kubelet compatibility</div><div class="trace-actor"><strong>4. Upgrade rehearsal</strong>Admission + runtime + rollback/roll-forward evidence</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Find all consumers">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Migrate behavior">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Intersect supported versions">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Rehearse and observe">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A source grep does not discover every active API consumer or stored object.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Consumer inventory: Find all consumers.</strong> Manifests, clients, webhooks, controllers. A source grep does not discover every active API consumer or stored object.</li><li><strong>API semantics: Migrate behavior.</strong> policy/v1 PDB selector semantics reviewed. Changing only an apiVersion string can preserve a semantic bug.</li><li><strong>Version skew: Intersect supported versions.</strong> Every API server constrains kubelet compatibility. Mixed control-plane versions can narrow allowed component versions; verify the actual release policy.</li><li><strong>Upgrade rehearsal: Rehearse and observe.</strong> Admission + runtime + rollback/roll-forward evidence. Offline parsing does not prove upgrade compatibility or successful application operation.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":47,"actors":["Consumer inventory","API semantics","Version skew","Upgrade rehearsal"],"steps":[{"actor":0,"title":"Find all consumers","state":"Manifests, clients, webhooks, controllers","why":"A source grep does not discover every active API consumer or stored object."},{"actor":1,"title":"Migrate behavior","state":"policy/v1 PDB selector semantics reviewed","why":"Changing only an apiVersion string can preserve a semantic bug."},{"actor":2,"title":"Intersect supported versions","state":"Every API server constrains kubelet compatibility","why":"Mixed control-plane versions can narrow allowed component versions; verify the actual release policy."},{"actor":3,"title":"Rehearse and observe","state":"Admission + runtime + rollback/roll-forward evidence","why":"Offline parsing does not prove upgrade compatibility or successful application operation."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/47-upgrades-api-compatibility.png" alt="Component version skew and API semantic compatibility form separate gates; consumer inventory, target rehearsal and progressive verification guide the upgrade."></details>
+<p><a href="../diagrams/markdown/47-upgrades-api-compatibility.png">Full-size diagram</a> · <a href="../diagrams/47-upgrades-api-compatibility.svg">Vector SVG</a> · <a href="../diagrams/47-upgrades-api-compatibility.excalidraw">Editable frame</a></p>
+<h2 id="2--read-version-skew-as-an-intersection-of-constraints">2 · Read version skew as an intersection of constraints</h2>
+<p>The official policy consulted on <strong>28 November 2026</strong> describes modern Kubernetes component rules, while deployment tools/providers can impose tighter restrictions. It is not permission to run every combination allowed by one table entry. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Selected rule from the consulted policy</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HA kube-apiserver replicas</td>
+<td>Newest/oldest supported minor versions differ by at most one</td>
+</tr>
+<tr>
+<td>Modern kubelet</td>
+<td>Must not be newer than kube-apiserver; may be up to three minors older</td>
+</tr>
+<tr>
+<td>Scheduler/controller-manager</td>
+<td>Must not be newer than API servers they reach; normally match, with up to one older minor for live upgrade</td>
+</tr>
+<tr>
+<td>kubectl</td>
+<td>Within one minor older or newer than kube-apiserver</td>
+</tr>
+</tbody></table>
+<p>If a load balancer can route to API servers at <strong>1.36 and 1.37</strong>, a kubelet at <strong>1.37</strong> is too new for the 1.36 server. Applying the selected kubelet rule to <em>both</em> servers leaves 1.34–1.36. That does not imply each of those versions is recommended by your distribution, supported by every add-on, or an acceptable steady-state maintenance policy.</p>
+<p>Kubeadm&#39;s documented sequence upgrades control-plane and Node components in stages, with its own prerequisites and restrictions; skipping minor versions is not supported by that kubeadm procedure. Follow the actual version/provider guide rather than extrapolating from this small example. [S4]</p>
+<h2 id="3--api-migration-changes-behavior-not-only-a-string">3 · API migration changes behavior, not only a string</h2>
+<p>A version can be deprecated while still served, then removed in a later release. Declared API version, served endpoint, stored representation and clients&#39; request behavior are different facts. Review the target release&#39;s deprecation guide and any custom API&#39;s conversion/storage procedure. [S2, S3]</p>
+<p>The historical PDB example is particularly instructive:</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Empty <code>spec.selector: {}</code> behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>policy/v1beta1</td>
+<td>Selects no Pods</td>
+</tr>
+<tr>
+<td>policy/v1</td>
+<td>Selects all Pods in the namespace</td>
+</tr>
+</tbody></table>
+<p>The beta PDB API stopped being served in <strong>1.25</strong>. Blindly replacing its version string can therefore change which workload a budget protects. The <a href="../labs/45-52-staff/migrated-pdb.example.yaml">reviewed example</a> uses an explicit selector instead. [S2]</p>
+<p>The <code>networking.k8s.io/v1beta1</code> Ingress endpoint stopped being served in <strong>1.22</strong>, and migration also changes resource structure and required fields. A scanner flag is a starting point for migration, not an automatic semantic conversion. [S2]</p>
+<h2 id="4--build-an-inventory-that-includes-active-consumers">4 · Build an inventory that includes active consumers</h2>
+<p>Inspect source manifests <strong>and rendered output</strong>, especially charts with conditional version branches. Inventory operators, CNI/CSI, admission integrations, metrics providers, cluster add-ons and running API clients. Repository scanning alone cannot reveal every endpoint a long-running binary calls.</p>
+<p>Use available audit/usage evidence, release notes and supported matrices to connect those consumers to target APIs. Absence of a string in YAML does not establish absence of deprecated API calls. Custom resources also need a version/conversion/storage review; <a href="0057-crds.html">lesson 57</a> develops that custom API lifecycle. [S1–S4]</p>
+<p>A useful rehearsal includes:</p>
+<ol>
+<li>Migrating known consumers before removal.</li>
+<li>Validating target admission and semantic behavior with representative rendered resources.</li>
+<li>Following the supported upgrade order and observing the temporary skew.</li>
+<li>Checking scheduling, storage, networking, reconciliation and <code>web</code>&#39;s real operation.</li>
+<li>Demonstrating the applicable recovery path rather than assuming a binary downgrade reverses all state.</li>
+</ol>
+<p>The distribution/provider controls whether downgrade or control-plane rollback is supported. API/data migration and external side effects can have separate recovery constraints.</p>
+<h2 id="5--lab-a-small-catalogue-and-a-skew-calculation">5 · Lab: a small catalogue and a skew calculation</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section upgrades
+</code></pre>
+<p>The exercise reads two explicitly historical, nondeployable fixtures and flags their removed PDB and Ingress endpoints for a hypothetical 1.37 target. It checks the selected mixed-API-server kubelet calculation and requires an explicit modern PDB selector.</p>
+<p>The catalogue contains only three known API/kind pairs. A clean result means <strong>no finding in that catalogue</strong>, not “all resources and active clients are compatible.” No target API server performs admission, and no kubeadm or managed-cluster upgrade runs.</p>
+<p>Read <a href="../labs/45-52-staff/legacy-apis.example.yaml">legacy input</a> and <a href="../labs/45-52-staff/migrated-pdb.example.yaml">the modern PDB example</a>. Explain why the old empty selector cannot be migrated mechanically. Then use the <a href="../labs/45-52-staff/design-review.html">design worksheet</a> to name additional consumers the offline catalogue cannot see.</p>
+<h2 id="6--tradeoffs-and-staff-level-decisions">6 · Tradeoffs and staff-level decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Cost or gap</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Delay upgrades</td>
+<td>Accumulates migration work and support exposure</td>
+<td>A maintained upgrade cadence and dependency inventory</td>
+</tr>
+<tr>
+<td>Keep long mixed-version overlap</td>
+<td>More compatibility combinations and operating ambiguity</td>
+<td>Supported staged runbook and bounded transition</td>
+</tr>
+<tr>
+<td>Scan manifests</td>
+<td>Misses some active clients and behavioral changes</td>
+<td>Runtime usage evidence and target rehearsal</td>
+</tr>
+<tr>
+<td>Automate upgrades</td>
+<td>Can repeatedly execute a flawed plan</td>
+<td>Explicit gates and recovery acceptance criteria</td>
+</tr>
+<tr>
+<td>Restore old platform state</td>
+<td>May not reverse data/application changes</td>
+<td>A tested recovery set and compatibility boundary</td>
+</tr>
+</tbody></table>
+<p>At staff level, make compatibility an owned platform contract. Assign the platform/provider version sequence, application API migration, add-on support and evidence collection to named owners. A change window without these responsibilities can stall on a consumer nobody knew existed.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Can a kubelet at 1.37 safely reach a mixed 1.36/1.37 API pool under this policy?</li>
+<li>Does replacing policy/v1beta1 with policy/v1 preserve an empty PDB selector&#39;s meaning?</li>
+<li>Does a clean source scan prove all active clients are compatible?</li>
+<li>Is restoring an older binary guaranteed to reverse a platform/data migration?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No; it would be newer than the 1.36 server.</li>
+<li>No; review the semantic difference and use explicit intent.</li>
+<li>No. Inventory and test active consumers too.</li>
+<li>No. Follow the supported recovery contract for the actual distribution and state.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The small catalogue found both historical inputs, and the selected skew/selector checks passed offline on <strong>28 November 2026</strong>. No live usage inventory, API conversion, target admission, component upgrade or recovery was tested. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/releases/version-skew-policy/">Version skew policy</a> — component and mixed-API-server constraints; recheck for the target release.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/reference/using-api/deprecation-guide/">Deprecated API migration guide</a> — removed endpoints and semantic/structural changes.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/reference/deprecation-policy/">API deprecation policy</a> — version lifecycle and compatibility commitments.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/">Kubeadm upgrade</a> — prerequisites, sequencing and supported operation.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0048-failure-domain-design.html">Failure-domain design</a> — make redundant copies survive the failures you actually intend to tolerate.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0046-backup-disaster-recovery.html" rel="prev">← Previous: Backup/restore and disaster recovery: prove recoverability</a><a href="0048-failure-domain-design.html" rel="next">Next: Failure-domain design: separate correlated failures →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

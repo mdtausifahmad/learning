@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blue/green releases: prepare, validate, switch · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Blue/green releases: prepare, validate, switch</h1></header><p class="import-note">Lesson 41 of 58 · Delivery and release decisions · Prerequisite: <a href="0040-canary-release.html">Lesson 40</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0012-stage-6.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-41">Reading edition</a></p><p><strong>Problem → separate preparation → deliberate entry cutover</strong> · About 35 minutes</p>
+<p><a href="0040-canary-release.html">Previous: canary release</a> · <a href="../index.html">Learning journey</a> · <a href="0042-helm-charts.html">Next: Helm charts</a></p>
+<p>Canvas frame <strong>41 · Blue/green releases — prepare, validate, switch</strong></p>
+<h2 id="1--the-problem-preparation-should-finish-before-broad-exposure-starts">1 · The problem: preparation should finish before broad exposure starts</h2>
+<p><code>web</code> needs a new version with configuration and dependency changes. We want to start and inspect the target fleet before ordinary traffic uses it, then retain the old fleet briefly as a possible recovery target.</p>
+<p><strong>Blue/green</strong> uses two application environments: blue currently serves the active entry; green is prepared and tested separately. Promotion changes the entry&#39;s desired target. In this lesson, separate Deployments and Service selectors compose the pattern from Kubernetes primitives. There is no built-in blue/green Deployment strategy enum value. [S1–S3]</p>
+<p><strong>Analogy:</strong> Prepare and inspect a new shop before changing the sign that directs customers there.</p>
+<p><strong>Where it breaks:</strong> Customers already inside the old shop do not teleport. Both shops may also share a stock system that the move does not restore.</p>
+<p><strong>Web thread:</strong> Workload creation, readiness, preview routing, active routing, old connection draining and eventual retirement are separate milestones.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 41"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Blue active</strong>Active selector release=blue</div><div class="trace-actor"><strong>2. Green preview</strong>Preview selector release=green</div><div class="trace-actor"><strong>3. Active entry</strong>Selector release blue → green</div><div class="trace-actor"><strong>4. Retirement</strong>Drain blue after outcome checks</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Keep blue live">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Validate green separately">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Change the active entry">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Retire after verification">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The old fleet continues serving while replacement capacity is prepared.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Blue active: Keep blue live.</strong> Active selector release=blue. The old fleet continues serving while replacement capacity is prepared.</li><li><strong>Green preview: Validate green separately.</strong> Preview selector release=green. Test compatibility and dependency capacity before broad exposure.</li><li><strong>Active entry: Change the active entry.</strong> Selector release blue → green. Endpoint and forwarding consumers converge asynchronously; existing connections may still use blue.</li><li><strong>Retirement: Retire after verification.</strong> Drain blue after outcome checks. Retaining blue costs capacity, and reversing traffic does not undo data or external side effects.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":41,"actors":["Blue active","Green preview","Active entry","Retirement"],"steps":[{"actor":0,"title":"Keep blue live","state":"Active selector release=blue","why":"The old fleet continues serving while replacement capacity is prepared."},{"actor":1,"title":"Validate green separately","state":"Preview selector release=green","why":"Test compatibility and dependency capacity before broad exposure."},{"actor":2,"title":"Change the active entry","state":"Selector release blue → green","why":"Endpoint and forwarding consumers converge asynchronously; existing connections may still use blue."},{"actor":3,"title":"Retire after verification","state":"Drain blue after outcome checks","why":"Retaining blue costs capacity, and reversing traffic does not undo data or external side effects."}]}</script></section><section class="live-sim" data-sim="canary" aria-label="Canary exposure and evidence"><h3>Canary exposure and evidence</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/41-blue-green.png" alt="The active Service selects blue before promotion and green afterward; a separate preview Service can reach green first. Old connections and shared data remain separate concerns."></details>
+<p><a href="../diagrams/markdown/41-blue-green.png">Full-size diagram</a> · <a href="../diagrams/41-blue-green.svg">Vector SVG</a> · <a href="../diagrams/41-blue-green.excalidraw">Editable frame</a></p>
+<h2 id="2--make-each-boundary-visible">2 · Make each boundary visible</h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Purpose</th>
+<th>Important boundary</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment web-blue</td>
+<td>Keep old application capacity available</td>
+<td>Its selector identifies blue Pods only</td>
+</tr>
+<tr>
+<td>Deployment web-green</td>
+<td>Prepare target capacity</td>
+<td>It must become Ready and pass meaningful preview checks</td>
+</tr>
+<tr>
+<td>Service web-active</td>
+<td>Stable ordinary entry</td>
+<td>Selector changes blue → green during promotion</td>
+</tr>
+<tr>
+<td>Service web-preview</td>
+<td>Reach green before promotion</td>
+<td>Preview access does not verify the entire active entry path</td>
+</tr>
+</tbody></table>
+<p>The <a href="../labs/39-44-delivery/blue-green.yaml">fixture</a> uses <code>app: bg-web</code> plus a <code>release</code> label, so it is separate from the canary fixture. Each environment has one replica for a small local exercise. Real capacity planning must account for enough green serving capacity, blue overlap, agent overhead and shared dependencies.</p>
+<p>Services select Pods through labels and expose changing backends through EndpointSlices. Forwarding behavior is implemented by the cluster data plane. Changing a Service selector changes intended backend membership; it does not synchronously rewrite every connection across every component. [S2, S3]</p>
+<h2 id="3--promote-in-stages">3 · Promote in stages</h2>
+<ol>
+<li><strong>Prepare:</strong> create green while blue serves; validate image identity, configuration adoption, dependency access and placement.</li>
+<li><strong>Preview:</strong> test useful operations through the preview path. Explain how preview differs from ordinary traffic, identity and load.</li>
+<li><strong>Cut over:</strong> change the active entry&#39;s selector or an appropriate router target, then observe propagation and test the active path.</li>
+<li><strong>Retain and retire:</strong> keep blue only while it is a valid recovery target. Drain old work before removing old capacity.</li>
+</ol>
+<p>Readiness helps determine backend eligibility; it does not prove business correctness. Retaining old Pods also does not make them compatible with database changes made after promotion. [S1, S2]</p>
+<p>For existing HTTP keep-alive sessions, WebSockets or long-running streams, define whether old connections drain, expire or reconnect. A selector patch alone is not a complete protocol-draining design. Connect this to <a href="0032-graceful-termination.html">graceful termination</a>.</p>
+<h2 id="4--lab-preview-patch-and-verify-the-original-entry">4 · Lab: preview, patch and verify the original entry</h2>
+<p>These commands are a <strong>runnable cluster exercise, unrun in this batch</strong>. Start the dedicated local cluster as described in <a href="0007-local-cluster-kubectl.html">Lesson 07</a>, then use <a href="../labs/39-44-delivery/index.html">shared setup</a>:</p>
+<pre><code class="language-bash">sh labs/39-44-delivery/prepare.sh
+source labs/39-44-delivery/env.sh
+k -n delivery-lab rollout status deployment/web-blue --timeout=120s
+k -n delivery-lab rollout status deployment/web-green --timeout=120s
+k -n delivery-lab exec delivery-client -- wget -qO- http://web-active.delivery-lab.svc/
+k -n delivery-lab exec delivery-client -- wget -qO- http://web-preview.delivery-lab.svc/
+</code></pre>
+<p>Active should identify blue; preview should identify green. Inspect the exact selector and backend state:</p>
+<pre><code class="language-bash">k -n delivery-lab get service web-active -o yaml
+k -n delivery-lab get endpointslices -l kubernetes.io/service-name=web-active -o yaml
+k -n delivery-lab patch service web-active --type=merge \
+  -p=&#39;{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;bg-web&quot;,&quot;release&quot;:&quot;green&quot;}}}&#39;
+k -n delivery-lab get endpointslices -l kubernetes.io/service-name=web-active -o yaml
+k -n delivery-lab exec delivery-client -- wget -qO- http://web-active.delivery-lab.svc/
+</code></pre>
+<p>Allow propagation and repeat fresh requests; do not interpret one immediate stale observation as proof the update was rejected. Both Deployments remain running. The final request must use <strong>web-active</strong>, because preview success alone does not validate the changed active route.</p>
+<p>For a route-back exercise while this stateless fixture remains compatible:</p>
+<pre><code class="language-bash">k -n delivery-lab patch service web-active --type=merge \
+  -p=&#39;{&quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;bg-web&quot;,&quot;release&quot;:&quot;blue&quot;}}}&#39;
+</code></pre>
+<p>After propagation, retest web-active. The optional verifier performs the blue → green test and restores the active selector to blue. It does not test existing connections or data recovery:</p>
+<pre><code class="language-bash">python3 scripts/verify-delivery-lessons.py --cluster
+</code></pre>
+<h2 id="5--tradeoffs-and-related-solutions">5 · Tradeoffs and related solutions</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Validate green before exposure</td>
+<td>Full duplicate fleet and dependency load</td>
+<td>Capacity and cost planning</td>
+</tr>
+<tr>
+<td>Keep a stable active name</td>
+<td>Routing changes propagate asynchronously</td>
+<td>Readiness, data-plane checks and connection draining</td>
+</tr>
+<tr>
+<td>Retain old capacity</td>
+<td>Old code may no longer understand current data</td>
+<td>Compatible data transitions or forward repair</td>
+</tr>
+<tr>
+<td>Switch broad exposure together</td>
+<td>A regression can affect the full entry quickly</td>
+<td>Canary exposure or staged environment promotion</td>
+</tr>
+<tr>
+<td>Use a preview route</td>
+<td>It may bypass production identity/routing/load conditions</td>
+<td>Test the actual active path after cutover</td>
+</tr>
+</tbody></table>
+<p>At staff level, define the environment boundary. Two Deployments sharing a database are two compute fleets, not two independent copies of the whole system. Retaining blue is valuable only if its code, configuration, credentials and dependency contracts still form a usable recovery state.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Does changing the active selector immediately move an established connection?</li>
+<li>Does a green preview response prove the active path works?</li>
+<li>Does a Service switch restore blue&#39;s historical database state?</li>
+<li>Why keep blue for a defined window rather than forever?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Define the protocol and implementation&#39;s connection behavior separately.</li>
+<li>No. Retest the original active route.</li>
+<li>No. Data is outside the selector change.</li>
+<li>It costs capacity and becomes a misleading recovery target once compatibility expires.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>The fixtures and selectors were parsed and reviewed offline on <strong>28 November 2026</strong>. The course API was unavailable, so live cutover, request behavior, connection draining and route-back were not executed. These are expected lab observations, not claimed results. <a href="../labs/39-44-delivery/verification.json">Verification record</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — independent workloads and replacement strategies.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a> — selectors, EndpointSlices and forwarding responsibilities.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/">Labels and selectors</a> — the selection mechanism used in the exercise.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0042-helm-charts.html">Helm charts</a> — package related resource intent without confusing packaging with traffic strategy.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0040-canary-release.html" rel="prev">← Previous: Canary release: expose a subset, learn, decide</a><a href="0042-helm-charts.html" rel="next">Next: Helm charts: package related Kubernetes intent →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

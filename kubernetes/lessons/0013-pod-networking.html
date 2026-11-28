@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pod networking: one Pod IP and shared network space · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Pod networking: one Pod IP and shared network space</h1></header><p class="import-note">Lesson 13 of 58 · Connectivity and configuration · Prerequisite: <a href="0012-probes-readiness.html">Lesson 12</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0009-stage-3.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-13">Reading edition</a></p><p><strong>Problem → address model → implementation boundaries</strong> · About 30 minutes</p>
+<p><a href="0012-probes-readiness.html">Previous: probes and readiness</a> · <a href="../index.html">Learning journey</a> · <a href="0014-services-endpointslices.html">Next: Services and EndpointSlices</a></p>
+<p>Canvas frame <strong>13 · Pod networking — one Pod IP, shared network</strong></p>
+<p><strong>Analogy:</strong> A Pod network is like a shared room with one address and one set of numbered doors.</p>
+<p><strong>Where it breaks:</strong> Real packet paths depend on the cluster network implementation and policy.</p>
+<p><strong>Web thread:</strong> The <code>web</code> Pod gets its own address; containers in it share localhost and port space. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-03">stage map</a></p>
+<h2 id="1--the-problem-everyone-wants-port-8080">1 · The problem: everyone wants port 8080</h2>
+<p>If every application shares a host&#39;s address and listening ports, teams must coordinate port assignments and track where each instance runs. Moving an instance can change how clients reach it. Two applications that both expect port 8080 become a placement problem.</p>
+<p>For ordinary Pods, Kubernetes supplies a different model: <strong>each Pod gets its own cluster-wide IP address and network namespace</strong>. Containers in that Pod share its network namespace, including IP and port space, and can communicate through <code>localhost</code>. Separate Pods can use the same listening port on their separate addresses. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 13"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Container A</strong>A → localhost:8080</div><div class="trace-actor"><strong>2. Pod network</strong>Pod P = 10.244.0.5</div><div class="trace-actor"><strong>3. Node network</strong>Packet forwarding by network implementation</div><div class="trace-actor"><strong>4. Remote Pod</strong>P → Q:8080</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Use localhost">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Assign a Pod address">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Cross a Node boundary">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Reach remote execution">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Containers in one Pod share a network namespace and address/port space.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Container A: Use localhost.</strong> A → localhost:8080. Containers in one Pod share a network namespace and address/port space.</li><li><strong>Pod network: Assign a Pod address.</strong> Pod P = 10.244.0.5. The address identifies this Pod network endpoint, not a permanent application identity.</li><li><strong>Node network: Cross a Node boundary.</strong> Packet forwarding by network implementation. CNI-compatible setup and Node networking make communication possible; the API server is not on every application packet path.</li><li><strong>Remote Pod: Reach remote execution.</strong> P → Q:8080. Reachability depends on routes, policy and listening processes. A replacement Pod can get a different IP.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":13,"actors":["Container A","Pod network","Node network","Remote Pod"],"steps":[{"actor":0,"title":"Use localhost","state":"A → localhost:8080","why":"Containers in one Pod share a network namespace and address/port space."},{"actor":1,"title":"Assign a Pod address","state":"Pod P = 10.244.0.5","why":"The address identifies this Pod network endpoint, not a permanent application identity."},{"actor":2,"title":"Cross a Node boundary","state":"Packet forwarding by network implementation","why":"CNI-compatible setup and Node networking make communication possible; the API server is not on every application packet path."},{"actor":3,"title":"Reach remote execution","state":"P → Q:8080","why":"Reachability depends on routes, policy and listening processes. A replacement Pod can get a different IP."}]}</script></section><section class="live-sim" data-sim="service" aria-label="Service backend membership"><h3>Service backend membership</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/13-pod-networking.png" alt="Pod networking: containers in one ordinary Pod share localhost and port space; separate Pods have separate IPs, and the network implementation connects them across Nodes."></details>
+<p><a href="../diagrams/13-pod-networking.png">Full-size diagram</a> · <a href="../diagrams/13-pod-networking.svg">Vector SVG</a> · <a href="../diagrams/13-pod-networking.excalidraw">Editable frame</a></p>
+<p>The two-Node drawing explains the model. Its addresses are illustrative. Our current lab has one Node, so its checks establish local Pod-to-Pod connectivity, not cross-node routing or failure tolerance. The drawing uses IPv4; dual-stack clusters can assign a Pod both an IPv4 and an IPv6 address. [S1]</p>
+<h2 id="2--three-communication-boundaries">2 · Three communication boundaries</h2>
+<table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Destination</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Between containers in one ordinary Pod</td>
+<td><code>localhost:port</code></td>
+<td>Shared port space: two processes cannot independently bind the same address/port combination</td>
+</tr>
+<tr>
+<td>Between different Pods</td>
+<td>Destination Pod IP and port</td>
+<td><code>localhost</code> in the client Pod does not mean another Pod</td>
+</tr>
+<tr>
+<td>From outside the cluster</td>
+<td>A deliberately reachable entry point</td>
+<td>A Pod IP alone is not a public access contract</td>
+</tr>
+</tbody></table>
+<p>The standard Pod network connects Pods on the same or different Nodes without requiring clients to use application-level proxies or Pod-to-Pod address translation, subject to intentional segmentation such as NetworkPolicy. A Pod with <code>hostNetwork: true</code> uses the Node&#39;s network namespace and IP, so its listening ports can conflict with other programs on that Node. The diagram covers ordinary Linux Pod networking. [S1]</p>
+<p>An IP address establishes an addressing model. It does not authenticate a caller, allocate a Service, publish DNS externally, or guarantee a healthy listener.</p>
+<h2 id="3--architecture-fit-setup-and-packets-are-separate">3 · Architecture fit: setup and packets are separate</h2>
+<p>Kubernetes declares Pod intent through the API. Kubelet and the container runtime prepare execution on a Node. The runtime&#39;s networking integration sets up the Pod network namespace and connectivity; on Linux, runtimes commonly use <strong>CNI</strong>, the Container Network Interface, to interact with the network implementation. The CNI network plugin typically obtains a Pod IP through its IP address management (<strong>IPAM</strong>) component during setup. [S1, S2]</p>
+<p>After setup, application packets follow the implemented network path. They do not travel through kube-apiserver merely because the Pods were created through Kubernetes. Routes, overlays, encapsulation, interfaces, and policy enforcement vary by implementation. CNI is an integration interface; it is not a promise that one particular daemon proxies every packet. [S1, S2]</p>
+<p>Our local stack remains:</p>
+<pre><code class="language-text">Mac → Podman Linux VM → kind node container
+                         ├─ kubelet + containerd
+                         ├─ Pod network implementation
+                         └─ ordinary Pods with their own IPs
+</code></pre>
+<p>Inspect the implementation before borrowing debugging commands from another cluster. A route/MTU issue, a failed application listener, and a NetworkPolicy drop require different evidence.</p>
+<h2 id="4--lab-address-a-backend-pod-directly">4 · Lab: address a backend Pod directly</h2>
+<p>Prerequisite: the local cluster from <a href="0007-local-cluster-kubectl.html">Lesson 07</a>. From the repository root, source the helper in each terminal; it supplies the lab&#39;s dedicated kubeconfig and context:</p>
+<pre><code class="language-bash">source labs/13-19-connectivity/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/web.yaml&quot; -f &quot;$COURSE_LAB/clients.yaml&quot;
+k -n connectivity-lab rollout status deployment/web --timeout=120s
+k -n connectivity-lab wait --for=condition=Ready pod/client-allowed --timeout=120s
+k -n connectivity-lab get pods -o wide
+</code></pre>
+<p>The <code>web</code> Deployment has two replicas. Its application listens on port 8080. The client is a separate Pod with a small command-line environment.</p>
+<pre><code class="language-bash">LAB_POD=&quot;$(course_ready_pod net-web)&quot;
+LAB_POD_IP=&quot;$(k -n connectivity-lab get pod &quot;$LAB_POD&quot; -o jsonpath=&#39;{.status.podIP}&#39;)&quot;
+k -n connectivity-lab exec client-allowed -- wget -qO- -T 3 &quot;http://$LAB_POD_IP:8080/hostname&quot;
+</code></pre>
+<p>This IPv4 lab request should return the selected backend Pod&#39;s hostname. It bypasses the Service VIP and cluster DNS. We isolate the Pod network plus the application&#39;s listener rather than combining every networking mechanism in the first check. IPv6 literal URLs need brackets around the address.</p>
+<p>Inspect the Node column. Both backend replicas currently share the same Node. Their IPs are distinct. In a multi-node cluster, a suitable network implementation must also supply the cross-node path described in the model. [S1]</p>
+<p>The manifest&#39;s <code>containerPort</code> documents the container&#39;s intended port. The application still has to bind a socket. That field alone does not publish the port on your Mac.</p>
+<h2 id="5--tradeoffs-and-what-solves-the-next-problem">5 · Tradeoffs and what solves the next problem</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining difficulty</th>
+<th>Related concept</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Each Pod can use familiar ports</td>
+<td>Replaced Pods can have different addresses</td>
+<td><strong>Services and EndpointSlices</strong> maintain an access abstraction and backend discovery</td>
+</tr>
+<tr>
+<td>Direct cluster connectivity</td>
+<td>Reachability may be broader than intended</td>
+<td><strong>NetworkPolicy</strong>, with an enforcing implementation; application authentication remains separate</td>
+</tr>
+<tr>
+<td>Implementation flexibility</td>
+<td>MTU, routes, overlays, IPAM, and observability differ</td>
+<td>Network implementation documentation and layer-specific diagnostics</td>
+</tr>
+<tr>
+<td>Pod-local communication is simple</td>
+<td>Containers share port conflicts and execution placement</td>
+<td>Separate Pods and a network contract when independent lifecycles are needed</td>
+</tr>
+<tr>
+<td>Private cluster addresses</td>
+<td>Laptop/public reachability still needs an exposure design</td>
+<td>Port forwarding for a local experiment; Services and edge routing for other access models</td>
+</tr>
+</tbody></table>
+<p>Use direct Pod IPs when diagnosing a specific endpoint or implementing a system that deliberately manages endpoint discovery. Ordinary application clients usually benefit from a stable Service name. Hard-coding a discovered IP creates another lifecycle responsibility.</p>
+<p>Ask which connectivity guarantees your implementation provides, which failure domains were tested, and which access controls apply. A successful same-node HTTP request is useful evidence with a narrow scope.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Can two separate Pods both listen on 8080?</li>
+<li>Can two containers in one ordinary Pod both bind the same IP:8080?</li>
+<li>Does a Pod-to-Pod request go through kube-apiserver?</li>
+<li>Does a successful request to a Pod IP prove cluster DNS works?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Yes, on their separate addresses.</li>
+<li>No, not as independent listeners. They share one network namespace and port space, so binding the same address and port normally conflicts.</li>
+<li>No. API coordination and application packet transport are separate paths.</li>
+<li>No. This test deliberately used an address directly.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The direct HTTP request returns the selected backend Pod&#39;s hostname. The Pods run on the single kind Node, so this does not verify cross-node networking or public Pod reachability. <a href="../labs/13-19-connectivity/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/">Services, load balancing, and networking</a> — Pod network model, shared namespace, transport, service and implementation boundaries.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/cluster-administration/networking/">Cluster networking</a> — address ranges, runtime networking, CNI, and implementation choices.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/">Pods</a> — shared execution and networking unit.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0014-services-endpointslices.html">Services and EndpointSlices</a> — keep an access point stable while backend Pod identities change.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Name resolution, packet delivery, request handling and configuration adoption need separate evidence.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0012-probes-readiness.html" rel="prev">← Previous: Probes and readiness: start, route, and restart</a><a href="0014-services-endpointslices.html" rel="next">Next: Services and EndpointSlices: stable entry, changing backends →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

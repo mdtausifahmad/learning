@@ -1,0 +1,23 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: autoscale-web
+  namespace: operations-lab
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: autoscale-web
+  updatePolicy:
+    updateMode: 'Off'
+  resourcePolicy:
+    containerPolicies:
+    - containerName: web
+      controlledValues: RequestsOnly
+      minAllowed:
+        cpu: 10m
+        memory: 16Mi
+      maxAllowed:
+        cpu: 100m
+        memory: 64Mi

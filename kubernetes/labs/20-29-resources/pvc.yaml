@@ -1,0 +1,13 @@
+# Teaching fixtures for the explicit local learning cluster.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: course-data
+  namespace: resources-lab
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 128Mi

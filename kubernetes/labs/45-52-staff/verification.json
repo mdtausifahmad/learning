@@ -1,0 +1,140 @@
+{
+  "verified_on": "2026-11-28",
+  "mode": "offline models and public-file exercise; no cluster mutations",
+  "checks": {
+    "quorum": {
+      "voters_3_4_5_quorums": [
+        2,
+        3,
+        3
+      ],
+      "failure_tolerance": {
+        "3": 1,
+        "4": 1,
+        "5": 2
+      },
+      "majority_partition_of_five_can_progress": true,
+      "partition_2_2_1_has_no_majority": true,
+      "caveat": "Counts only configured voters and assumed communicating groups; not a consensus or failure experiment."
+    },
+    "recovery": {
+      "public_json_round_trip_passed": true,
+      "integrity_mismatch_detected": true,
+      "public_record_invariants_passed": true,
+      "potential_loss_interval_minutes": 20,
+      "rpo_target_minutes": 15,
+      "rpo_met": false,
+      "sequential_recovery_stage_minutes": {
+        "detect": 5,
+        "provision": 10,
+        "restore": 7,
+        "application_start": 8,
+        "validate": 12
+      },
+      "model_recovery_minutes": 42,
+      "rto_target_minutes": 30,
+      "rto_met": false,
+      "etcd_pv_or_database_restore_tested": false
+    },
+    "upgrades": {
+      "target": "1.37",
+      "catalogue_findings": [
+        {
+          "kind": "PodDisruptionBudget",
+          "apiVersion": "policy/v1beta1",
+          "removed_in": "1.25"
+        },
+        {
+          "kind": "Ingress",
+          "apiVersion": "networking.k8s.io/v1beta1",
+          "removed_in": "1.22"
+        }
+      ],
+      "api_servers": [
+        "1.36",
+        "1.37"
+      ],
+      "kubelet_allowed_minors": [
+        "1.34",
+        "1.35",
+        "1.36"
+      ],
+      "selector_semantics_review_required": true,
+      "cluster_upgrade_or_admission_tested": false
+    },
+    "failure_domains": {
+      "zone_lost": "a",
+      "desired": 6,
+      "surviving_running": 4,
+      "surviving_slots": 8,
+      "aggregate_capacity_sufficient": true,
+      "selected_min_domains": 3,
+      "global_minimum": 0,
+      "proposed_skew": 3,
+      "selected_hard_spread_case_allows_replacement": false,
+      "actual_scheduling_storage_or_zone_failure_tested": false
+    },
+    "tenancy": {
+      "cpu_quota_millis": 2000,
+      "each_request_millis": 400,
+      "model_admissions": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "final_accounted_requests_millis": 2000,
+      "namespace_is_complete_isolation": false,
+      "quota_reserves_worker_capacity": false,
+      "actual_quota_admission_or_security_tested": false
+    },
+    "capacity_cost": {
+      "base_minimum_nodes": 2,
+      "one_surge_pod_minimum_nodes": 3,
+      "nodes_to_survive_one_node_loss_for_base": 3,
+      "base_and_surge_after_one_loss_need_initial_nodes": 4,
+      "fragmentation_actual_nodes": 3,
+      "fragmentation_aggregate_cpu_lower_bound": 2,
+      "illustrative_total_currency_units": "667.50",
+      "hours": 730,
+      "rates_are_synthetic": true,
+      "provider_billing_or_actual_utilization_tested": false
+    },
+    "slos": {
+      "target_percent": "99.9",
+      "window": "30 days",
+      "eligible": 1000000,
+      "bad": 400,
+      "measured_sli_percent": "99.9600",
+      "allowed_bad_events": 1000,
+      "remaining_bad_events": 600,
+      "current_1h_burn": "2E+1",
+      "current_5m_burn": "25",
+      "example_multiwindow_gate_fires": true,
+      "no_events_result": "unknown",
+      "live_telemetry_alert_evaluation_or_delivery_tested": false
+    },
+    "platform": {
+      "local_contract_rendered": true,
+      "rendered_kinds": [
+        "Deployment",
+        "Service"
+      ],
+      "rejected_cases": [
+        "unsupported-version",
+        "unknown-knob",
+        "missing-artifact-identity",
+        "outside-budget"
+      ],
+      "actual_crd_admission_controller_or_application_tested": false
+    }
+  },
+  "scope_limits": [
+    "No live etcd, quorum loss, snapshot restore or database recovery",
+    "No Kubernetes upgrade, target-server admission, zone loss or tenant enforcement",
+    "No cloud billing or live monitoring/alert notification",
+    "No custom API, access grants or platform controller installed"
+  ]
+}

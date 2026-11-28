@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NetworkPolicy: select, isolate, and allow · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>NetworkPolicy: select, isolate, and allow</h1></header><p class="import-note">Lesson 17 of 58 · Connectivity and configuration · Prerequisite: <a href="0016-gateway-ingress.html">Lesson 16</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0009-stage-3.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-17">Reading edition</a></p><p><strong>Problem → directional isolation → allowed connections</strong> · About 40 minutes</p>
+<p><a href="0016-gateway-ingress.html">Previous: external traffic</a> · <a href="../index.html">Learning journey</a> · <a href="0018-configmaps.html">Next: ConfigMaps</a></p>
+<p>Canvas frame <strong>17 · NetworkPolicy — select, isolate, allow</strong></p>
+<p><strong>Analogy:</strong> NetworkPolicy is like a directional guest list at a venue.</p>
+<p><strong>Where it breaks:</strong> Policy only has effect when the network implementation enforces it, and selectors define the covered endpoints.</p>
+<p><strong>Web thread:</strong> Decide which clients may reach the <code>web</code> Pods; an allowed label match is not authentication. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-03">stage map</a></p>
+<h2 id="1--the-problem-reachable-does-not-mean-intended">1 · The problem: reachable does not mean intended</h2>
+<p>The application now has useful network access. That does not imply every Pod should connect to it. Namespace organization, DNS names, and Service selectors describe scope and discovery; they do not automatically enforce the intended traffic boundaries.</p>
+<p><strong>NetworkPolicy</strong> expresses IP/port-level traffic rules for selected Pods. An implementation that supports NetworkPolicy must enforce those rules. Merely storing the API object is not proof that filtering occurs. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 17"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Selected destination</strong>An ingress policy selects app=web</div><div class="trace-actor"><strong>2. Destination ingress</strong>Allow clients role=frontend on TCP 8080</div><div class="trace-actor"><strong>3. Source egress</strong>Client also needs permitted outbound flow</div><div class="trace-actor"><strong>4. Network plugin</strong>Plugin permits or drops traffic</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Select the web Pods">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Union allowed ingress">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Evaluate source egress">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Enforce a new connection">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Selected Pods become isolated for the specified direction; unselected Pods are a separate case.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Selected destination: Select the web Pods.</strong> An ingress policy selects app=web. Selected Pods become isolated for the specified direction; unselected Pods are a separate case.</li><li><strong>Destination ingress: Union allowed ingress.</strong> Allow clients role=frontend on TCP 8080. Allow rules add together. A second empty policy does not cancel an existing allow.</li><li><strong>Source egress: Evaluate source egress.</strong> Client also needs permitted outbound flow. Where both ends are isolated, the source egress and destination ingress must allow the connection.</li><li><strong>Network plugin: Enforce a new connection.</strong> Plugin permits or drops traffic. NetworkPolicy needs an enforcing network implementation. Existing connections and nonstandard traffic need explicit tests.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":17,"actors":["Selected destination","Destination ingress","Source egress","Network plugin"],"steps":[{"actor":0,"title":"Select the web Pods","state":"An ingress policy selects app=web","why":"Selected Pods become isolated for the specified direction; unselected Pods are a separate case."},{"actor":1,"title":"Union allowed ingress","state":"Allow clients role=frontend on TCP 8080","why":"Allow rules add together. A second empty policy does not cancel an existing allow."},{"actor":2,"title":"Evaluate source egress","state":"Client also needs permitted outbound flow","why":"Where both ends are isolated, the source egress and destination ingress must allow the connection."},{"actor":3,"title":"Enforce a new connection","state":"Plugin permits or drops traffic","why":"NetworkPolicy needs an enforcing network implementation. Existing connections and nonstandard traffic need explicit tests."}]}</script></section><section class="live-sim" data-sim="policy" aria-label="Two-direction NetworkPolicy"><h3>Two-direction NetworkPolicy</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/17-networkpolicy.png" alt="NetworkPolicy: destination Pods are selected, one ingress rule requires a matching namespace and Pod label, and three example clients have different allowed outcomes."></details>
+<p><a href="../diagrams/17-networkpolicy.png">Full-size diagram</a> · <a href="../diagrams/17-networkpolicy.svg">Vector SVG</a> · <a href="../diagrams/17-networkpolicy.excalidraw">Editable frame</a></p>
+<p>This is a rule-evaluation model. A connection does not travel through the NetworkPolicy API object. The network data plane implements the consequence.</p>
+<h2 id="2--first-select-pods-and-a-direction">2 · First select Pods and a direction</h2>
+<p>A policy is namespaced. Its top-level <code>podSelector</code> selects the Pods to which that policy applies in that namespace. <code>policyTypes</code> specifies <strong>Ingress</strong>, <strong>Egress</strong>, or both. These directions are evaluated independently. [S1]</p>
+<p>For the standard model, a Pod starts non-isolated in a direction until a policy selects it for that direction. Once isolated, only the traffic allowed by the applicable rules is permitted, subject to documented exceptions such as node traffic.</p>
+<p>For a new Pod-to-Pod connection, reason about both sides:</p>
+<pre><code class="language-text">source egress permits it
+        AND
+destination ingress permits it
+</code></pre>
+<p>If a side is non-isolated in that direction, NetworkPolicy does not restrict it there. Reply traffic for an allowed connection is implicitly allowed. [S1]</p>
+<h2 id="3--allow-rules-combine-as-a-union">3 · Allow rules combine as a union</h2>
+<p>Policies are additive. Another selecting policy can add allowed traffic. There is no rule-order priority or ordinary native “this deny overrides every allow” action in this API. [S1]</p>
+<p>Our <a href="../labs/13-19-connectivity/deny-web-ingress.yaml">deny example</a> selects <code>app=net-web</code> for ingress and gives it an empty allow list:</p>
+<pre><code class="language-yaml">spec:
+  podSelector:
+    matchLabels:
+      app: net-web
+  policyTypes: [Ingress]
+  ingress: []
+</code></pre>
+<p>That isolates the selected backends for ingress. It does not isolate every Pod in the namespace, nor does it constrain their egress.</p>
+<p>An empty list <code>ingress: []</code> is different from one empty rule <code>ingress: [{}]</code>. The latter allows all ingress under that rule. Read list structure carefully.</p>
+<h3 id="and-inside-a-peer-or-between-peer-entries">AND inside a peer; OR between peer entries</h3>
+<p>The <a href="../labs/13-19-connectivity/allow-labeled-client.yaml">allow example</a> includes:</p>
+<pre><code class="language-yaml">ingress:
+  - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: connectivity-lab
+        podSelector:
+          matchLabels:
+            access: allowed
+    ports:
+      - protocol: TCP
+        port: 8080
+</code></pre>
+<p>One peer combines <strong>namespace matches AND Pod label matches</strong>. Two separate entries under <code>from</code> would describe alternatives. Within this rule, the peer requirement and port requirement must both match. A peer containing only <code>podSelector</code> selects Pods in the policy&#39;s namespace; <code>namespaceSelector</code> changes that selection scope. The built-in namespace-name label supplies a reliable name-based namespace selector. [S1]</p>
+<h2 id="4--lab-prove-enforcement-with-fresh-connections">4 · Lab: prove enforcement with fresh connections</h2>
+<p>Use the running network lab from <a href="0013-pod-networking.html">Lesson 13</a>:</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/13-19-connectivity/env.sh
+k -n connectivity-lab rollout status deployment/web --timeout=120s
+k -n connectivity-lab wait --for=condition=Ready pod/client-allowed pod/client-other --timeout=120s
+k -n connectivity-peer wait --for=condition=Ready pod/client-peer --timeout=120s
+k delete -f &quot;$COURSE_LAB/deny-web-ingress.yaml&quot; \
+  -f &quot;$COURSE_LAB/allow-labeled-client.yaml&quot; --ignore-not-found
+LAB_BACKEND_POD=&quot;$(course_ready_pod net-web)&quot;
+LAB_BACKEND_IP=&quot;$(k -n connectivity-lab get pod &quot;$LAB_BACKEND_POD&quot; -o jsonpath=&#39;{.status.podIP}&#39;)&quot;
+k -n connectivity-lab exec client-other -- wget -qO- -T 3 &quot;http://$LAB_BACKEND_IP:8080/hostname&quot;
+k apply -f &quot;$COURSE_LAB/deny-web-ingress.yaml&quot;
+</code></pre>
+<p>Before isolation, the request should succeed. After the implementation has processed the policy, a <strong>new</strong> request from <code>client-other</code> should fail on an enforcing cluster. Test direct backend IP:8080 to avoid mixing DNS resolution and Service forwarding into this first policy observation:</p>
+<pre><code class="language-bash">k -n connectivity-lab exec client-other -- wget -qO- -T 3 &quot;http://$LAB_BACKEND_IP:8080/hostname&quot;
+</code></pre>
+<p>That command is expected to fail after policy propagation on an enforcing implementation. If it succeeds, the traffic is not being denied as expected.</p>
+<p>Add the allow rule, keeping the first policy:</p>
+<pre><code class="language-bash">k apply -f &quot;$COURSE_LAB/allow-labeled-client.yaml&quot;
+k -n connectivity-lab exec client-allowed -- wget -qO- -T 3 &quot;http://$LAB_BACKEND_IP:8080/hostname&quot;
+k -n connectivity-lab exec client-other -- wget -qO- -T 3 &quot;http://$LAB_BACKEND_IP:8080/hostname&quot;
+k -n connectivity-peer exec client-peer -- wget -qO- -T 3 &quot;http://$LAB_BACKEND_IP:8080/hostname&quot;
+</code></pre>
+<p>Expected outcomes once enforced:</p>
+<table>
+<thead>
+<tr>
+<th>Client</th>
+<th>Namespace</th>
+<th>Label</th>
+<th>Result from these policies</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>client-allowed</td>
+<td>connectivity-lab</td>
+<td>access=allowed</td>
+<td>Allowed to TCP 8080</td>
+</tr>
+<tr>
+<td>client-other</td>
+<td>connectivity-lab</td>
+<td>access=other</td>
+<td>No matching allow</td>
+</tr>
+<tr>
+<td>client-peer</td>
+<td>connectivity-peer</td>
+<td>access=allowed</td>
+<td>No matching namespace requirement</td>
+</tr>
+</tbody></table>
+<p>The first policy does not override the second policy&#39;s allow. Their permitted traffic combines.</p>
+<p>Remove the experiment policies when finished:</p>
+<pre><code class="language-bash">k delete -f &quot;$COURSE_LAB/deny-web-ingress.yaml&quot; \
+  -f &quot;$COURSE_LAB/allow-labeled-client.yaml&quot; --ignore-not-found
+</code></pre>
+<p>If a policy is accepted but a supposedly denied fresh connection still succeeds, investigate enforcement support, selected Pods, other allow policies, protocol/port, and propagation. Treat that as missing isolation evidence, not as success. [S1, S2]</p>
+<h2 id="5--architecture-and-operational-limits">5 · Architecture and operational limits</h2>
+<p>NetworkPolicy is generally implemented by the Pod network implementation. Some configurations expose the API without enforcing it. Names alone, including a familiar plugin product name, are weaker evidence than the actual installation/configuration and traffic test. [S1, S3]</p>
+<p>Changes are not necessarily applied synchronously everywhere. There is no ordinary API condition saying exactly when every data-plane point has installed every rule. Existing connections, NAT order, host-network Pods, node traffic, and protocols outside the defined scope have documented implementation-dependent behavior or exceptions. Do not infer them from a single Pod-to-Pod test. [S1]</p>
+<h2 id="6--tradeoffs-and-alternatives">6 · Tradeoffs and alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pod-level directional traffic boundaries</td>
+<td>An allowed connection may carry unauthorized requests</td>
+<td>Application authentication/authorization and, where appropriate, higher-layer policy</td>
+</tr>
+<tr>
+<td>Label-based dynamic policy</td>
+<td>Relabeling can alter who can connect</td>
+<td>Stable metadata contracts, change review, and admission controls</td>
+</tr>
+<tr>
+<td>Egress restriction</td>
+<td>DNS, telemetry, control services, and dependencies can break</td>
+<td>Explicit dependency design, including actual DNS resolver paths and UDP/TCP requirements</td>
+</tr>
+<tr>
+<td>Standard API</td>
+<td>Feature support, NAT interaction, host networking, and diagnostics vary</td>
+<td>Implementation documentation and representative traffic tests</td>
+</tr>
+<tr>
+<td>Network segmentation</td>
+<td>It does not encrypt traffic or authenticate the application&#39;s user</td>
+<td>TLS, workload identity, and application security</td>
+</tr>
+</tbody></table>
+<p>Native NetworkPolicy is not a general HTTP path filter, domain-name allowlist, or substitute for RBAC. <code>ipBlock</code> expresses address ranges, not a dynamic DNS-name contract. Implementation extensions may add capabilities, but identify them as extensions rather than portable Kubernetes behavior. [S1]</p>
+<p>Maintain a communication model, test both intended successes and intended failures, and include the dependencies that keep the platform observable during an incident.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does one empty ingress allow list defeat another selecting policy&#39;s matching allow?</li>
+<li>Does the combined namespace/Pod selector above mean either condition is enough?</li>
+<li>Does an ingress-only policy automatically restrict DNS egress from the selected Pod?</li>
+<li>Does API creation prove traffic is filtered?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Allows combine additively.</li>
+<li>No. Both conditions belong to one peer and must match.</li>
+<li>No. Directional isolation is separate.</li>
+<li>No. Verify implementation and actual traffic.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>On an enforcing implementation, the deny policy blocks <code>client-other</code>; the additional allow policy admits only the matching client for the selected destination and port. <a href="../labs/13-19-connectivity/verification.json">Recorded checks</a></p>
+<p>This does not certify every protocol, node path, NAT scenario, or future cluster configuration.</p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">Network policies</a> — directional isolation, additive semantics, selectors, exceptions, and implementation limits.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/declare-network-policy/">Declare NetworkPolicy</a> — implementation prerequisite and traffic testing.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/">Kubernetes networking model</a> — separation between APIs and network implementations.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0018-configmaps.html">ConfigMaps</a> — deliver environment-specific settings independently of the application image.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Name resolution, packet delivery, request handling and configuration adoption need separate evidence.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0016-gateway-ingress.html" rel="prev">← Previous: External traffic with Gateway API and Ingress</a><a href="0018-configmaps.html" rel="next">Next: ConfigMaps: separate configuration and plan its updates →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

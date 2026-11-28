@@ -1,0 +1,63 @@
+{
+  "pod_networking": {
+    "direct_pod_http": true,
+    "pod_ips": [
+      "10.244.0.32",
+      "10.244.0.33"
+    ],
+    "nodes": [
+      "k8s-visual-lab-control-plane"
+    ],
+    "cross_node_tested": false
+  },
+  "services": {
+    "cluster_ip": "10.96.112.144",
+    "service_ip_preserved_after_pod_replacement": true,
+    "old_pod_uid": "dc3479a1-d549-4b58-aded-2f32fc89dd07",
+    "ready_endpoint_ips": [
+      "10.244.0.32",
+      "10.244.0.39"
+    ],
+    "backend_port": 8080,
+    "service_port": 80
+  },
+  "dns": {
+    "normal_service_answers_cluster_ip": true,
+    "headless_answers_ready_pod_ips": true,
+    "cross_namespace_qualified_http": true
+  },
+  "external_traffic": {
+    "gateway_api_available": false,
+    "ingress_server_dry_run_accepted": true,
+    "external_controller_route_tested": false
+  },
+  "network_policy": {
+    "api_accepted": true,
+    "deny_blocked_tested_pod_flow": true,
+    "allow_peer_semantics_traffic_verified": true,
+    "conclusion": "enforcement observed"
+  },
+  "configmaps": {
+    "projected_file_updated": true,
+    "environment_stayed_old": true,
+    "subpath_stayed_old": true,
+    "projection_did_not_replace_pod": true,
+    "new_pod_uid_after_explicit_rollout": true,
+    "new_environment_loaded": true
+  },
+  "secrets": {
+    "only_public_dummy_fixture_used": true,
+    "data_base64_readback_verified": true,
+    "stringData_returned": false,
+    "projected_file_updated": true,
+    "environment_stayed_old": true,
+    "subpath_stayed_old": true,
+    "explicit_rollout_loaded_new_environment": true,
+    "secret_values_recorded": false,
+    "encryption_at_rest_verified": false
+  },
+  "prior_course": {
+    "learn_web_ready": 2,
+    "visual_dev_web_ready": 2
+  }
+}

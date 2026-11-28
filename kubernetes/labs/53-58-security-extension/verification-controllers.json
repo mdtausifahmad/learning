@@ -1,0 +1,23 @@
+{
+  "verified_on": "2026-11-28",
+  "mode": "bounded offline teaching models; no cluster or credential operations",
+  "checks": {
+    "controllers": {
+      "retry_after_external_effect_no_duplicate": true,
+      "repeated_reconcile_stable": true,
+      "child_drift_repaired": true,
+      "new_generation_observed": true,
+      "readiness_not_fabricated": true,
+      "foreign_owner_conflict_detected": true,
+      "deletion_cleanup_idempotent": true,
+      "garbage_collection_simulated": false,
+      "live_controller_operator_or_external_provider_tested": false
+    }
+  },
+  "scope_limits": [
+    "No token issuance/signature verification, real authentication or RBAC grants",
+    "No full PSS validation, admission/CEL engine, webhook or runtime enforcement",
+    "No CRD registration/conversion or deployed controller/operator",
+    "In-memory examples do not model API concurrency, watch delivery, leader election, real garbage collection or provider guarantees"
+  ]
+}

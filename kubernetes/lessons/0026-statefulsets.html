@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StatefulSets: stable identity and per-member storage · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>StatefulSets: stable identity and per-member storage</h1></header><p class="import-note">Lesson 26 of 58 · Resources, placement and persistence · Prerequisite: <a href="0025-persistent-storage.html">Lesson 25</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-26">Reading edition</a></p><p><strong>Problem → logical membership → replaceable execution</strong> · About 45 minutes</p>
+<p><a href="0025-persistent-storage.html">Previous: persistent storage</a> · <a href="../index.html">Learning journey</a> · <a href="0027-jobs.html">Next: Jobs</a></p>
+<p>Canvas frame <strong>26 · StatefulSets — stable identity and claims</strong></p>
+<p><strong>Analogy:</strong> A StatefulSet is like numbered seats with a personal locker for each member.</p>
+<p><strong>Where it breaks:</strong> Stable identity and ordering do not create database quorum or safe failover by themselves.</p>
+<p><strong>Web thread:</strong> A stateful companion that stores data for <code>web</code> may need stable member identity; the frontend itself does not automatically need a StatefulSet. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-these-replicas-are-not-interchangeable">1 · The problem: these replicas are not interchangeable</h2>
+<p>A database member may own a particular disk and participate under a stable member name. Replacing it with an arbitrary Pod and an arbitrary empty disk is not equivalent to adding another stateless HTTP replica.</p>
+<p>A Deployment maintains interchangeable replicas. A <strong>StatefulSet</strong> maintains stable identities for logical members, with ordered management behavior and optional per-member persistent claims. Execution is still disposable: the replacement Pod is a new object. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 26"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. StatefulSet</strong>db replicas=2</div><div class="trace-actor"><strong>2. Member identity</strong>db-0 and db-1</div><div class="trace-actor"><strong>3. PVC</strong>data-db-0 retained for member 0</div><div class="trace-actor"><strong>4. Application protocol</strong>Database replication and leader protocol</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Declare ordered members">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Keep ordinal identity">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Associate per-member storage">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Recover application membership">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A StatefulSet manages stable logical member identities and template-based work.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>StatefulSet: Declare ordered members.</strong> db replicas=2. A StatefulSet manages stable logical member identities and template-based work.</li><li><strong>Member identity: Keep ordinal identity.</strong> db-0 and db-1. A replacement db-0 has a new Pod UID even though the logical name persists.</li><li><strong>PVC: Associate per-member storage.</strong> data-db-0 retained for member 0. Claim naming and retention policy help preserve association; inspect policy before scale-down or deletion.</li><li><strong>Application protocol: Recover application membership.</strong> Database replication and leader protocol. Stable names and volumes do not implement replication, consistency or quorum for the application.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":26,"actors":["StatefulSet","Member identity","PVC","Application protocol"],"steps":[{"actor":0,"title":"Declare ordered members","state":"db replicas=2","why":"A StatefulSet manages stable logical member identities and template-based work."},{"actor":1,"title":"Keep ordinal identity","state":"db-0 and db-1","why":"A replacement db-0 has a new Pod UID even though the logical name persists."},{"actor":2,"title":"Associate per-member storage","state":"data-db-0 retained for member 0","why":"Claim naming and retention policy help preserve association; inspect policy before scale-down or deletion."},{"actor":3,"title":"Recover application membership","state":"Database replication and leader protocol","why":"Stable names and volumes do not implement replication, consistency or quorum for the application."}]}</script></section><section class="live-sim" data-sim="storage" aria-label="Volume and Pod lifetimes"><h3>Volume and Pod lifetimes</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/26-statefulsets.png" alt="StatefulSet diagram: ledger-0 and ledger-1 each keep a stable logical name and a distinct PVC; replacing execution changes Pod UID/IP while the member reuses its claim. Headless Service supplies network identity."></details>
+<p><a href="../diagrams/26-statefulsets.png">Full-size diagram</a> · <a href="../diagrams/26-statefulsets.svg">Vector SVG</a> · <a href="../diagrams/26-statefulsets.excalidraw">Editable frame</a></p>
+<p>Our <code>ledger</code> fixture is an identity-file demonstration, not a database or replication system.</p>
+<h2 id="2--four-identities-to-keep-separate">2 · Four identities to keep separate</h2>
+<table>
+<thead>
+<tr>
+<th>Identity</th>
+<th>Example</th>
+<th>Replacement behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>StatefulSet member name/ordinal</td>
+<td><code>ledger-0</code></td>
+<td>Reused for that logical member</td>
+</tr>
+<tr>
+<td>Pod object UID</td>
+<td>A unique API identifier</td>
+<td>Changes when that Pod object is replaced</td>
+</tr>
+<tr>
+<td>Network address</td>
+<td>A Pod IP</td>
+<td>Can change; stable name does not mean stable IP</td>
+</tr>
+<tr>
+<td>Per-member claim</td>
+<td><code>data-ledger-0</code></td>
+<td>Existing claim can be reused by its replacement</td>
+</tr>
+</tbody></table>
+<p>The StatefulSet&#39;s <code>serviceName</code> associates it with a <strong>headless Service</strong> that you create. A member&#39;s DNS identity can have the form <code>ledger-0.ledger.&lt;namespace&gt;.svc.&lt;cluster-domain&gt;</code>. DNS publication/readiness and caching still matter; stable identity does not promise immediate successful resolution under every transition. [S1, S2]</p>
+<p><code>volumeClaimTemplates</code> supplies a PVC template for each member. <code>data-ledger-0</code> and <code>data-ledger-1</code> are different claims. Creating them does not copy application bytes between members. [S1]</p>
+<p>The essential wiring in the <a href="../labs/20-29-resources/statefulset.yaml">fixture</a>:</p>
+<pre><code class="language-yaml">kind: StatefulSet
+metadata:
+  name: ledger
+spec:
+  serviceName: ledger          # headless Service (clusterIP: None) you create
+  replicas: 2
+  selector:
+    matchLabels: {app: ledger}
+  template:
+    spec:
+      containers:
+      - name: app
+        volumeMounts:
+        - name: data           # matches the claim template name
+          mountPath: /data
+  volumeClaimTemplates:        # one PVC per member: data-ledger-0, data-ledger-1
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      storageClassName: standard
+      resources:
+        requests:
+          storage: 128Mi
+</code></pre>
+<p>Claim names follow <code>&lt;template&gt;-&lt;statefulset&gt;-&lt;ordinal&gt;</code>. Unlike a Deployment, the Pod template does not list a <code>persistentVolumeClaim</code> volume; the controller adds it per member.</p>
+<h2 id="3--architecture-fit-and-ordering">3 · Architecture fit and ordering</h2>
+<p>The StatefulSet controller reconciles logical members and associated claims through the API. The scheduler still places each Pod; kubelet/runtime/storage still prepare execution. A stable member can remain Pending if compatible storage or feasible compute is unavailable.</p>
+<p>The default <code>podManagementPolicy: OrderedReady</code> creates lower ordinals first and waits for readiness before advancing. Scale-down ordinarily removes higher ordinals first. <code>Parallel</code> changes Pod management behavior. Management policy, update strategy, readiness, and claim-retention policy are separate controls. [S1]</p>
+<p>A not-ready member can block ordered progress. Default rolling update behavior can need manual intervention after a bad update; reverting a template is not a universal promise that every blocked member repairs itself. Prefer a deliberate recovery procedure over assuming the controller understands database health. [S1]</p>
+<h3 id="storage-retention-is-explicit">Storage retention is explicit</h3>
+<p>By default, associated claims are retained when scaling down or deleting the StatefulSet. Current Kubernetes also supports <code>persistentVolumeClaimRetentionPolicy</code> controls for <code>whenScaled</code> and <code>whenDeleted</code>. Our fixture explicitly sets both to Retain. [S1]</p>
+<p>Claim retention and PV reclaim policy are different layers. A retained PVC prevents releasing its storage merely because a member is scaled down. If that claim is later deleted, the bound PV&#39;s reclaim behavior becomes relevant. Inspect both layers before cleanup.</p>
+<h2 id="4--lab-replace-a-member-then-scale-down-and-up">4 · Lab: replace a member, then scale down and up</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/statefulset.yaml&quot;
+k -n resources-lab rollout status statefulset/ledger --timeout=150s
+k -n resources-lab get pods -l app=ledger -o wide
+k -n resources-lab get pvc data-ledger-0 data-ledger-1
+</code></pre>
+<p>The template writes its member name to <code>/data/identity</code> on first startup, then sleeps. The headless Service expresses network identity; this fixture does not implement a network database server on its illustrative port.</p>
+<p>Write a separate marker that the startup command does not recreate:</p>
+<pre><code class="language-bash">k -n resources-lab exec ledger-0 -- sh -c \
+  &#39;printf &quot;member-zero retained data\n&quot; &gt; /data/manual-marker&#39;
+OLD_UID=&quot;$(k -n resources-lab get pod ledger-0 -o jsonpath=&#39;{.metadata.uid}&#39;)&quot;
+k -n resources-lab get pvc data-ledger-0 -o jsonpath=&#39;{.metadata.uid}{&quot;\n&quot;}&#39;
+k -n resources-lab delete pod ledger-0
+until NEW_UID=&quot;$(k -n resources-lab get pod ledger-0 -o jsonpath=&#39;{.metadata.uid}&#39; 2&gt;/dev/null)&quot; &amp;&amp;
+  [ -n &quot;$NEW_UID&quot; ] &amp;&amp; [ &quot;$NEW_UID&quot; != &quot;$OLD_UID&quot; ]; do sleep 2; done
+k -n resources-lab wait --for=condition=Ready pod/ledger-0 --timeout=150s
+k -n resources-lab exec ledger-0 -- cat /data/manual-marker
+echo &quot;old=$OLD_UID new=$NEW_UID&quot;
+k -n resources-lab get pvc data-ledger-0 -o jsonpath=&#39;{.metadata.uid}{&quot;\n&quot;}&#39;
+</code></pre>
+<p>Expect the name and claim to be reused, the Pod UID to change, and the independent marker to remain. Reading only a startup-generated member name would be a weaker data-retention test because a new empty disk could regenerate that same text.</p>
+<p>Now observe claim retention:</p>
+<pre><code class="language-bash">k -n resources-lab scale statefulset/ledger --replicas=1
+k -n resources-lab wait --for=delete pod/ledger-1 --timeout=90s
+k -n resources-lab get pods -l app=ledger
+k -n resources-lab get pvc data-ledger-1
+k -n resources-lab scale statefulset/ledger --replicas=2
+k -n resources-lab rollout status statefulset/ledger --timeout=150s
+k -n resources-lab get pod ledger-1 -o jsonpath=&#39;{.spec.volumes[?(@.name==&quot;data&quot;)].persistentVolumeClaim.claimName}{&quot;\n&quot;}&#39;
+</code></pre>
+<p><code>ledger-1</code> is gone while <code>data-ledger-1</code> stays Bound; the returning <code>ledger-1</code> mounts that same claim. The verifier also writes independent markers to both members and checks them across replacement and scale-down/up.</p>
+<h2 id="5--what-this-solves-and-what-it-leaves-to-the-application">5 · What this solves, and what it leaves to the application</h2>
+<table>
+<thead>
+<tr>
+<th>Provided</th>
+<th>Still needed</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Stable logical member identity</td>
+<td>Leader election, membership, replication, and quorum</td>
+<td>Database protocol or an application-specific operator</td>
+</tr>
+<tr>
+<td>Per-member storage association</td>
+<td>Backend durability, topology, recovery, and backup</td>
+<td>Storage design and restore tests</td>
+</tr>
+<tr>
+<td>Ordered management</td>
+<td>Meaningful readiness and safe membership transitions</td>
+<td>Application health and change procedures</td>
+</tr>
+<tr>
+<td>Replacement execution</td>
+<td>Proof that an old member can no longer act</td>
+<td>Fencing and failure recovery</td>
+</tr>
+</tbody></table>
+<p>Be careful with force deletion and network partitions. Removing a Pod object from the API does not prove that its old process has stopped on an unreachable machine. A stateful system must avoid two processes acting as the same logical member or writer. StatefulSet identity is useful infrastructure; it is not a substitute for fencing. [S1]</p>
+<p>Choose a Deployment when replicas are interchangeable and no stable per-replica identity is required. Choose a StatefulSet when those identities or ordering semantics are part of the application&#39;s contract. Choosing StatefulSet for every application with any persistent data adds complexity without automatically improving correctness.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Does the returning <code>ledger-0</code> have to retain its old Pod UID?</li>
+<li>Does <code>volumeClaimTemplates</code> replicate member 0&#39;s bytes to member 1?</li>
+<li>Does the fixture&#39;s scale-down delete member 1&#39;s PVC?</li>
+<li>Does force-deleting an unreachable member prove it stopped executing?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Logical identity and API object identity differ.</li>
+<li>No. Claims provision storage; replication belongs elsewhere.</li>
+<li>No. The explicit retention policy keeps it.</li>
+<li>No. Establish fencing/recovery evidence separately.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The replaced <code>ledger-0</code> has a new Pod UID but the same name, PVC UID, and manual marker; scale-down retains <code>data-ledger-1</code> and scale-up reuses it. Database replication, quorum, fencing, and storage failover are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/">StatefulSets</a> — identity, ordering, claims, retention, updates, and limitations.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tutorials/stateful-application/basic-stateful-set/">Basic StatefulSet tutorial</a> — observable member, network, and storage behavior.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/">Persistent volumes</a> — independent storage lifecycle and reclamation.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0027-jobs.html">Jobs</a> — reconcile finite work toward successful completion.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0025-persistent-storage.html" rel="prev">← Previous: PV/PVC and StorageClasses: data beyond a Pod&#x27;s lifetime</a><a href="0027-jobs.html" rel="next">Next: Jobs: completion, retries, and side effects →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

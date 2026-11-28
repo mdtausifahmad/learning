@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CronJobs: calendar intent, lateness, and overlap · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>CronJobs: calendar intent, lateness, and overlap</h1></header><p class="import-note">Lesson 28 of 58 · Resources, placement and persistence · Prerequisite: <a href="0027-jobs.html">Lesson 27</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-28">Reading edition</a></p><p><strong>Problem → recurring trigger → Jobs with explicit timing policy</strong> · About 40 minutes</p>
+<p><a href="0027-jobs.html">Previous: Jobs</a> · <a href="../index.html">Learning journey</a> · <a href="0029-daemonsets.html">Next: DaemonSets</a></p>
+<p>Canvas frame <strong>28 · CronJobs — calendar triggers and missed runs</strong></p>
+<p><strong>Analogy:</strong> A CronJob is like an alarm clock that asks for a task to start at a scheduled time.</p>
+<p><strong>Where it breaks:</strong> Scheduling is approximate and does not guarantee exactly one successful business outcome.</p>
+<p><strong>Web thread:</strong> A scheduled task supporting <code>web</code> still needs an idempotent Job and a monitored result. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-who-starts-tomorrow39s-task">1 · The problem: who starts tomorrow&#39;s task?</h2>
+<p>A Job can run a report once. A daily report also needs a durable recurring trigger. A laptop cron process depends on that laptop, and manually creating each Job moves the schedule into someone&#39;s memory.</p>
+<p>A <strong>CronJob</strong> stores a schedule and a Job template in Kubernetes. Its controller creates Jobs at approximately the intended times. Job execution, Pod placement, runtime, retries, and the durable business result remain separate responsibilities. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 28"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. CronJob schedule</strong>0 2 * * * with explicit time zone</div><div class="trace-actor"><strong>2. Job creation</strong>Scheduled occurrence → Job object</div><div class="trace-actor"><strong>3. Overlap policy</strong>Forbid skips starting while prior Job runs</div><div class="trace-actor"><strong>4. Business outcome</strong>Report for business date exists once</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Set calendar intent">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Create an eligible Job">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Handle overlap">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Verify the outcome">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A CronJob adds scheduled creation of Jobs; it is not a continuously running application timer.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>CronJob schedule: Set calendar intent.</strong> 0 2 * * * with explicit time zone. A CronJob adds scheduled creation of Jobs; it is not a continuously running application timer.</li><li><strong>Job creation: Create an eligible Job.</strong> Scheduled occurrence → Job object. Controller delay, suspension and starting deadline influence missed or late occurrences.</li><li><strong>Overlap policy: Handle overlap.</strong> Forbid skips starting while prior Job runs. Allow, Forbid and Replace describe overlap policy, not exactly-once effects.</li><li><strong>Business outcome: Verify the outcome.</strong> Report for business date exists once. Jobs still need idempotency, retries and outcome monitoring. Manually triggering a Job does not test the actual calendar path.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":28,"actors":["CronJob schedule","Job creation","Overlap policy","Business outcome"],"steps":[{"actor":0,"title":"Set calendar intent","state":"0 2 * * * with explicit time zone","why":"A CronJob adds scheduled creation of Jobs; it is not a continuously running application timer."},{"actor":1,"title":"Create an eligible Job","state":"Scheduled occurrence → Job object","why":"Controller delay, suspension and starting deadline influence missed or late occurrences."},{"actor":2,"title":"Handle overlap","state":"Forbid skips starting while prior Job runs","why":"Allow, Forbid and Replace describe overlap policy, not exactly-once effects."},{"actor":3,"title":"Verify the outcome","state":"Report for business date exists once","why":"Jobs still need idempotency, retries and outcome monitoring. Manually triggering a Job does not test the actual calendar path."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/28-cronjobs.png" alt="CronJob diagram: schedule and controller create a Job, whose Pods execute and produce an independently verified outcome. Late-start deadline, overlap policy, and Job runtime deadline are separate controls."></details>
+<p><a href="../diagrams/markdown/28-cronjobs.png">Full-size diagram</a> · <a href="../diagrams/28-cronjobs.svg">Vector SVG</a> · <a href="../diagrams/28-cronjobs.excalidraw">Editable frame</a></p>
+<p>A line on the calendar is neither an instantaneous process start nor proof that useful work finished.</p>
+<h2 id="2--five-fields-of-time-then-a-job-template">2 · Five fields of time, then a Job template</h2>
+<pre><code class="language-yaml">spec:
+  schedule: &quot;0 3 * * 1&quot;
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          # containers omitted here; see the complete lab manifest
+</code></pre>
+<p>The example schedule means Monday at 03:00 in the specified timezone. The five fields are minute, hour, day of month, month, and day of week. Use <code>spec.timeZone</code> rather than embedding <code>TZ</code> or <code>CRON_TZ</code> in the expression. Without an explicit zone, the controller manager&#39;s local timezone affects interpretation. [S1]</p>
+<p><code>jobTemplate</code> describes <strong>future Jobs</strong>. Changing it does not rewrite already created Jobs or their Pods. The Job controller still handles finite execution as in Lesson 27.</p>
+<h2 id="3--three-timing-policies-that-solve-different-problems">3 · Three timing policies that solve different problems</h2>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Meaning</th>
+<th>Does not mean</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CronJob <code>startingDeadlineSeconds</code></td>
+<td>How late a missed scheduled occurrence may be started</td>
+<td>Maximum runtime of an already started task</td>
+</tr>
+<tr>
+<td>CronJob <code>concurrencyPolicy</code></td>
+<td>How this CronJob treats overlap with its own running Jobs</td>
+<td>Global lock across every CronJob or external side effect</td>
+</tr>
+<tr>
+<td>Job <code>activeDeadlineSeconds</code></td>
+<td>Limit on that Job&#39;s active duration</td>
+<td>Deadline for catching up an old schedule</td>
+</tr>
+</tbody></table>
+<p>Concurrency choices:</p>
+<ul>
+<li><strong>Allow</strong>: permits concurrent Jobs; default.</li>
+<li><strong>Forbid</strong>: does not start a new overlapping Job for this CronJob; occurrences can be skipped or affected by deadline handling.</li>
+<li><strong>Replace</strong>: replaces its unfinished Job with a new occurrence.</li>
+</ul>
+<p>Stopping old execution does not undo a committed database write. A concurrency setting cannot replace application idempotency or transactional coordination. [S1]</p>
+<p><code>suspend: true</code> stops future Job starts. It does <strong>not</strong> stop Jobs already created. Suspended occurrences count as missed schedules; resumption interacts with missed-run/deadline rules. Decide whether delayed work is still useful instead of assuming every old occurrence should be replayed. [S1]</p>
+<h2 id="4--architecture-fit-and-delivery-guarantees">4 · Architecture fit and delivery guarantees</h2>
+<p>The CronJob controller observes time and API state, creates a Job, and reports scheduling history. The Job controller then creates Pods; the scheduler assigns them; kubelet starts execution. Delays or failures can occur at every boundary.</p>
+<p>Official documentation states that, in some circumstances, a CronJob can create two Jobs or no Job for an occurrence. Therefore, Jobs should be idempotent. A short starting deadline can also make occurrences miss the controller&#39;s checking cadence; the documentation specifically cautions about values below ten seconds. Missed-schedule limits and controller availability matter. [S1]</p>
+<p>For current supported versions, the created Job can carry <code>batch.kubernetes.io/cronjob-scheduled-timestamp</code>, representing its intended schedule time. Compare that with actual creation/start/completion and the business effect. History limits and finished-Job TTL are retention controls; they do not prove successful task delivery. [S1, S2]</p>
+<h2 id="5--lab-template-execution-versus-actual-calendar-execution">5 · Lab: template execution versus actual calendar execution</h2>
+<p>Our <a href="../labs/20-29-resources/cronjob.yaml">fixture</a> uses a one-minute UTC schedule, Forbid, a 30-second starting deadline, and starts <strong>suspended</strong>.</p>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/cronjob.yaml&quot;
+k -n resources-lab get cronjob heartbeat
+</code></pre>
+<p>A manual Job from the template tests its execution, without proving the schedule controller fired:</p>
+<pre><code class="language-bash">k -n resources-lab create job --from=cronjob/heartbeat heartbeat-exploration
+k -n resources-lab wait --for=condition=Complete job/heartbeat-exploration --timeout=90s
+k -n resources-lab logs job/heartbeat-exploration
+</code></pre>
+<p>Job names are unique, so rerunning that command fails with <code>AlreadyExists</code>. Delete the old exploration Job first (<code>k -n resources-lab delete job heartbeat-exploration</code>) or choose a new name such as <code>heartbeat-exploration-2</code>.</p>
+<p>For the complete bounded observation, use:</p>
+<pre><code class="language-bash">python3 scripts/verify-resource-lessons.py --section cronjobs
+k -n resources-lab get cronjob heartbeat -o jsonpath=&#39;{.spec.suspend}{&quot;\n&quot;}&#39;
+k -n resources-lab get jobs
+</code></pre>
+<p>The script checks a manual template Job, temporarily unsuspends this CronJob, waits for a <strong>new Job owned by its controller</strong>, suspends it again in <code>finally</code>, and waits for that Job&#39;s completion. It may take roughly a minute or longer depending on timing and reconciliation. It leaves no recurring active schedule.</p>
+<p>Read the controller-created Job&#39;s intended time from its annotation:</p>
+<pre><code class="language-bash">k -n resources-lab get jobs -o custom-columns=&#39;NAME:.metadata.name,SCHEDULED:.metadata.annotations.batch\.kubernetes\.io/cronjob-scheduled-timestamp&#39;
+</code></pre>
+<p>Expect a whole-minute UTC timestamp only on the scheduled Job, not on the manual one. The fixture uses UTC so the schedule does not depend on your local timezone.</p>
+<h2 id="6--tradeoffs-and-related-concepts">6 · Tradeoffs and related concepts</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Gain</th>
+<th>Remaining problem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Forbid</td>
+<td>Avoids this controller&#39;s intended overlap</td>
+<td>Long tasks can suppress useful occurrences</td>
+</tr>
+<tr>
+<td>Replace</td>
+<td>Prioritizes a newer occurrence</td>
+<td>Interrupted work may already have committed partial effects</td>
+</tr>
+<tr>
+<td>Allow</td>
+<td>Can keep up with independent occurrences</td>
+<td>Concurrent load and duplicate-effect handling</td>
+</tr>
+<tr>
+<td>Tight late-start deadline</td>
+<td>Avoids stale work</td>
+<td>Missed useful work needs an explicit recovery decision</td>
+</tr>
+<tr>
+<td>Keep little history</td>
+<td>Limits API object accumulation</td>
+<td>Durable logs/outcome tracking must live elsewhere</td>
+</tr>
+</tbody></table>
+<p>“A Job was created” is weaker than “today&#39;s report is durable by 04:00.” Monitor the last successful outcome, not just Job creation. For multi-step dependencies, prefer a workflow system over chained CronJobs.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does suspending a CronJob stop its already running Job?</li>
+<li>Does Forbid coordinate every independent CronJob writing to one table?</li>
+<li>Is startingDeadlineSeconds the task runtime limit?</li>
+<li>Does a successful manually created template Job prove the calendar trigger works?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No.</li>
+<li>No. Its scope is Jobs created by that CronJob.</li>
+<li>No. Distinguish start lateness from active Job duration.</li>
+<li>No. Observe a controller-created scheduled Job separately.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The manual template Job and one controller-created scheduled Job both complete; only the scheduled Job carries the timestamp annotation; <code>heartbeat</code> ends with <code>suspend: true</code>. Overlap/missed-schedule cases and exactly-once business effects are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/">CronJob</a> — schedules, timezones, deadlines, overlap, suspension, retention, and limitations.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Jobs</a> — execution/retry/completion and finished-object lifecycle.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0029-daemonsets.html">DaemonSets</a> — reconcile a Node-local agent across eligible machines.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0027-jobs.html" rel="prev">← Previous: Jobs: completion, retries, and side effects</a><a href="0029-daemonsets.html" rel="next">Next: DaemonSets: one agent per eligible Node →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

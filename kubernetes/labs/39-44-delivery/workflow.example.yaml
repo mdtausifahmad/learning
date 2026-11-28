@@ -1,0 +1,29 @@
+# Copy and adapt deliberately; this file is not an active GitHub Actions workflow.
+# A render-only CI skeleton. It neither builds/pushes an image nor deploys.
+name: review-course-chart
+on:
+  pull_request:
+    paths: [labs/39-44-delivery/chart/**]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install the explicit Helm version
+      shell: bash
+      run: |
+        cd "$RUNNER_TEMP"
+        archive=helm-v4.3.2-linux-amd64.tar.gz
+        curl -fsSLO "https://get.helm.sh/$archive"
+        curl -fsSLO "https://get.helm.sh/$archive.sha256sum"
+        sha256sum -c "$archive.sha256sum"
+        tar -xzf "$archive" linux-amd64/helm
+        mkdir -p "$RUNNER_TEMP/course-bin"
+        cp linux-amd64/helm "$RUNNER_TEMP/course-bin/helm"
+        echo "$RUNNER_TEMP/course-bin" >> "$GITHUB_PATH"
+    - run: helm lint labs/39-44-delivery/chart --strict
+    - run: helm template reviewed labs/39-44-delivery/chart --namespace delivery-lab > /tmp/reviewed.yaml
+# For a real pipeline, review action provenance and pin full commit SHAs.
+# Add build/publish identity, artifact evidence, promotion review and a single CD owner.

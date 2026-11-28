@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ConfigMaps: separate configuration and plan its updates · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>ConfigMaps: separate configuration and plan its updates</h1></header><p class="import-note">Lesson 18 of 58 · Connectivity and configuration · Prerequisite: <a href="0017-networkpolicy.html">Lesson 17</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0009-stage-3.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-18">Reading edition</a></p><p><strong>Problem → independent settings → delivery and adoption</strong> · About 35 minutes</p>
+<p><a href="0017-networkpolicy.html">Previous: NetworkPolicy</a> · <a href="../index.html">Learning journey</a> · <a href="0019-secrets.html">Next: Secrets</a></p>
+<p>Canvas frame <strong>18 · ConfigMaps — separate config, plan updates</strong></p>
+<p><strong>Analogy:</strong> A ConfigMap is like a shared settings board that an application may read at startup or watch for changes.</p>
+<p><strong>Where it breaks:</strong> Delivery updates do not make the application adopt new values automatically.</p>
+<p><strong>Web thread:</strong> Give <code>web</code> non-sensitive configuration separately from the image and verify how it reloads. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-03">stage map</a></p>
+<h2 id="1--the-problem-one-application-several-environments">1 · The problem: one application, several environments</h2>
+<p>The same application image runs in development and production, but its database hostname, feature mode, and log settings differ. Baking those values into each image creates extra builds and makes the deployed artifact depend on its environment. Putting values directly into every workload definition duplicates configuration and couples edits to those definitions.</p>
+<p>A <strong>ConfigMap</strong> stores small amounts of non-confidential configuration independently of the image and the Pods consuming it. A Pod can reference that configuration rather than embedding every value in its template. Changing configuration then becomes a separate operation, with an important consequence: <strong>changing the stored configuration and making an application adopt it are separate events</strong>. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 18"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. ConfigMap</strong>web-config color: blue → green</div><div class="trace-actor"><strong>2. Environment</strong>Existing process still sees blue</div><div class="trace-actor"><strong>3. Projected volume</strong>Mounted file eventually contains green</div><div class="trace-actor"><strong>4. Application</strong>Reload-aware app starts using green</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Change the source">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Keep process environment">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Project file contents">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Adopt the new value">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The API object stores non-sensitive data independently of the application image.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>ConfigMap: Change the source.</strong> web-config color: blue → green. The API object stores non-sensitive data independently of the application image.</li><li><strong>Environment: Keep process environment.</strong> Existing process still sees blue. Environment values are taken at container creation; editing the object does not rewrite process memory.</li><li><strong>Projected volume: Project file contents.</strong> Mounted file eventually contains green. Updates are eventual; subPath mounts have different update behavior.</li><li><strong>Application: Adopt the new value.</strong> Reload-aware app starts using green. File delivery and application adoption are different steps. A restart can be an explicit adoption strategy.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":18,"actors":["ConfigMap","Environment","Projected volume","Application"],"steps":[{"actor":0,"title":"Change the source","state":"web-config color: blue → green","why":"The API object stores non-sensitive data independently of the application image."},{"actor":1,"title":"Keep process environment","state":"Existing process still sees blue","why":"Environment values are taken at container creation; editing the object does not rewrite process memory."},{"actor":2,"title":"Project file contents","state":"Mounted file eventually contains green","why":"Updates are eventual; subPath mounts have different update behavior."},{"actor":3,"title":"Adopt the new value","state":"Reload-aware app starts using green","why":"File delivery and application adoption are different steps. A restart can be an explicit adoption strategy."}]}</script></section><section class="live-sim" data-sim="config" aria-label="Configuration delivery and adoption"><h3>Configuration delivery and adoption</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/18-configmaps.png" alt="ConfigMap diagram: API configuration is delivered by kubelet as environment variables or projected files; file updates are eventual, existing environments remain old, and application reload is a separate responsibility."></details>
+<p><a href="../diagrams/18-configmaps.png">Full-size diagram</a> · <a href="../diagrams/18-configmaps.svg">Vector SVG</a> · <a href="../diagrams/18-configmaps.excalidraw">Editable frame</a></p>
+<p>Follow the three boundaries: stored value → delivered value → value actually used by the application. An API update proves only the first boundary has changed.</p>
+<h2 id="2--what-the-object-contains">2 · What the object contains</h2>
+<p>Unlike a Deployment, a ConfigMap does not organize its contents under <code>spec</code>. It has <code>data</code> for UTF-8 strings and <code>binaryData</code> for base64-encoded binary content. The keys in these two maps must not overlap. Its data cannot exceed <strong>1 MiB</strong>. It is not a general database, large file store, or secrecy mechanism. [S1]</p>
+<p>Our <a href="../labs/13-19-connectivity/configmap.yaml">example</a> starts with:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+  namespace: connectivity-lab
+data:
+  mode: blue
+</code></pre>
+<p>One key can hold a simple value; another could hold the text of a configuration file. Kubernetes delivers those bytes; the application defines their meaning and validates their syntax.</p>
+<p>Ordinary Pod references require the ConfigMap and Pod to be in the <strong>same namespace</strong>. An application using the Kubernetes API directly can read another namespace if authorized, but that is a different integration with an explicit permission and availability dependency. [S1]</p>
+<h2 id="3--choose-a-consumption-contract">3 · Choose a consumption contract</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>How the application sees it</th>
+<th>Update consequence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>env[].valueFrom.configMapKeyRef</code></td>
+<td>A selected key becomes an environment variable</td>
+<td>An existing process&#39;s environment does not refresh automatically</td>
+</tr>
+<tr>
+<td><code>envFrom[].configMapRef</code></td>
+<td>Keys populate environment variables</td>
+<td>Same environment update limitation</td>
+</tr>
+<tr>
+<td>Command/arguments</td>
+<td>Can expand configured environment variables using Kubernetes argument expansion</td>
+<td>Existing process arguments are not rewritten</td>
+</tr>
+<tr>
+<td>ConfigMap volume</td>
+<td>Keys appear as read-only files</td>
+<td>Projected files eventually update; the application must reread/reload</td>
+</tr>
+<tr>
+<td>Volume mounted with <code>subPath</code></td>
+<td>A selected path is mounted at another location</td>
+<td>It does <strong>not</strong> receive ConfigMap updates</td>
+</tr>
+<tr>
+<td>Application reads the API</td>
+<td>Application fetches/watches objects</td>
+<td>Application handles authorization, retries, updates, and adoption</td>
+</tr>
+</tbody></table>
+<p>These mechanisms are documented in the ConfigMap overview and configuration task. [S1, S2]</p>
+<p>Pod template excerpt (not a complete manifest):</p>
+<pre><code class="language-yaml">spec:
+  containers:
+    - name: reader
+      env:
+        - name: APP_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: app-settings
+              key: mode
+      volumeMounts:
+        - name: config
+          mountPath: /etc/course-config
+          readOnly: true
+  volumes:
+    - name: config
+      configMap:
+        name: app-settings
+</code></pre>
+<p>With required references, a missing ConfigMap or key prevents the container from starting. A missing <code>configMapKeyRef</code> appears as <code>CreateContainerConfigError</code>; a missing ConfigMap volume or projected key appears as <code>FailedMount</code> in Pod events. Inspect them with <code>k -n connectivity-lab describe pod NAME</code>. [S1]</p>
+<p>Our <a href="../labs/13-19-connectivity/config-reader.yaml">reader Deployment</a> deliberately consumes the same key in three ways:</p>
+<pre><code class="language-text">app-settings.data.mode
+    ├─ APP_MODE                       environment snapshot
+    ├─ /etc/course-config/mode        ordinary volume projection
+    └─ /etc/pinned-mode               subPath mount
+</code></pre>
+<p>That makes update behavior visible without changing the application image.</p>
+<h2 id="4--architecture-fit-kubelet-delivers-application-code-adopts">4 · Architecture fit: kubelet delivers; application code adopts</h2>
+<p>The API server stores the ConfigMap through the cluster&#39;s storage path. The Pod template records references to its name and keys. Kubelet prepares those values for the Pod&#39;s containers. For mounted mutable ConfigMaps, kubelet periodically checks freshness using its configured watch/cache strategy, so projection updates are <strong>eventual</strong>, not synchronous with the API write. [S1]</p>
+<p>The application does not have to call kube-apiserver to read a delivered file or environment variable. If it uses the API directly, it does need the corresponding API permissions and error handling.</p>
+<p>Neither a ConfigMap edit nor a file refresh automatically teaches an application to reload. A program that reads its configuration only at startup can keep using the old setting even after the file changes. A program holding an already opened file also needs a correct reread strategy. Choose an explicit application reload contract or replace Pods deliberately.</p>
+<p>A Deployment does not automatically roll out because a referenced ConfigMap changed: the reference in its Pod template is still the same. A rollout restart changes the template and creates replacement Pods through the Deployment/ReplicaSet machinery from Lesson 10. [S1, S2]</p>
+<h2 id="5--lab-change-the-source-then-observe-three-consumers">5 · Lab: change the source, then observe three consumers</h2>
+<p>Use the dedicated local cluster from <a href="0007-local-cluster-kubectl.html">Lesson 07</a>. These commands reset only this lesson&#39;s example to blue and replace its reader, so the starting environment is blue even if the recorded verification already ran.</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/13-19-connectivity/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/configmap.yaml&quot; -f &quot;$COURSE_LAB/config-reader.yaml&quot;
+k -n connectivity-lab rollout restart deployment/config-reader
+k -n connectivity-lab rollout status deployment/config-reader --timeout=120s
+LAB_CONFIG_POD=&quot;$(course_ready_pod config-reader)&quot;
+k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- printenv APP_MODE
+k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- cat /etc/course-config/mode
+k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- cat /etc/pinned-mode
+</code></pre>
+<p>Initially all three values should be blue. Record the Pod UID, then update only the ConfigMap:</p>
+<pre><code class="language-bash">k -n connectivity-lab get pod &quot;$LAB_CONFIG_POD&quot; -o jsonpath=&#39;{.metadata.uid}{&quot;\n&quot;}&#39;
+k -n connectivity-lab patch configmap/app-settings --type=merge -p &#39;{&quot;data&quot;:{&quot;mode&quot;:&quot;green&quot;}}&#39;
+k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- cat /etc/course-config/mode
+</code></pre>
+<p>Repeat the last read until projection catches up. An immediate old value is compatible with eventual propagation. If it remains old, inspect the reference, mount type, kubelet health, and propagation path.</p>
+<p>Now compare:</p>
+<pre><code class="language-bash">k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- printenv APP_MODE
+k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- cat /etc/pinned-mode
+k -n connectivity-lab get pod &quot;$LAB_CONFIG_POD&quot; -o jsonpath=&#39;{.metadata.uid}{&quot;\n&quot;}&#39;
+</code></pre>
+<p>The ordinary file becomes green; the existing environment and <code>subPath</code> file remain blue. The Pod UID stays the same. File refresh did not replace the Pod.</p>
+<p>Explicitly replace the reader and inspect the new environment:</p>
+<pre><code class="language-bash">k -n connectivity-lab rollout restart deployment/config-reader
+k -n connectivity-lab rollout status deployment/config-reader --timeout=120s
+LAB_CONFIG_POD=&quot;$(course_ready_pod config-reader)&quot;
+k -n connectivity-lab exec &quot;$LAB_CONFIG_POD&quot; -- printenv APP_MODE
+</code></pre>
+<p>The new reader loads green at startup. These are delivery checks using a sleeping reader, not evidence that a real application supports live configuration reload.</p>
+<h2 id="6--tradeoffs-and-the-next-mechanisms">6 · Tradeoffs and the next mechanisms</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining problem</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Same image across environments</td>
+<td>Invalid settings can still break the program</td>
+<td>Application validation and representative rollout checks</td>
+</tr>
+<tr>
+<td>Shared mutable source</td>
+<td>Readers may temporarily use different generations</td>
+<td>Explicit rollout/reload policy; backward-compatible settings</td>
+</tr>
+<tr>
+<td>File updates without Pod replacement</td>
+<td>Application may keep cached old values</td>
+<td>Application reload protocol, or controlled Pod replacement</td>
+</tr>
+<tr>
+<td>Versioned configuration names</td>
+<td>Old objects accumulate and references must change</td>
+<td>Deployment history, retention, and cleanup policy</td>
+</tr>
+<tr>
+<td><code>immutable: true</code> prevents data edits</td>
+<td>Contents and immutability cannot be changed in place</td>
+<td>Create a new named ConfigMap, update the Pod template, and roll out</td>
+</tr>
+<tr>
+<td>Simple configuration storage</td>
+<td>Confidential values need different handling</td>
+<td><strong>Secrets</strong>, access control, and a credential lifecycle</td>
+</tr>
+</tbody></table>
+<p>Immutability is a data-change constraint, not access control. A name such as <code>app-settings-v2</code> helps make rollout intent explicit, but naming alone does not make an object immutable. Conversely, changing a ConfigMap at the same name does not record a new application revision automatically. [S1]</p>
+<p>Design configuration as part of the release contract: which code versions understand it, which consumers have adopted it, how mixed generations behave, and what rollback means. Rolling back a Deployment alone does not restore a mutable ConfigMap&#39;s old contents.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>The API says green, but the mounted file still says blue. Is that necessarily a failure?</li>
+<li>The file says green. Must the application&#39;s behavior already have changed?</li>
+<li>Does editing a referenced ConfigMap automatically replace Deployment Pods?</li>
+<li>Will a <code>subPath</code> mount eventually receive this update?</li>
+<li>Can <code>immutable: true</code> be changed back to false to edit data?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Projection is eventual; persistent staleness needs diagnosis.</li>
+<li>No. Delivery and application adoption are different steps.</li>
+<li>No. Use an explicit template change/restart or another deliberate rollout mechanism.</li>
+<li>No. That mount does not receive ConfigMap updates.</li>
+<li>No. Use a replacement/new-name strategy and update consumers.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>Changing blue to green eventually updates the ordinary projected file, while the existing environment and <code>subPath</code> file stay blue. An explicit Deployment rollout gives a new Pod the green environment value. <a href="../labs/13-19-connectivity/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMaps</a> — motivation, object fields, size, consumption, namespace scope, propagation, <code>subPath</code>, and immutability.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/">Configure a Pod to use a ConfigMap</a> — environment, arguments, volumes, and update examples.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0019-secrets.html">Secrets</a> — sensitive configuration needs explicit access, delivery, and rotation boundaries.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Name resolution, packet delivery, request handling and configuration adoption need separate evidence.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0017-networkpolicy.html" rel="prev">← Previous: NetworkPolicy: select, isolate, and allow</a><a href="0019-secrets.html" rel="next">Next: Secrets: sensitive data and explicit trust →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

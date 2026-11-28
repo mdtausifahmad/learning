@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Taints and tolerations: permission to place · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Taints and tolerations: permission to place</h1></header><p class="import-note">Lesson 24 of 58 · Resources, placement and persistence · Prerequisite: <a href="0023-affinity-topology.html">Lesson 23</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-24">Reading edition</a></p><p><strong>Problem → repel by default → tolerate a specific obstacle</strong> · About 35 minutes</p>
+<p><a href="0023-affinity-topology.html">Previous: affinity and spread</a> · <a href="../index.html">Learning journey</a> · <a href="0025-persistent-storage.html">Next: persistent storage</a></p>
+<p>Canvas frame <strong>24 · Taints &amp; tolerations — permission to place</strong></p>
+<p><strong>Analogy:</strong> A taint is a staff-only sign and a toleration is a matching badge.</p>
+<p><strong>Where it breaks:</strong> A badge permits consideration; it does not assign the visitor to that room.</p>
+<p><strong>Web thread:</strong> A <code>web</code> Pod needs both permission to use a reserved Node and an explicit placement rule if it must go there. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-selection-does-not-reserve-a-pool">1 · The problem: selection does not reserve a pool</h2>
+<p>A special Node pool is intended for approved workloads. Labeling it and giving those workloads Node affinity attracts the intended Pods. But other Pods without that affinity may still fit those Nodes.</p>
+<p><strong>Taints</strong> let a Node repel Pods. A <strong>toleration</strong> on a Pod matches a taint and removes that placement obstacle. This lets operators describe a pool that ordinary workloads should avoid. Tolerating a taint does not force placement and does not bypass capacity, affinity, or storage constraints. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 24"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Node taint</strong>Node taint dedicated=batch:NoSchedule</div><div class="trace-actor"><strong>2. Pod toleration</strong>Pod tolerates dedicated=batch</div><div class="trace-actor"><strong>3. Placement rules</strong>Add a corresponding selector or affinity</div><div class="trace-actor"><strong>4. Execution</strong>NoExecute can evict existing Pods</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Repel ordinary work">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Permit an exception">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Require the intended pool">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Distinguish effect">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A matching untolerated taint blocks ordinary new scheduling.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Node taint: Repel ordinary work.</strong> Node taint dedicated=batch:NoSchedule. A matching untolerated taint blocks ordinary new scheduling.</li><li><strong>Pod toleration: Permit an exception.</strong> Pod tolerates dedicated=batch. A toleration removes this barrier; it does not force the Pod to that Node.</li><li><strong>Placement rules: Require the intended pool.</strong> Add a corresponding selector or affinity. Reservation and attraction are different responsibilities. Other scheduler filters still apply.</li><li><strong>Execution: Distinguish effect.</strong> NoExecute can evict existing Pods. NoSchedule governs new placement; NoExecute can affect existing work, including tolerationSeconds delays.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":24,"actors":["Node taint","Pod toleration","Placement rules","Execution"],"steps":[{"actor":0,"title":"Repel ordinary work","state":"Node taint dedicated=batch:NoSchedule","why":"A matching untolerated taint blocks ordinary new scheduling."},{"actor":1,"title":"Permit an exception","state":"Pod tolerates dedicated=batch","why":"A toleration removes this barrier; it does not force the Pod to that Node."},{"actor":2,"title":"Require the intended pool","state":"Add a corresponding selector or affinity","why":"Reservation and attraction are different responsibilities. Other scheduler filters still apply."},{"actor":3,"title":"Distinguish effect","state":"NoExecute can evict existing Pods","why":"NoSchedule governs new placement; NoExecute can affect existing work, including tolerationSeconds delays."}]}</script></section><section class="live-sim" data-sim="schedule" aria-label="Scheduling constraints"><h3>Scheduling constraints</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/24-taints-tolerations.png" alt="Taints diagram: a NoSchedule Node taint filters out an ordinary Pod; a matching toleration permits consideration of another Pod, which must still pass requests, affinity, and storage checks."></details>
+<p><a href="../diagrams/24-taints-tolerations.png">Full-size diagram</a> · <a href="../diagrams/24-taints-tolerations.svg">Vector SVG</a> · <a href="../diagrams/24-taints-tolerations.excalidraw">Editable frame</a></p>
+<h2 id="2--match-key-value-and-effect">2 · Match key, value, and effect</h2>
+<p>Our local teaching taint is:</p>
+<pre><code class="language-text">learning.example.com/resources=reserved:NoSchedule
+</code></pre>
+<p>The matching Pod field is:</p>
+<pre><code class="language-yaml">tolerations:
+  - key: learning.example.com/resources
+    operator: Equal
+    value: reserved
+    effect: NoSchedule
+</code></pre>
+<p><code>Equal</code> matches the value as well as the key/effect; <code>Exists</code> matches the key without specifying a value. An empty effect can match multiple effects, and an empty key with <code>Exists</code> is especially broad. Those forms are useful in specific infrastructure cases, but read their scope deliberately. [S1]</p>
+<p>The scheduler conceptually starts with the Node&#39;s taints and removes the ones the Pod tolerates. The remaining taints determine whether a hard exclusion, soft avoidance, or execution-time effect applies. One tolerated taint does not cancel unrelated unmatched taints.</p>
+<h2 id="3--the-effect-changes-the-contract">3 · The effect changes the contract</h2>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>New placement</th>
+<th>Already bound Pods</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>NoSchedule</strong></td>
+<td>Blocks Pods without a matching toleration</td>
+<td>Does not itself evict existing Pods</td>
+</tr>
+<tr>
+<td><strong>PreferNoSchedule</strong></td>
+<td>Soft avoidance of unmatched Pods</td>
+<td>Does not itself evict existing Pods</td>
+</tr>
+<tr>
+<td><strong>NoExecute</strong></td>
+<td>Rejects unmatched placement</td>
+<td>Also causes eviction of bound Pods without appropriate toleration</td>
+</tr>
+</tbody></table>
+<p>For NoExecute, <code>tolerationSeconds</code> can limit how long a Pod stays bound after the matching taint applies. Without that time limit, a matching toleration can tolerate continued residence. Condition-related taints and automatically added tolerations introduce further documented behavior. [S1]</p>
+<p>A NoSchedule taint is therefore different from a command to clear a Node. The word “No” does not mean every existing workload is terminated.</p>
+<h2 id="4--architecture-fit-and-dedication">4 · Architecture fit and dedication</h2>
+<p>Node <code>spec.taints</code> and Pod <code>spec.tolerations</code> are API fields. The scheduler uses them while evaluating Node eligibility. NoExecute also participates in the bound-Pod eviction path; it is more than a scheduling preference. [S1]</p>
+<p>For a dedicated pool, combine:</p>
+<ol>
+<li>A Node taint that repels unapproved workloads.</li>
+<li>A narrow toleration on approved workloads.</li>
+<li>Node selection/affinity that directs those workloads to the intended pool.</li>
+<li>Appropriate authorization/admission controls over who may declare those fields.</li>
+</ol>
+<p>The first two steps permit use; the third expresses attraction or requirement. These metadata fields alone are not a security isolation boundary. A subject allowed to create broadly tolerated workloads may undermine the intended allocation policy. Application authorization and tenant security still need their own controls. [S1, S2]</p>
+<p>Directly setting <code>nodeName</code> bypasses scheduler handling of NoSchedule. It is not a sound ordinary workaround for an unschedulable Pod; NoExecute and runtime constraints can still matter. [S1]</p>
+<h2 id="5--lab-test-a-temporary-noschedule-gate">5 · Lab: test a temporary NoSchedule gate</h2>
+<p>The <a href="../labs/20-29-resources/taints.yaml">fixture</a> contains two small standalone Pods, one with the exact toleration and one without. Run the bounded experiment from the repository root:</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+python3 scripts/verify-resource-lessons.py --section taints
+k -n resources-lab get pod taint-blocked taint-tolerated -o wide
+k get node k8s-visual-lab-control-plane -o jsonpath=&#39;{.spec.taints}{&quot;\n&quot;}&#39;
+</code></pre>
+<p>The script explicitly targets the named single-node local course cluster. It adds only the teaching <strong>NoSchedule</strong> taint, observes that the untolerated Pod is unschedulable while the tolerated Pod starts, then removes its own taint in <code>finally</code>. It verifies removal and waits for the previously blocked Pod to start. Existing unrelated taints are preserved.</p>
+<p>Consequently, the final Pod table shows <strong>both</strong> running. The verification record captures the intermediate distinction; the final state alone cannot show that a Pod was previously blocked. This illustrates why incident evidence needs timing.</p>
+<p>NoExecute and eviction timing were not exercised. If an interrupted process leaves the specifically named teaching taint behind, inspect it and remove only that key/effect:</p>
+<pre><code class="language-bash">k taint node k8s-visual-lab-control-plane learning.example.com/resources:NoSchedule-
+</code></pre>
+<p>This command removes the placement gate; it does not delete Node data or workloads.</p>
+<h2 id="6--tradeoffs-and-what-comes-next">6 · Tradeoffs and what comes next</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or gap</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Repel ordinary workloads</td>
+<td>Approved Pods might still choose other Nodes</td>
+<td>Node selector/affinity</td>
+</tr>
+<tr>
+<td>Mark unsuitable or dedicated Nodes</td>
+<td>Broad tolerations can defeat intended allocation</td>
+<td>Admission and metadata ownership</td>
+</tr>
+<tr>
+<td>Control residence with NoExecute</td>
+<td>Can interrupt useful work and data operations</td>
+<td>Replica design, graceful shutdown, and recovery/fencing</td>
+</tr>
+<tr>
+<td>Infrastructure tolerations support agents</td>
+<td>Agent overhead still consumes capacity</td>
+<td>DaemonSet budgeting and priority policy</td>
+</tr>
+</tbody></table>
+<p>Make pool ownership explicit: who may taint Nodes and which workloads may tolerate them. Treat a NoExecute change as evicting running work, not just gating new Pods.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does a toleration force the Pod onto this Node?</li>
+<li>Does NoSchedule evict Pods already running there?</li>
+<li>Does matching one taint tolerate every taint on that Node?</li>
+<li>If approved workloads must stay in a pool, is a toleration alone sufficient?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Other feasible Nodes and scoring still matter.</li>
+<li>No.</li>
+<li>No. Evaluate the remaining unmatched taints.</li>
+<li>No. Add the corresponding placement requirement and governance.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>During the experiment, NoSchedule blocks the untolerated Pod while the matching Pod is assigned; after the script removes the teaching taint, both Pods are Running and the Node&#39;s taint list no longer contains <code>learning.example.com/resources</code>. NoExecute behavior is not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/">Taints and tolerations</a> — matching, effects, dedication, time limits, and Node assignment behavior.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/">Assigning Pods to Nodes</a> — selection, affinity, and trusted Node labels.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0025-persistent-storage.html">PV/PVC and StorageClasses</a> — connect a Pod&#39;s execution placement to its data&#39;s location and lifetime.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0023-affinity-topology.html" rel="prev">← Previous: Affinity and topology spread: placement relationships</a><a href="0025-persistent-storage.html" rel="next">Next: PV/PVC and StorageClasses: data beyond a Pod&#x27;s lifetime →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

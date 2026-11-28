@@ -1,0 +1,83 @@
+# Teaching fixtures for the explicit local learning cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: request-too-large
+  namespace: resources-lab
+  labels:
+    lesson: resources
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Never
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: '1000'
+        memory: 8Mi
+      limits:
+        cpu: '1000'
+        memory: 32Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: limited-reader
+  namespace: resources-lab
+  labels:
+    lesson: resources
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Never
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: 5m
+        memory: 8Mi
+      limits:
+        cpu: 100m
+        memory: 32Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bounded-oom
+  namespace: resources-lab
+  labels:
+    lesson: resources
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Never
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - exec dd if=/dev/zero of=/memory/blob bs=1M count=128
+    resources:
+      requests:
+        cpu: 5m
+        memory: 8Mi
+      limits:
+        cpu: 100m
+        memory: 32Mi
+    volumeMounts:
+    - name: memory
+      mountPath: /memory
+  volumes:
+  - name: memory
+    emptyDir:
+      medium: Memory
+      sizeLimit: 128Mi

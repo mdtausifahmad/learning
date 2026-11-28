@@ -1,0 +1,22 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+  namespace: operations-lab
+spec:
+  terminationGracePeriodSeconds: 2
+  containers:
+  - name: client
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: 5m
+        memory: 8Mi
+      limits:
+        cpu: 100m
+        memory: 32Mi

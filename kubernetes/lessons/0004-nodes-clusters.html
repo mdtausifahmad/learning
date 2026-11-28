@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nodes and clusters: capacity, placement, and failure · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Nodes and clusters: capacity, placement, and failure</h1></header><p class="import-note">Lesson 4 of 58 · Foundations: intent becomes execution · Prerequisite: <a href="0003-pods.html">Lesson 3</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0007-stage-1.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-4">Reading edition</a></p><p><strong>Where Pods run and how machines are coordinated</strong> · Foundations · About 15 minutes · No cluster required</p>
+<p><a href="0003-pods.html">Previous: Pods</a> · <a href="../index.html">Learning journey</a> · Canvas frame <strong>04 · Nodes &amp; clusters — capacity, placement &amp; failure</strong></p>
+<p><strong>Analogy:</strong> A Node is like one workshop station with finite tools and capacity; a cluster is the set of stations available to the system.</p>
+<p><strong>Where it breaks:</strong> Placement and failure detection are asynchronous software processes, not a human foreman.</p>
+<p><strong>Web thread:</strong> The <code>web</code> Pods need a feasible Node; the cluster is not one giant machine. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-01">stage map</a></p>
+<h2 id="1--why-nodes-matter">1 · Why nodes matter</h2>
+<p>A Pod describes containers to run, but it does not provide the machine, CPU, or memory they need. Kubernetes coordinates machines so that Pods can be placed, started, and replaced when necessary.</p>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 4"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Node records</strong>A: 2 CPU; B: 2 CPU</div><div class="trace-actor"><strong>2. Scheduler</strong>3-CPU request → no feasible Node</div><div class="trace-actor"><strong>3. Kubelet</strong>Node A renews its heartbeat</div><div class="trace-actor"><strong>4. Node controller</strong>A becomes unreachable</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Report capacity">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Fit one Pod">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Report execution">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Lose contact">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A cluster has separate machines, not one continuous four-CPU execution space.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Node records: Report capacity.</strong> A: 2 CPU; B: 2 CPU. A cluster has separate machines, not one continuous four-CPU execution space.</li><li><strong>Scheduler: Fit one Pod.</strong> 3-CPU request → no feasible Node. Total cluster capacity does not imply that one Pod fits one Node.</li><li><strong>Kubelet: Report execution.</strong> Node A renews its heartbeat. Kubelet reports local state; the API record is an observation, not the physical machine.</li><li><strong>Node controller: Lose contact.</strong> A becomes unreachable. Failure detection, tolerations, controller policy, remaining capacity and storage affect recovery; isolation is not proof that old processes stopped.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":4,"actors":["Node records","Scheduler","Kubelet","Node controller"],"steps":[{"actor":0,"title":"Report capacity","state":"A: 2 CPU; B: 2 CPU","why":"A cluster has separate machines, not one continuous four-CPU execution space."},{"actor":1,"title":"Fit one Pod","state":"3-CPU request → no feasible Node","why":"Total cluster capacity does not imply that one Pod fits one Node."},{"actor":2,"title":"Report execution","state":"Node A renews its heartbeat","why":"Kubelet reports local state; the API record is an observation, not the physical machine."},{"actor":3,"title":"Lose contact","state":"A becomes unreachable","why":"Failure detection, tolerations, controller policy, remaining capacity and storage affect recovery; isolation is not proof that old processes stopped."}]}</script></section><section class="live-sim" data-sim="reconcile" aria-label="Desired state and replacement"><h3>Desired state and replacement</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/04-nodes-clusters.png" alt="Excalidraw: a control plane coordinates two worker nodes, each running a web-and-sync Pod; losing contact with a node leads to detection, workload reconciliation, and conditional replacement placement, subject to per-node capacity."></details>
+<p><a href="../diagrams/04-nodes-clusters.png">Full-size diagram</a> · <a href="../diagrams/04-nodes-clusters.svg">Vector SVG</a> · <a href="../diagrams/04-nodes-clusters.excalidraw">Editable Excalidraw frame</a></p>
+<p>The arrows show control-plane coordination, not application traffic. The two-node layout is an example, not a placement guarantee.</p>
+<h2 id="2--node-machine-plus-kubernetes-record">2 · Node: machine plus Kubernetes record</h2>
+<p>A <strong>node</strong> is a physical or virtual machine that runs Pods. A <strong>Node object</strong> is the API record describing that machine. Creating the record alone does not provision a machine or make it able to run Pods; node software must register it with the cluster.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>kubelet</strong></td>
+<td>Starts assigned Pods and reports node and Pod status</td>
+</tr>
+<tr>
+<td><strong>Container runtime</strong></td>
+<td>Runs the containers, for example containerd</td>
+</tr>
+<tr>
+<td><strong>OS and machine</strong></td>
+<td>Supply the operating environment and finite resources</td>
+</tr>
+<tr>
+<td><strong>Networking components</strong></td>
+<td>Provide Pod networking; the cluster needs a configured network plugin</td>
+</tr>
+</tbody></table>
+<h3 id="check-a-node">Check a node</h3>
+<pre><code class="language-bash">kubectl get nodes -o wide
+kubectl describe node &lt;node-name&gt;
+kubectl top node                 # requires Metrics Server
+</code></pre>
+<p>In <code>describe</code>, look at <strong>Conditions</strong>, <strong>Capacity</strong>, <strong>Allocatable</strong>, <strong>Taints</strong>, and <strong>Allocated resources</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>What it signals</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Ready</code></td>
+<td>Whether the node is ready to accept Pods</td>
+</tr>
+<tr>
+<td><code>MemoryPressure</code>, <code>DiskPressure</code>, <code>PIDPressure</code></td>
+<td>The node is under the named resource pressure</td>
+</tr>
+<tr>
+<td><code>NetworkUnavailable</code></td>
+<td>Node networking is not correctly configured</td>
+</tr>
+</tbody></table>
+<p>A new worker may show <code>NotReady</code> until its <strong>Container Network Interface (CNI) plugin</strong> is installed and working. The reason is visible in <code>kubectl describe node</code>.</p>
+<h2 id="3--cluster-coordinate-placement">3 · Cluster: coordinate placement</h2>
+<p>A Kubernetes cluster has a <strong>control plane</strong> and one or more nodes. In brief: controllers reconcile workload state, the scheduler chooses a suitable node for each unassigned Pod, and that node&#39;s kubelet starts it.</p>
+<p>A one-machine cluster is useful for learning, but that machine is a single point of failure. Adding worker nodes gives more placement options; it does <strong>not</strong> make a single-machine control plane highly available.</p>
+<h3 id="basic-placement-rules">Basic placement rules</h3>
+<ul>
+<li><strong>Labels select:</strong> label a node, for example <code>disktype=ssd</code>, then use a Pod&#39;s <code>nodeSelector</code> to request a matching node.</li>
+<li><strong>Taints repel:</strong> a taint keeps Pods away unless they have a matching toleration. Control-plane nodes are commonly tainted <code>NoSchedule</code>.</li>
+</ul>
+<p>These are different tools: labels and selectors target nodes; taints and tolerations keep workloads off nodes unless allowed.</p>
+<h2 id="4--capacity-belongs-to-each-node">4 · Capacity belongs to each node</h2>
+<ul>
+<li><strong>Capacity:</strong> resources the node reports in total.</li>
+<li><strong>Allocatable:</strong> resources available to Pods after node reservations.</li>
+<li><strong>Requests:</strong> resources the scheduler uses when checking whether a Pod fits.</li>
+<li><strong>Usage:</strong> what workloads are consuming at the moment; low usage does not override requests.</li>
+</ul>
+<p>Assume two eligible nodes each have <strong>4 CPU units allocatable</strong>, and each <code>web + sync</code> Pod requests <strong>2 CPU units</strong>. Ignore memory and other constraints:</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th align="right">Allocatable</th>
+<th align="right">Existing Pod requests</th>
+<th align="right">CPU room under requests</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td align="right">4</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>B</td>
+<td align="right">4</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+</tbody></table>
+<p>If A fails, B has request room for one more 2-CPU Pod: <code>2 + 2 = 4</code>. This simplified example omits system and DaemonSet requests, memory, and other scheduling rules.</p>
+<p>A Pod requesting <strong>6 CPU units</strong> cannot fit on either 4-CPU node, even though the cluster has 8 CPU units in total. Kubernetes places a Pod on one node; it does not split it across machines.</p>
+<h2 id="5--when-a-node-becomes-unreachable">5 · When a node becomes unreachable</h2>
+<p>Nodes send heartbeats to the control plane. If contact is lost, the node may be reported <code>Unknown</code> or <code>NotReady</code>, and Kubernetes applies its configured failure-handling policies.</p>
+<p><strong>Unreachable does not mean powered off.</strong> A network partition can prevent the control plane from reaching a node while its processes continue running.</p>
+<p>For a controller-managed workload such as a Deployment, Kubernetes can create a replacement Pod after failure handling removes the old Pod. The replacement is a <strong>new Pod with a new UID</strong>; it is not the old Pod moving to another node. During a partition, the old process may still be running, so replacement is not proof that the old one stopped. StatefulSets preserve stable Pod identities and have different replacement behavior; take care before force-deleting one.</p>
+<pre><code class="language-text">missed heartbeats
+  → node failure handling
+  → workload controller creates replacement work
+  → scheduler finds a node with enough capacity
+  → kubelet starts the Pod
+  → application becomes ready
+</code></pre>
+<p>Each step can take time or be blocked: for example, no suitable node, an unavailable image, storage/network setup, or a startup failure.</p>
+<h2 id="6--planned-maintenance-cordon-drain-uncordon">6 · Planned maintenance: cordon, drain, uncordon</h2>
+<p>Use these commands when taking a node out of service:</p>
+<pre><code class="language-bash">kubectl cordon &lt;node-name&gt;
+kubectl drain &lt;node-name&gt; --ignore-daemonsets
+# Perform maintenance after drain completes
+kubectl uncordon &lt;node-name&gt;
+</code></pre>
+<p><strong>Cordon</strong> stops ordinary new scheduling there; it does not move existing Pods. <strong>Drain</strong> evicts eligible Pods so their controllers can recreate them elsewhere. DaemonSet Pods remain on the node. Drain can be blocked by a PodDisruptionBudget or by Pods that need special handling.</p>
+<p>If Pods use <code>emptyDir</code>, drain refuses by default because their local data will be lost. Add <code>--delete-emptydir-data</code> only when that data is safe to discard. Drain also refuses unmanaged Pods unless you use <code>--force</code>; a forced removal does not recreate them elsewhere.</p>
+<h2 id="7--how-a-machine-joins-two-examples">7 · How a machine joins: two examples</h2>
+<p>There is no single YAML file that turns an arbitrary computer into a node. First provide a machine, then install/configure its node software, then join it to the cluster.</p>
+<h3 id="local-learning-cluster-with-kind">Local learning cluster with kind</h3>
+<p><a href="https://kind.sigs.k8s.io/">kind</a> creates Kubernetes nodes as containers on your computer. A small <code>kind-cluster.yaml</code> can define a control plane and workers:</p>
+<pre><code class="language-yaml">kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
+</code></pre>
+<pre><code class="language-bash">KIND_EXPERIMENTAL_PROVIDER=podman kind create cluster --name learning --config kind-cluster.yaml
+kubectl get nodes
+</code></pre>
+<p>These are learning nodes inside containers, not separate VMs. In the default setup, ordinary Pods run on the workers rather than the tainted control-plane node.</p>
+<h3 id="real-linux-worker-with-kubeadm">Real Linux worker with kubeadm</h3>
+<p>For a real VM or server, the usual steps are:</p>
+<ol>
+<li>Prepare Linux networking (including IP forwarding) and disable swap unless the cluster is configured to allow it.</li>
+<li>Install a supported container runtime, such as containerd.</li>
+<li>Install compatible versions of <code>kubelet</code> and <code>kubeadm</code>; make sure the runtime and kubelet use compatible cgroup drivers.</li>
+<li>On the control plane, generate a join command, then run the complete command it prints on the worker:</li>
+</ol>
+<pre><code class="language-bash"># On the control plane
+kubeadm token create --print-join-command
+</code></pre>
+<p><code>kubeadm join</code> writes kubelet settings and starts the kubelet. The kubelet authenticates to the API server and registers the Node object. With kubeadm, relevant files include:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>/etc/kubernetes/kubelet.conf</code></td>
+<td>Kubelet credentials and API server connection</td>
+</tr>
+<tr>
+<td><code>/var/lib/kubelet/config.yaml</code></td>
+<td>Generated <code>KubeletConfiguration</code></td>
+</tr>
+<tr>
+<td><code>/var/lib/kubelet/kubeadm-flags.env</code></td>
+<td>Kubeadm-generated kubelet flags</td>
+</tr>
+<tr>
+<td><code>/etc/containerd/config.toml</code></td>
+<td>Containerd configuration, if using containerd</td>
+</tr>
+</tbody></table>
+<p>The kubelet config is normally generated from cluster kubeadm configuration; do not treat the generated file as the source of truth. A real cluster also needs its network plugin installed. Confirm registration and readiness with <code>kubectl get nodes</code> and <code>kubectl describe node &lt;node-name&gt;</code>.</p>
+<p>Managed services such as EKS, GKE, and AKS automate much of provisioning and joining through node groups or pools.</p>
+<h2 id="8--keep-these-distinctions-clear">8 · Keep these distinctions clear</h2>
+<ul>
+<li>More nodes provide more capacity options, not automatic high availability.</li>
+<li>More replicas do not guarantee placement on different machines.</li>
+<li>Cluster CPU is not pooled for an individual Pod; each Pod must fit a node.</li>
+<li>A Node object is not a machine, and a missing heartbeat does not prove a process has stopped.</li>
+</ul>
+<h3 id="predict-then-check">Predict, then check</h3>
+<ol>
+<li>If you create a Node object by hand, have you created a working machine?</li>
+<li>Can a 6-CPU Pod fit across two idle 4-CPU nodes?</li>
+<li>A node is unreachable. Can you conclude its Pods have stopped?</li>
+<li>What is the difference between <code>cordon</code> and <code>drain</code>?</li>
+<li>Do two replicas and three workers guarantee that the replicas use different workers?</li>
+</ol>
+<details>
+<summary>Check your explanation</summary>
+
+<ol>
+<li>No. The record does not provision the machine or run a kubelet.</li>
+<li>No. A Pod must fit on one node.</li>
+<li>No. The node may be partitioned and still running.</li>
+<li>Cordon blocks new scheduling; drain evicts eligible Pods for maintenance.</li>
+<li>No. Placement constraints or topology policies are needed to require separation.</li>
+</ol>
+</details>
+
+<p>You are ready to continue when you can explain <strong>what runs on a node, how Pods fit, and what happens when a node is unavailable</strong>.</p>
+<h2 id="official-sources">Official sources</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Nodes, components, and reported conditions</td>
+<td><a href="https://kubernetes.io/docs/concepts/architecture/nodes/">Nodes</a>, <a href="https://kubernetes.io/docs/concepts/overview/components/">Kubernetes components</a>, <a href="https://kubernetes.io/docs/reference/node/node-status/">Node status</a></td>
+</tr>
+<tr>
+<td>Scheduling and resource fit</td>
+<td><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/">Kube-scheduler</a>, <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource management</a></td>
+</tr>
+<tr>
+<td>Failure handling, taints, and workload identity</td>
+<td><a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/">Taints and tolerations</a>, <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">Pod lifecycle</a>, <a href="https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/">StatefulSets</a></td>
+</tr>
+<tr>
+<td>Maintenance and joining nodes</td>
+<td><a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/">kubectl drain</a>, <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/">Installing kubeadm</a>, <a href="https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/">kubeadm join</a>, <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/">kubeadm kubelet integration</a></td>
+</tr>
+<tr>
+<td>Learning clusters and production choices</td>
+<td><a href="https://kind.sigs.k8s.io/docs/user/configuration/">kind configuration</a>, <a href="https://kubernetes.io/docs/setup/production-environment/">Production environment</a></td>
+</tr>
+</tbody></table>
+<p>The diagram, example CPU values, and exercises are teaching material. The capacity arithmetic deliberately omits memory and other placement constraints.</p>
+<p><strong>Next: <a href="0005-control-plane-components.html">control plane components</a>.</strong> We now know why nodes need coordination. How do the API server, etcd, scheduler, and controllers divide that work?</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Accepted API input, Node assignment, running containers and useful service are separate milestones.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0003-pods.html" rel="prev">← Previous: Pods: why some containers need a shared execution unit</a><a href="0005-control-plane-components.html" rel="next">Next: Control plane components: shared state, separate decisions →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,574 @@
+{
+  "lessons": [
+    {
+      "file": "01-what-kubernetes-does.md",
+      "number": 1,
+      "title": "What Kubernetes does",
+      "url": "lessons/0001-what-kubernetes-does.html"
+    },
+    {
+      "file": "02-containers-images-registries.md",
+      "number": 2,
+      "title": "Containers, images, and registries",
+      "url": "lessons/0002-containers-images-registries.html"
+    },
+    {
+      "file": "03-pods.md",
+      "number": 3,
+      "title": "Pods: why some containers need a shared execution unit",
+      "url": "lessons/0003-pods.html"
+    },
+    {
+      "file": "04-nodes-clusters.md",
+      "number": 4,
+      "title": "Nodes and clusters: capacity, placement, and failure",
+      "url": "lessons/0004-nodes-clusters.html"
+    },
+    {
+      "file": "05-control-plane-components.md",
+      "number": 5,
+      "title": "Control plane components: shared state, separate decisions",
+      "url": "lessons/0005-control-plane-components.html"
+    },
+    {
+      "file": "06-api-objects-spec-status.md",
+      "number": 6,
+      "title": "API objects, spec, and status: a shared record of intent and progress",
+      "url": "lessons/0006-api-objects-spec-status.html"
+    },
+    {
+      "file": "07-local-cluster-kubectl.md",
+      "number": 7,
+      "title": "Local cluster setup and kubectl: provision, target, observe",
+      "url": "lessons/0007-local-cluster-kubectl.html"
+    },
+    {
+      "file": "08-namespaces.md",
+      "number": 8,
+      "title": "Namespaces: scope names inside a shared cluster",
+      "url": "lessons/0008-namespaces.html"
+    },
+    {
+      "file": "09-labels-selectors.md",
+      "number": 9,
+      "title": "Labels and selectors: describe objects, choose a set",
+      "url": "lessons/0009-labels-selectors.html"
+    },
+    {
+      "file": "10-deployments-replicasets.md",
+      "number": 10,
+      "title": "Deployments and ReplicaSets: revisions and replica control",
+      "url": "lessons/0010-deployments-replicasets.html"
+    },
+    {
+      "file": "11-pod-lifecycle.md",
+      "number": 11,
+      "title": "Pod lifecycle: identity, phases, container attempts, and termination",
+      "url": "lessons/0011-pod-lifecycle.html"
+    },
+    {
+      "file": "12-probes-readiness.md",
+      "number": 12,
+      "title": "Probes and readiness: start, route, and restart",
+      "url": "lessons/0012-probes-readiness.html"
+    },
+    {
+      "file": "13-pod-networking.md",
+      "number": 13,
+      "title": "Pod networking: one Pod IP and shared network space",
+      "url": "lessons/0013-pod-networking.html"
+    },
+    {
+      "file": "14-services-endpointslices.md",
+      "number": 14,
+      "title": "Services and EndpointSlices: stable entry, changing backends",
+      "url": "lessons/0014-services-endpointslices.html"
+    },
+    {
+      "file": "15-dns.md",
+      "number": 15,
+      "title": "DNS: names to network targets",
+      "url": "lessons/0015-dns.html"
+    },
+    {
+      "file": "16-gateway-ingress.md",
+      "number": 16,
+      "title": "External traffic with Gateway API and Ingress",
+      "url": "lessons/0016-gateway-ingress.html"
+    },
+    {
+      "file": "17-networkpolicy.md",
+      "number": 17,
+      "title": "NetworkPolicy: select, isolate, and allow",
+      "url": "lessons/0017-networkpolicy.html"
+    },
+    {
+      "file": "18-configmaps.md",
+      "number": 18,
+      "title": "ConfigMaps: separate configuration and plan its updates",
+      "url": "lessons/0018-configmaps.html"
+    },
+    {
+      "file": "19-secrets.md",
+      "number": 19,
+      "title": "Secrets: sensitive data and explicit trust",
+      "url": "lessons/0019-secrets.html"
+    },
+    {
+      "file": "20-requests-limits.md",
+      "number": 20,
+      "title": "CPU/memory requests and limits",
+      "url": "lessons/0020-requests-limits.html"
+    },
+    {
+      "file": "21-qos-eviction.md",
+      "number": 21,
+      "title": "QoS and eviction: classify budgets, distinguish failure paths",
+      "url": "lessons/0021-qos-eviction.html"
+    },
+    {
+      "file": "22-scheduling.md",
+      "number": 22,
+      "title": "Scheduling: filter, score, and bind",
+      "url": "lessons/0022-scheduling.html"
+    },
+    {
+      "file": "23-affinity-topology.md",
+      "number": 23,
+      "title": "Affinity and topology spread: placement relationships",
+      "url": "lessons/0023-affinity-topology.html"
+    },
+    {
+      "file": "24-taints-tolerations.md",
+      "number": 24,
+      "title": "Taints and tolerations: permission to place",
+      "url": "lessons/0024-taints-tolerations.html"
+    },
+    {
+      "file": "25-persistent-storage.md",
+      "number": 25,
+      "title": "PV/PVC and StorageClasses: data beyond a Pod's lifetime",
+      "url": "lessons/0025-persistent-storage.html"
+    },
+    {
+      "file": "26-statefulsets.md",
+      "number": 26,
+      "title": "StatefulSets: stable identity and per-member storage",
+      "url": "lessons/0026-statefulsets.html"
+    },
+    {
+      "file": "27-jobs.md",
+      "number": 27,
+      "title": "Jobs: completion, retries, and side effects",
+      "url": "lessons/0027-jobs.html"
+    },
+    {
+      "file": "28-cronjobs.md",
+      "number": 28,
+      "title": "CronJobs: calendar intent, lateness, and overlap",
+      "url": "lessons/0028-cronjobs.html"
+    },
+    {
+      "file": "29-daemonsets.md",
+      "number": 29,
+      "title": "DaemonSets: one agent per eligible Node",
+      "url": "lessons/0029-daemonsets.html"
+    },
+    {
+      "file": "30-rolling-updates.md",
+      "number": 30,
+      "title": "Rolling updates: availability through change",
+      "url": "lessons/0030-rolling-updates.html"
+    },
+    {
+      "file": "31-rollbacks.md",
+      "number": 31,
+      "title": "Rollbacks: restore a template, verify recovery",
+      "url": "lessons/0031-rollbacks.html"
+    },
+    {
+      "file": "32-graceful-termination.md",
+      "number": 32,
+      "title": "Graceful termination: withdraw, drain, stop",
+      "url": "lessons/0032-graceful-termination.html"
+    },
+    {
+      "file": "33-disruption-budgets.md",
+      "number": 33,
+      "title": "Disruption budgets: admit voluntary eviction",
+      "url": "lessons/0033-disruption-budgets.html"
+    },
+    {
+      "file": "34-logs.md",
+      "number": 34,
+      "title": "Logs: execution evidence and retention",
+      "url": "lessons/0034-logs.html"
+    },
+    {
+      "file": "35-metrics-alerts.md",
+      "number": 35,
+      "title": "Metrics and alerts: samples to actionable signals",
+      "url": "lessons/0035-metrics-alerts.html"
+    },
+    {
+      "file": "36-debugging.md",
+      "number": 36,
+      "title": "Debugging: evidence across the request path",
+      "url": "lessons/0036-debugging.html"
+    },
+    {
+      "file": "37-pod-autoscaling.md",
+      "number": 37,
+      "title": "Pod autoscaling: replicas and resource size",
+      "url": "lessons/0037-pod-autoscaling.html"
+    },
+    {
+      "file": "38-node-autoscaling.md",
+      "number": 38,
+      "title": "Node autoscaling: feasible capacity and cost",
+      "url": "lessons/0038-node-autoscaling.html"
+    },
+    {
+      "file": "39-deployment-strategies.md",
+      "number": 39,
+      "title": "Deployment strategy selection: choose the change contract",
+      "url": "lessons/0039-deployment-strategies.html"
+    },
+    {
+      "file": "40-canary-release.md",
+      "number": 40,
+      "title": "Canary release: expose a subset, learn, decide",
+      "url": "lessons/0040-canary-release.html"
+    },
+    {
+      "file": "41-blue-green.md",
+      "number": 41,
+      "title": "Blue/green releases: prepare, validate, switch",
+      "url": "lessons/0041-blue-green.html"
+    },
+    {
+      "file": "42-helm-charts.md",
+      "number": 42,
+      "title": "Helm charts: package related Kubernetes intent",
+      "url": "lessons/0042-helm-charts.html"
+    },
+    {
+      "file": "43-cicd-integration.md",
+      "number": 43,
+      "title": "CI/CD integration: promote evidence with an artifact",
+      "url": "lessons/0043-cicd-integration.html"
+    },
+    {
+      "file": "44-gitops.md",
+      "number": 44,
+      "title": "GitOps: version intent, pull, reconcile",
+      "url": "lessons/0044-gitops.html"
+    },
+    {
+      "file": "45-control-plane-resilience.md",
+      "number": 45,
+      "title": "Control plane and etcd resilience: preserve coordination",
+      "url": "lessons/0045-control-plane-resilience.html"
+    },
+    {
+      "file": "46-backup-disaster-recovery.md",
+      "number": 46,
+      "title": "Backup/restore and disaster recovery: prove recoverability",
+      "url": "lessons/0046-backup-disaster-recovery.html"
+    },
+    {
+      "file": "47-upgrades-api-compatibility.md",
+      "number": 47,
+      "title": "Upgrades and API compatibility: manage change over time",
+      "url": "lessons/0047-upgrades-api-compatibility.html"
+    },
+    {
+      "file": "48-failure-domain-design.md",
+      "number": 48,
+      "title": "Failure-domain design: separate correlated failures",
+      "url": "lessons/0048-failure-domain-design.html"
+    },
+    {
+      "file": "49-multi-tenancy.md",
+      "number": 49,
+      "title": "Multi-tenancy: choose the sharing boundary",
+      "url": "lessons/0049-multi-tenancy.html"
+    },
+    {
+      "file": "50-capacity-cost.md",
+      "number": 50,
+      "title": "Capacity and cost: budget useful headroom",
+      "url": "lessons/0050-capacity-cost.html"
+    },
+    {
+      "file": "51-slos.md",
+      "number": 51,
+      "title": "SLOs: turn user outcomes into an operating budget",
+      "url": "lessons/0051-slos.html"
+    },
+    {
+      "file": "52-platform-interfaces-ownership.md",
+      "number": 52,
+      "title": "Platform interfaces and ownership: expose a supportable contract",
+      "url": "lessons/0052-platform-interfaces-ownership.html"
+    },
+    {
+      "file": "53-serviceaccounts-authentication.md",
+      "number": 53,
+      "title": "ServiceAccounts and authentication: give workloads an identity",
+      "url": "lessons/0053-serviceaccounts-authentication.html"
+    },
+    {
+      "file": "54-rbac.md",
+      "number": 54,
+      "title": "RBAC: grant actions at an explicit scope",
+      "url": "lessons/0054-rbac.html"
+    },
+    {
+      "file": "55-pod-security.md",
+      "number": 55,
+      "title": "Pod security: constrain workload execution",
+      "url": "lessons/0055-pod-security.html"
+    },
+    {
+      "file": "56-admission-policy.md",
+      "number": 56,
+      "title": "Admission and policy: guard API changes",
+      "url": "lessons/0056-admission-policy.html"
+    },
+    {
+      "file": "57-crds.md",
+      "number": 57,
+      "title": "CRDs: add a typed Kubernetes API",
+      "url": "lessons/0057-crds.html"
+    },
+    {
+      "file": "58-controllers-operators.md",
+      "number": 58,
+      "title": "Custom controllers and operators: reconcile domain intent",
+      "url": "lessons/0058-controllers-operators.html"
+    }
+  ],
+  "stages": [
+    {
+      "start": 1,
+      "end": 7,
+      "title": "Foundations: intent becomes execution",
+      "summary": "Derive containers, Pods, Nodes and API coordination, then create a named local lab.",
+      "lab": "docs/07-local-cluster-kubectl.md",
+      "takeaway": "Accepted API input, Node assignment, running containers and useful service are separate milestones.",
+      "checks": [
+        "Point to who stores intent, who chooses a Node and who starts a process.",
+        "Delete a managed Pod: predict the target count and the replacement identity.",
+        "Explain which part of the picture can fail while the API remains healthy."
+      ]
+    },
+    {
+      "start": 8,
+      "end": 12,
+      "title": "The application model",
+      "summary": "Scope identities, select sets, manage revisions and distinguish startup, readiness and restart.",
+      "lab": "labs/08-12-application/verification.json",
+      "takeaway": "Ownership, query membership, placement, identity and readiness answer different questions.",
+      "checks": [
+        "Distinguish dev/web from prod/web and selection from ownership.",
+        "Predict whether scale, template change and container restart create new identities.",
+        "Design a readiness failure that should not trigger liveness restart."
+      ]
+    },
+    {
+      "start": 13,
+      "end": 19,
+      "title": "Connectivity and configuration",
+      "summary": "Trace a request through naming, discovery, routing and policy; follow configuration into a process.",
+      "lab": "labs/13-19-connectivity/README.md",
+      "takeaway": "Name resolution, packet delivery, request handling and configuration adoption need separate evidence.",
+      "checks": [
+        "Trace client DNS → Service → EndpointSlice → Pod listener with concrete addresses.",
+        "Show which policies must allow a fresh connection when both ends are isolated.",
+        "Change a ConfigMap and explain environment, volume and application observations."
+      ]
+    },
+    {
+      "start": 20,
+      "end": 29,
+      "title": "Resources, placement and persistence",
+      "summary": "Fit work onto finite machines, choose data lifetimes and manage finite or per-Node execution.",
+      "lab": "labs/20-29-resources/README.md",
+      "takeaway": "Capacity is feasible per-Node placement; persistence and repetition require application contracts.",
+      "checks": [
+        "Explain why spare aggregate CPU cannot rescue a missing required label.",
+        "Predict file survival across container restart, Pod replacement and claim deletion.",
+        "Give a Job a durable idempotency key and describe an unsafe retry."
+      ]
+    },
+    {
+      "start": 30,
+      "end": 38,
+      "title": "Safe change and operations",
+      "summary": "Bound rollouts and disruption, preserve evidence, diagnose failures and coordinate scaling loops.",
+      "lab": "labs/30-38-operations/README.md",
+      "takeaway": "Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.",
+      "checks": [
+        "Advance a rollout without violating its surge or availability budget.",
+        "Name the actor and evidence for an OOM, pressure eviction and denied voluntary eviction.",
+        "Double a CPU request at constant usage and explain its effect on HPA utilization."
+      ]
+    },
+    {
+      "start": 39,
+      "end": 44,
+      "title": "Delivery and release decisions",
+      "summary": "Choose exposure and recovery boundaries; package and promote known intent with clear ownership.",
+      "lab": "labs/39-44-delivery/README.md",
+      "takeaway": "Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.",
+      "checks": [
+        "Explain why 1 canary Pod out of 10 does not guarantee 10% of requests.",
+        "Define a release hold/abort/promotion policy and its evidence requirements.",
+        "Resolve a manual hotfix that conflicts with authoritative Git intent."
+      ]
+    },
+    {
+      "start": 45,
+      "end": 52,
+      "title": "Resilience and platform judgment",
+      "summary": "Count quorum, rehearse recovery, manage compatibility, isolate failures and own a supportable platform.",
+      "lab": "labs/45-52-staff/README.md",
+      "takeaway": "Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.",
+      "checks": [
+        "Compare 3, 4 and 5 voting members without changing the membership denominator.",
+        "Write the complete recovery set and distinguish RPO from end-to-end RTO.",
+        "Remove one zone and identify surviving application, data and dependency capacity."
+      ]
+    },
+    {
+      "start": 53,
+      "end": 58,
+      "title": "Security and extension",
+      "summary": "Identify callers, grant exact actions, constrain execution, extend schemas and reconcile domain intent.",
+      "lab": "labs/53-58-security-extension/README.md",
+      "takeaway": "Authentication, additive authorization, admission, runtime controls and controller effects are distinct boundaries.",
+      "checks": [
+        "Evaluate named get versus list, another namespace and an additional grant.",
+        "Explain why schema acceptance does not implement a custom resource.",
+        "Repeat reconciliation after a crash and defend external-effect and finalizer behavior."
+      ]
+    }
+  ],
+  "references": [
+    {
+      "file": "01-07-synthesis.md",
+      "url": "reference/0001-01-07-synthesis.html",
+      "title": "Synthesis · From an API request to a running Pod"
+    },
+    {
+      "file": "08-12-synthesis.md",
+      "url": "reference/0002-08-12-synthesis.html",
+      "title": "Synthesis · Keep the `web` workload understandable"
+    },
+    {
+      "file": "13-19-synthesis.md",
+      "url": "reference/0003-13-19-synthesis.html",
+      "title": "Synthesis · Trace one request to `web`"
+    },
+    {
+      "file": "20-29-synthesis.md",
+      "url": "reference/0004-20-29-synthesis.html",
+      "title": "Synthesis · Resource decisions and node failure"
+    },
+    {
+      "file": "defaults-cheatsheet.md",
+      "url": "reference/0005-defaults-cheatsheet.html",
+      "title": "Kubernetes defaults cheat sheet"
+    },
+    {
+      "file": "glossary.md",
+      "url": "reference/0006-glossary.html",
+      "title": "Kubernetes guide glossary"
+    }
+  ],
+  "simulators": {
+    "reconcile": [
+      1,
+      4,
+      5,
+      6,
+      7,
+      10
+    ],
+    "schedule": [
+      22,
+      23,
+      24,
+      38,
+      50
+    ],
+    "service": [
+      9,
+      13,
+      14,
+      15,
+      16,
+      36
+    ],
+    "probes": [
+      11,
+      12,
+      32
+    ],
+    "policy": [
+      17,
+      49
+    ],
+    "config": [
+      18,
+      19
+    ],
+    "resources": [
+      20,
+      21
+    ],
+    "storage": [
+      25,
+      26
+    ],
+    "rollout": [
+      30,
+      31,
+      39
+    ],
+    "pdb": [
+      33
+    ],
+    "hpa": [
+      37
+    ],
+    "canary": [
+      40,
+      41,
+      43
+    ],
+    "quorum": [
+      45
+    ],
+    "rbac": [
+      53,
+      54,
+      55,
+      56
+    ],
+    "slo": [
+      35,
+      51
+    ],
+    "domains": [
+      48
+    ],
+    "controller": [
+      44,
+      52,
+      57,
+      58
+    ]
+  }
+}

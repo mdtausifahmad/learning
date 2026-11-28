@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Graceful termination: withdraw, drain, stop · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Graceful termination: withdraw, drain, stop</h1></header><p class="import-note">Lesson 32 of 58 · Safe change and operations · Prerequisite: <a href="0031-rollbacks.html">Lesson 31</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-32">Reading edition</a></p><p><strong>Problem → coordinated withdrawal → bounded completion</strong> · About 40 minutes</p>
+<p><a href="0031-rollbacks.html">Previous: rollbacks</a> · <a href="../index.html">Learning journey</a> · <a href="0033-disruption-budgets.html">Next: disruption budgets</a></p>
+<p>Canvas frame <strong>32 · Graceful termination — withdraw, drain, stop</strong></p>
+<h2 id="1--the-problem-replacement-can-interrupt-useful-work">1 · The problem: replacement can interrupt useful work</h2>
+<p>A <code>web</code> Pod receives a request that takes four seconds. A rollout, scale-down, or maintenance operation starts deleting the Pod before that request finishes. Abruptly killing the process can drop the response, while accepting fresh work forever prevents shutdown from completing.</p>
+<p>Graceful termination gives the application a bounded opportunity to withdraw from service, finish work, and exit. Kubernetes coordinates lifecycle actions; the application must implement the protocol for its connections and side effects. [S1–S3]</p>
+<p><strong>Analogy:</strong> A shop closes its entrance while finishing purchases already at the counters.</p>
+<p><strong>Where it breaks:</strong> Every entrance does not receive the closure notice simultaneously. Existing connections and clients may keep sending work.</p>
+<p><strong>Web thread:</strong> The Deployment controls replacement; kubelet handles local shutdown; EndpointSlices and network implementations propagate backend changes. These are asynchronous paths.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 32"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Deletion request</strong>Pod has deletionTimestamp</div><div class="trace-actor"><strong>2. Traffic consumers</strong>Endpoint consumers learn termination</div><div class="trace-actor"><strong>3. Application process</strong>preStop + stop signal handling</div><div class="trace-actor"><strong>4. Grace deadline</strong>Exit or forced termination</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Begin termination">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Withdraw serving eligibility">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Drain in-flight work">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Reach the deadline">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Deletion begins a protocol; it does not synchronously stop all packets.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Deletion request: Begin termination.</strong> Pod has deletionTimestamp. Deletion begins a protocol; it does not synchronously stop all packets.</li><li><strong>Traffic consumers: Withdraw serving eligibility.</strong> Endpoint consumers learn termination. Network updates and process shutdown occur on concurrent paths; existing connections may still exist.</li><li><strong>Application process: Drain in-flight work.</strong> preStop + stop signal handling. The application needs explicit signal and connection behavior. The grace period includes hook execution.</li><li><strong>Grace deadline: Reach the deadline.</strong> Exit or forced termination. A finite grace budget limits waiting. Successful graceful exit still needs client/retry semantics and evidence.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":32,"actors":["Deletion request","Traffic consumers","Application process","Grace deadline"],"steps":[{"actor":0,"title":"Begin termination","state":"Pod has deletionTimestamp","why":"Deletion begins a protocol; it does not synchronously stop all packets."},{"actor":1,"title":"Withdraw serving eligibility","state":"Endpoint consumers learn termination","why":"Network updates and process shutdown occur on concurrent paths; existing connections may still exist."},{"actor":2,"title":"Drain in-flight work","state":"preStop + stop signal handling","why":"The application needs explicit signal and connection behavior. The grace period includes hook execution."},{"actor":3,"title":"Reach the deadline","state":"Exit or forced termination","why":"A finite grace budget limits waiting. Successful graceful exit still needs client/retry semantics and evidence."}]}</script></section><section class="live-sim" data-sim="probes" aria-label="Probe responsibilities"><h3>Probe responsibilities</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/32-graceful-termination.png" alt="Graceful termination has a process lane for deletion, preStop, the stop signal and exit, alongside a separate asynchronous traffic-withdrawal lane."></details>
+<p><a href="../diagrams/markdown/32-graceful-termination.png">Full-size diagram</a> · <a href="../diagrams/32-graceful-termination.svg">Vector SVG</a> · <a href="../diagrams/32-graceful-termination.excalidraw">Editable frame</a></p>
+<h2 id="2--two-lanes-one-shutdown-budget">2 · Two lanes, one shutdown budget</h2>
+<p>When graceful deletion is accepted, the API records deletion intent and the grace period. The kubelet observes that intent and begins local termination. The normal grace period defaults to 30 seconds; this lab explicitly uses 15. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Process lane</th>
+<th>Traffic lane</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Run an applicable <code>preStop</code> hook before requesting the container stop</td>
+<td>EndpointSlice state reflects termination asynchronously</td>
+</tr>
+<tr>
+<td>Send the configured stop signal, normally SIGTERM</td>
+<td>Terminating endpoints have <code>ready: false</code>; <code>serving</code> can separately express drain-related readiness</td>
+</tr>
+<tr>
+<td>Let the application finish bounded work and exit</td>
+<td>Consumers propagate changes according to their implementation</td>
+</tr>
+<tr>
+<td>Force termination if the process does not finish within the allowed shutdown procedure</td>
+<td>Established connections still require protocol/application handling</td>
+</tr>
+</tbody></table>
+<p>The <strong>grace countdown includes the preStop hook</strong>. A ten-second hook does not leave another full fifteen seconds for application shutdown. Kubernetes documents a small one-off extension for an over-running preStop hook; design to the configured budget instead of depending on that exception. [S1]</p>
+<p>Lifecycle hook delivery is intended to be at least once, so make hook effects safe to repeat. A hook can fail. Hook completion is not proof that every proxy stopped routing to the Pod. The normal stop signal can be affected by image/runtime configuration and version-dependent Kubernetes signal settings; verify the actual signal your main process receives. [S1, S2]</p>
+<p>Our application first marks itself unready but briefly continues bounded serving during propagation. On SIGTERM it stops accepting through the main loop and waits for active handlers. Other protocols may need connection draining, queue-consumer cancellation, lease release, or checkpointing. Arbitrary application containers should not assume a useful shutdown order; native sidecars have additional lifecycle ordering rules. [S1]</p>
+<h2 id="3--lab-finish-a-request-while-deleting-its-pod">3 · Lab: finish a request while deleting its Pod</h2>
+<p>Run the <a href="../labs/30-38-operations/index.html">shared setup</a>, then from the repository root:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k apply -f &quot;$COURSE_LAB/drain-web.yaml&quot;
+k -n operations-lab rollout status deployment/drain-web --timeout=120s
+DRAIN_POD=&quot;$(course_ops_pod drain-web)&quot;
+k -n operations-lab logs &quot;$DRAIN_POD&quot; -f --timestamps
+</code></pre>
+<p>Keep the log stream open. In another terminal, source the helper and resolve the same Pod before deletion:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+DRAIN_POD=&quot;$(course_ops_pod drain-web)&quot;
+DRAIN_IP=&quot;$(k -n operations-lab get pod &quot;$DRAIN_POD&quot; -o jsonpath=&#39;{.status.podIP}&#39;)&quot;
+k -n operations-lab exec client -- wget -qO- -T 12 &quot;http://$DRAIN_IP:8080/slow?seconds=4&quot;
+</code></pre>
+<p>As soon as the log stream shows <code>slow_started</code>, delete that Pod from a third terminal with the helper sourced:</p>
+<pre><code class="language-bash">DRAIN_POD=&quot;$(course_ops_pod drain-web)&quot;
+k -n operations-lab delete pod &quot;$DRAIN_POD&quot;
+k -n operations-lab rollout status deployment/drain-web --timeout=120s
+</code></pre>
+<p>A manual timing miss is possible. The verifier synchronizes on <code>slow_started</code> before deleting, and also polls EndpointSlices:</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section graceful_termination
+</code></pre>
+<p>Read <a href="../labs/30-38-operations/app.py">the application</a> alongside <a href="../labs/30-38-operations/drain-web.yaml">the lifecycle configuration</a>. The hook calls <code>/drain</code> and waits two seconds; that wait illustrates a propagation allowance, <strong>not proof of global routing convergence</strong>. The direct Pod request tests an already admitted handler; it does not validate every load balancer&#39;s connection behavior.</p>
+<h2 id="4--tradeoffs-and-remaining-problems">4 · Tradeoffs and remaining problems</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Cost or limit</th>
+<th>Related solution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Longer grace</td>
+<td>More terminating overlap and slower replacement</td>
+<td>Capacity planning and bounded requests</td>
+</tr>
+<tr>
+<td>Stop admitting fresh work</td>
+<td>Clients may need retries during propagation</td>
+<td>Retry budgets, backoff and idempotency</td>
+</tr>
+<tr>
+<td>Finish an in-flight operation</td>
+<td>A lost response can hide an already committed effect</td>
+<td>Durable business state and deduplication</td>
+</tr>
+<tr>
+<td>Use preStop</td>
+<td>Hooks can fail or repeat</td>
+<td>Repeat-safe hooks and application signal handling</td>
+</tr>
+<tr>
+<td>Depend on graceful exit</td>
+<td>Node loss or forced deletion can bypass the intended path</td>
+<td>Replication, recovery and checkpointing</td>
+</tr>
+</tbody></table>
+<p>At staff level, define budgets for traffic withdrawal, maximum request/work duration, application exit, and replacement readiness. Test connection reuse and interrupted side effects under realistic dependencies. “SIGTERM handled” alone does not establish an end-to-end availability guarantee.</p>
+<h2 id="5--predict-before-checking">5 · Predict before checking</h2>
+<ol>
+<li>Can a ten-second preStop plus eight-second shutdown reliably fit a fifteen-second grace period?</li>
+<li>Does a terminating endpoint prove all existing connections disappeared?</li>
+<li>Does the replacement Pod keep the deleted Pod&#39;s UID?</li>
+<li>Does graceful termination guarantee exactly-once business effects?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Both consume the shutdown budget.</li>
+<li>No. Endpoint observation, routing propagation and existing connections differ.</li>
+<li>No. It is a new API object.</li>
+<li>No. Handle retries and uncertain outcomes at the application boundary.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, the four-second in-flight request completed; logs showed <code>drain_requested</code>, then <code>stop_signal_received</code>, then <code>shutdown_complete</code>. A terminating endpoint was observed and the replacement had a new UID. The configured grace was 15 seconds. Node failure, forced deletion, external load balancers and duplicate business effects were not tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/">Pod termination</a> — grace, signals, forced termination and sidecar ordering.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/">Container lifecycle hooks</a> — preStop timing, failures and delivery semantics.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tutorials/services/pods-and-endpoint-termination-flow/">Pods and endpoint termination flow</a> — terminating, ready and serving endpoint conditions.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0033-disruption-budgets.html">Disruption budgets</a> — decide whether a voluntary eviction may begin.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0031-rollbacks.html" rel="prev">← Previous: Rollbacks: restore a template, verify recovery</a><a href="0033-disruption-budgets.html" rel="next">Next: Disruption budgets: admit voluntary eviction →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

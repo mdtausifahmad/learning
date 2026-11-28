@@ -1,0 +1,37 @@
+# Teaching fixtures for the explicit local learning cluster.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-observer
+  namespace: resources-lab
+spec:
+  selector:
+    matchLabels:
+      app: node-observer
+  template:
+    metadata:
+      labels:
+        app: node-observer
+    spec:
+      terminationGracePeriodSeconds: 2
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+      - name: app
+        image: docker.io/library/busybox:1.37.0
+        command:
+        - sh
+        - -c
+        - sleep 86400
+        resources:
+          requests:
+            cpu: 5m
+            memory: 8Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName

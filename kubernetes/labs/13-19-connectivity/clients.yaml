@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-allowed
+  namespace: connectivity-lab
+  labels:
+    app: net-client
+    access: allowed
+spec:
+  containers:
+    - name: client
+      image: docker.io/library/busybox:1.37.0
+      command: ["/bin/sh", "-c", "sleep 86400"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-other
+  namespace: connectivity-lab
+  labels:
+    app: net-client
+    access: other
+spec:
+  containers:
+    - name: client
+      image: docker.io/library/busybox:1.37.0
+      command: ["/bin/sh", "-c", "sleep 86400"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client-peer
+  namespace: connectivity-peer
+  labels:
+    app: net-client
+    access: allowed
+spec:
+  containers:
+    - name: client
+      image: docker.io/library/busybox:1.37.0
+      command: ["/bin/sh", "-c", "sleep 86400"]

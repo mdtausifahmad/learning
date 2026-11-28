@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control plane and etcd resilience: preserve coordination · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Control plane and etcd resilience: preserve coordination</h1></header><p class="import-note">Lesson 45 of 58 · Resilience and platform judgment · Prerequisite: <a href="0044-gitops.html">Lesson 44</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-45">Reading edition</a></p><p><strong>Problem → independent availability paths → evidence of useful coordination</strong> · About 45 minutes</p>
+<p><a href="0044-gitops.html">Previous: GitOps</a> · <a href="../index.html">Learning journey</a> · <a href="0046-backup-disaster-recovery.html">Next: backup and disaster recovery</a></p>
+<p>Canvas frame <strong>45 · Control plane resilience — preserve coordination</strong></p>
+<h2 id="1--the-problem-the-cluster-is-up-hides-several-different-capabilities">1 · The problem: “the cluster is up” hides several different capabilities</h2>
+<p>One control-plane host fails. Existing <code>web</code> requests still succeed, but new Pods cannot be assigned. Alternatively, the API endpoint accepts connections while writes stall. Counting surviving processes does not explain either incident.</p>
+<p>Control-plane resilience preserves the coordination paths needed to store intent, schedule work and reconcile changes. That requires more than multiple API servers: the entry point, etcd consensus, active controller leadership, resource capacity and dependencies must work together. [S1–S4]</p>
+<p><strong>Analogy:</strong> Several reception desks can accept paperwork, but decisions still need a functioning records office and enough authorized decision-makers.</p>
+<p><strong>Where it breaks:</strong> Reception availability and decision availability can fail independently. A records replica can also reproduce a mistaken deletion perfectly.</p>
+<p><strong>Web thread:</strong> Distinguish the current request path to existing <code>web</code> Pods from the coordination path needed to replace, scale or change them.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 45"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Configured etcd voters</strong>N=5; majority=floor(5/2)+1=3</div><div class="trace-actor"><strong>2. Network partition</strong>Only the communicating group of 3 has majority</div><div class="trace-actor"><strong>3. API coordination</strong>Without majority, writes cannot progress normally</div><div class="trace-actor"><strong>4. Running workloads</strong>Existing local processes may keep serving</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Count configured voters">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Partition into 3 and 2">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Lose coordinated progress">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Inspect the execution boundary">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The denominator is configured voting membership, not only the number you can currently contact.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Configured etcd voters: Count configured voters.</strong> N=5; majority=floor(5/2)+1=3. The denominator is configured voting membership, not only the number you can currently contact.</li><li><strong>Network partition: Partition into 3 and 2.</strong> Only the communicating group of 3 has majority. This arithmetic model assumes healthy voting members and network communication; it is not a Raft simulation.</li><li><strong>API coordination: Lose coordinated progress.</strong> Without majority, writes cannot progress normally. API endpoints, quorum and controller access are separate availability dependencies.</li><li><strong>Running workloads: Inspect the execution boundary.</strong> Existing local processes may keep serving. Continued execution does not imply healthy scheduling, updates, failover or control-plane recovery.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":45,"actors":["Configured etcd voters","Network partition","API coordination","Running workloads"],"steps":[{"actor":0,"title":"Count configured voters","state":"N=5; majority=floor(5/2)+1=3","why":"The denominator is configured voting membership, not only the number you can currently contact."},{"actor":1,"title":"Partition into 3 and 2","state":"Only the communicating group of 3 has majority","why":"This arithmetic model assumes healthy voting members and network communication; it is not a Raft simulation."},{"actor":2,"title":"Lose coordinated progress","state":"Without majority, writes cannot progress normally","why":"API endpoints, quorum and controller access are separate availability dependencies."},{"actor":3,"title":"Inspect the execution boundary","state":"Existing local processes may keep serving","why":"Continued execution does not imply healthy scheduling, updates, failover or control-plane recovery."}]}</script></section><section class="live-sim" data-sim="quorum" aria-label="Voting majority"><h3>Voting majority</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/45-control-plane-resilience.png" alt="API reachability and etcd voting membership are separate concerns; three communicating voters can lose one member, while losing two prevents a majority from committing updates."></details>
+<p><a href="../diagrams/markdown/45-control-plane-resilience.png">Full-size diagram</a> · <a href="../diagrams/45-control-plane-resilience.svg">Vector SVG</a> · <a href="../diagrams/45-control-plane-resilience.excalidraw">Editable frame</a></p>
+<p>The diagram groups API replicas above three etcd voters in separate failure domains. The arrows represent their dependency on the store, not three independent writable databases. etcd members communicate through their consensus protocol.</p>
+<h2 id="2--trace-what-each-part-makes-available">2 · Trace what each part makes available</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Required path</th>
+<th>What success does not establish</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reach the API</td>
+<td>DNS/load balancer, network, usable API server, client access</td>
+<td>Successful state updates or workload recovery</td>
+</tr>
+<tr>
+<td>Commit desired-state changes</td>
+<td>API processing plus a functioning etcd voting majority</td>
+<td>Enough worker capacity to execute the intent</td>
+</tr>
+<tr>
+<td>Schedule/reconcile</td>
+<td>Usable API state, active scheduler/controller leadership, dependencies</td>
+<td>Application startup or business correctness</td>
+</tr>
+<tr>
+<td>Serve an existing application request</td>
+<td>Its actual routing, Pod and dependency path</td>
+<td>Continued ability to replace or change that workload</td>
+</tr>
+</tbody></table>
+<p>API servers can be replicated; etcd stores API state. Scheduler and controller-manager availability includes leadership, not merely the count of running replicas. Existing application paths may continue through some control-plane failures, but application dependencies, networking changes or subsequent failures can still affect them. Do not translate that possibility into a universal data-plane survival guarantee. [S1–S3]</p>
+<p>A successful cached observation is also not proof of a functioning write quorum. Diagnose the specific failed operation and its time boundary.</p>
+<h2 id="3--quorum-counts-configured-voters">3 · Quorum counts configured voters</h2>
+<p>For <strong>N voting members</strong>, the majority needed for consensus is:</p>
+<pre><code class="language-text">quorum = floor(N / 2) + 1
+</code></pre>
+<table>
+<thead>
+<tr>
+<th align="right">Configured voters</th>
+<th align="right">Majority</th>
+<th align="right">Member failures tolerated under the model</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">3</td>
+<td align="right">2</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">3</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="right">3</td>
+<td align="right">2</td>
+</tr>
+</tbody></table>
+<p>These counts assume the surviving majority can communicate and process durable consensus work. Four voters do not buy more failure tolerance than three. A five-member cluster split into communicating groups of three and two can progress on the majority side; a split into <strong>two, two and one has no majority</strong>, despite the odd member count. An odd number alone is not a connectivity guarantee. [S4]</p>
+<p>An etcd leader coordinates log replication. API server replicas are not additional etcd votes, and nonvoting learners are not counted by this formula. Membership changes themselves need a correct version-specific procedure. Adding a voter can raise the required majority; treating “add another machine” as an emergency cure can worsen the situation. Use the documented membership/provider runbook rather than disabling quorum safeguards. [S4]</p>
+<h2 id="4--placement-and-latency-are-part-of-availability">4 · Placement and latency are part of availability</h2>
+<p>Kubeadm documents <strong>stacked etcd</strong>, where control-plane roles and etcd members share hosts, and <strong>external etcd</strong>, where the store has separate hosts. Stacking simplifies the host layout but couples failures: losing one host removes both kinds of capacity. External etcd reduces that particular coupling while adding infrastructure and operating work. [S2]</p>
+<p>Place voting members against the declared failure model. Three voters distributed two in zone A and one in zone B cannot preserve quorum after losing A. Three voters spread one per zone avoid that particular concentration, but a shared network, entry point, storage problem or regional failure can still defeat the design.</p>
+<p>Cross-domain consensus also has latency and bandwidth costs. Slow durable writes, CPU starvation and network delays can impair leadership and progress. More members and wider geography are tradeoffs, not free availability. The official etcd hardware and FAQ guidance explains these dependencies. [S4, S5]</p>
+<p>For managed control planes, identify the provider&#39;s actual topology, operational guarantees, visibility and recovery ownership. More worker Nodes do not change an opaque provider control-plane contract.</p>
+<h2 id="5--lab-reason-about-failed-capabilities-without-causing-an-outage">5 · Lab: reason about failed capabilities without causing an outage</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section quorum
+</code></pre>
+<p>The exercise checks voter arithmetic and the 3+2 versus 2+2+1 partition cases. It does not start etcd or simulate Raft timing, disk durability, leadership or a real network partition. <a href="../labs/45-52-staff/index.html">Lab guide</a></p>
+<p>Complete the <a href="../labs/45-52-staff/design-review.html">design review worksheet</a>: draw the API entry, API replicas, etcd voters, controller leadership, worker placement and <code>web</code> request path. For host, zone and network-partition cases, state which operations remain possible and what evidence would verify the answer.</p>
+<p>When the dedicated course API is available, optional read-only context gathering is:</p>
+<pre><code class="language-bash">source labs/45-52-staff/env.sh
+k get nodes -o wide
+k -n kube-system get pods -o wide
+</code></pre>
+<p>These inventory commands are not a quorum test. A managed service might not expose its control-plane processes at all. The course&#39;s single-node kind setup also cannot demonstrate a multi-host HA guarantee.</p>
+<h2 id="6--tradeoffs-remaining-problems-and-ownership">6 · Tradeoffs, remaining problems and ownership</h2>
+<p>Replication addresses some process/host failures, but repeats logical mistakes. A reachable API can lack useful control capacity; healthy coordination can lack worker placement; available application replicas can share a failing dependency. <a href="0046-backup-disaster-recovery.html">Backup and recovery</a>, <a href="0048-failure-domain-design.html">failure domains</a> and <a href="0051-slos.html">SLOs</a> address different gaps.</p>
+<p>At staff level, specify separate API-change, workload-recovery and user-operation expectations. Name who operates the entry point, etcd lifecycle and restore process. Define evidence for an actual state update and a bounded reconciliation test, alongside application outcome measurements, rather than relying on process counts.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Do four voters tolerate two failed voters?</li>
+<li>Does losing the API endpoint instantly terminate every existing Pod?</li>
+<li>Can an odd-sized cluster be partitioned with no communicating majority?</li>
+<li>Does copying bad state to more members replace a recoverable backup?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Three votes are required; only one voter failure is tolerated.</li>
+<li>No. Existing execution may continue, with dependency-specific limits.</li>
+<li>Yes; five split 2+2+1 is an example.</li>
+<li>No. Replication and historical recovery address different failure modes.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>On <strong>28 November 2026</strong>, the offline quorum model passed. The course API refused connections. No membership change, leadership failure, network partition or HA recovery drill was executed. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/overview/components/">Kubernetes components</a> — API, store, scheduler, controllers and Node roles.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/">Kubeadm HA topologies</a> — stacked versus external etcd and coupled failures.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/">Highly available kubeadm clusters</a> — API entry and HA setup responsibilities.</li>
+<li><strong>[S4]</strong> <a href="https://etcd.io/docs/v3.6/faq/">Official etcd 3.6 FAQ</a> — voters, quorum, partitions, membership and latency tradeoffs.</li>
+<li><strong>[S5]</strong> <a href="https://etcd.io/docs/v3.6/op-guide/hardware/">etcd 3.6 hardware guidance</a> — disk, CPU, network and sizing considerations.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0046-backup-disaster-recovery.html">Backup/restore and disaster recovery</a> — recover useful state and service when replication is insufficient.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0044-gitops.html" rel="prev">← Previous: GitOps: version intent, pull, reconcile</a><a href="0046-backup-disaster-recovery.html" rel="next">Next: Backup/restore and disaster recovery: prove recoverability →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

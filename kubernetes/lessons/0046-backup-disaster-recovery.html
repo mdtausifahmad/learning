@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backup/restore and disaster recovery: prove recoverability · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Backup/restore and disaster recovery: prove recoverability</h1></header><p class="import-note">Lesson 46 of 58 · Resilience and platform judgment · Prerequisite: <a href="0045-control-plane-resilience.html">Lesson 45</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-46">Reading edition</a></p><p><strong>Problem → a complete recovery set → measured service recovery</strong> · About 50 minutes</p>
+<p><a href="0045-control-plane-resilience.html">Previous: control-plane resilience</a> · <a href="../index.html">Learning journey</a> · <a href="0047-upgrades-api-compatibility.html">Next: upgrades and API compatibility</a></p>
+<p>Canvas frame <strong>46 · Backup and disaster recovery — prove recoverability</strong></p>
+<h2 id="1--the-problem-replication-can-faithfully-preserve-the-wrong-state">1 · The problem: replication can faithfully preserve the wrong state</h2>
+<p>An operator deletes important application records, or a control-plane data store is lost beyond ordinary member recovery. Replicas may all contain the deletion. A Git repository can reconstruct some declarations but does not contain the current database or every bootstrap dependency.</p>
+<p><strong>Backup and disaster recovery</strong> provide protected recoverable state and a rehearsed path back to a useful service. Snapshot creation, integrity checks, logical recovery, application correctness and completion within a target are different milestones. [S1–S4]</p>
+<p><strong>Analogy:</strong> Keep protected historical records and rehearse reopening a shop after losing both its stock records and its operating equipment.</p>
+<p><strong>Where it breaks:</strong> A readable archive may omit the key needed to decrypt it, or the inventory and payment records may come from incompatible points in time.</p>
+<p><strong>Web thread:</strong> Restoring <code>web</code>&#39;s Deployment object is insufficient if its volume, database, image or dependency access cannot be recovered.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 46"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Recovery inventory</strong>API objects + application data + keys + dependencies</div><div class="trace-actor"><strong>2. Backup point</strong>Backup 20 minutes old; RPO target 15</div><div class="trace-actor"><strong>3. Restore sequence</strong>Detect + provision + restore + validate</div><div class="trace-actor"><strong>4. Useful-service check</strong>Orders match payments; original request works</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: List the recovery set">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Compare loss window">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Time the recovery path">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Prove a usable service">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>An etcd copy does not contain every database, persistent volume or external dependency.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Recovery inventory: List the recovery set.</strong> API objects + application data + keys + dependencies. An etcd copy does not contain every database, persistent volume or external dependency.</li><li><strong>Backup point: Compare loss window.</strong> Backup 20 minutes old; RPO target 15. Recovery point objective concerns acceptable loss, independently of restore speed.</li><li><strong>Restore sequence: Time the recovery path.</strong> Detect + provision + restore + validate. Recovery time includes more than transferring backup files.</li><li><strong>Useful-service check: Prove a usable service.</strong> Orders match payments; original request works. Checksum verification and public-file round trips are useful bounded checks, not proof of a real etcd or database restore.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":46,"actors":["Recovery inventory","Backup point","Restore sequence","Useful-service check"],"steps":[{"actor":0,"title":"List the recovery set","state":"API objects + application data + keys + dependencies","why":"An etcd copy does not contain every database, persistent volume or external dependency."},{"actor":1,"title":"Compare loss window","state":"Backup 20 minutes old; RPO target 15","why":"Recovery point objective concerns acceptable loss, independently of restore speed."},{"actor":2,"title":"Time the recovery path","state":"Detect + provision + restore + validate","why":"Recovery time includes more than transferring backup files."},{"actor":3,"title":"Prove a usable service","state":"Orders match payments; original request works","why":"Checksum verification and public-file round trips are useful bounded checks, not proof of a real etcd or database restore."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/46-backup-disaster-recovery.png" alt="A recovery set includes API state, application data and rebuild inputs; separate RPO and RTO examples show data-loss interval and elapsed useful-service recovery."></details>
+<p><a href="../diagrams/markdown/46-backup-disaster-recovery.png">Full-size diagram</a> · <a href="../diagrams/46-backup-disaster-recovery.svg">Vector SVG</a> · <a href="../diagrams/46-backup-disaster-recovery.excalidraw">Editable frame</a></p>
+<h2 id="2--inventory-what-each-copy-contains">2 · Inventory what each copy contains</h2>
+<table>
+<thead>
+<tr>
+<th>Recovery item</th>
+<th>What it can recover</th>
+<th>What it does not automatically recover</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>etcd snapshot</td>
+<td>Kubernetes API state held in that store at the snapshot point</td>
+<td>PVC filesystem contents, external databases, all host/bootstrap files</td>
+</tr>
+<tr>
+<td>Application/database backup</td>
+<td>The contents covered by that engine&#39;s recovery contract</td>
+<td>Other stores&#39; matching state or all external side effects</td>
+</tr>
+<tr>
+<td>Source, charts and image artifacts</td>
+<td>Rebuild inputs and intended configuration</td>
+<td>Current durable business data</td>
+</tr>
+<tr>
+<td>Configuration and required keys</td>
+<td>Ability to bootstrap/decrypt/use other recovered state</td>
+<td>A correct, consistent application by themselves</td>
+</tr>
+<tr>
+<td>DNS, networking, provider/account dependencies</td>
+<td>Access and routing needed for useful service</td>
+<td>A universal guarantee that a new environment is ready</td>
+</tr>
+</tbody></table>
+<p>etcd stores API objects, including volume declarations; a PV or PVC object is not the data stored on the corresponding backend. Kubernetes&#39; etcd operating guide and storage model must be combined with the selected database/storage provider&#39;s own backup contract. [S1]</p>
+<p>If encryption at rest is configured, the recovery set must include the appropriate configuration and key/KMS dependency. Keeping encrypted records without a recoverable decryption path does not establish recovery. Key protection and KMS recovery need system-specific implementation; <a href="0053-serviceaccounts-authentication.html">identity</a> and <a href="0054-rbac.html">RBAC</a> explain related access boundaries. The dependency belongs in this inventory now. [S3]</p>
+<p>Cross-store recovery requires an application consistency design. For example, restoring order records from one time and payment records from another may violate a business invariant. A storage snapshot&#39;s technical consistency is not automatically a distributed business transaction boundary.</p>
+<h2 id="3--separate-rpo-from-rto">3 · Separate RPO from RTO</h2>
+<p><strong>Recovery point objective (RPO)</strong> expresses tolerated data loss measured in time. <strong>Recovery time objective (RTO)</strong> expresses the tolerated time to restore the required service. They are objectives; observed recovery may miss them. [S4]</p>
+<p>In the synthetic example, failure occurs at 08:00 and the latest usable recovery point is 07:40. The potential loss interval is twenty minutes, which misses a fifteen-minute RPO. A job labelled “successful at 07:55” does not fix that if its actual recoverable data point is older.</p>
+<p>The example recovery stages are deliberately assumed to be sequential:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th align="right">Assumed minutes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Detect and initiate recovery</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>Provision required infrastructure</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>Restore covered state</td>
+<td align="right">7</td>
+</tr>
+<tr>
+<td>Start the application/dependencies</td>
+<td align="right">8</td>
+</tr>
+<tr>
+<td>Validate useful behavior and accept recovery</td>
+<td align="right">12</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td align="right"><strong>42</strong></td>
+</tr>
+</tbody></table>
+<p>That misses a thirty-minute RTO even though the restore stage takes only seven minutes. A real runbook can perform some work in parallel; measure its actual critical path and agreed start/finish boundaries. These numbers are a planning model, not stopwatch measurements from this workspace.</p>
+<h2 id="4--etcd-recovery-has-consumer-and-membership-semantics">4 · etcd recovery has consumer and membership semantics</h2>
+<p>The official etcd 3.6 recovery guide distinguishes taking a snapshot with <code>etcdctl</code> from restoring with <code>etcdutl</code>. It describes snapshot integrity, creating new data directories and a new logical cluster with new member/cluster identities. Match the procedure to the actual etcd release and distribution. [S2]</p>
+<p>Restoring an older etcd revision also affects clients with watches and informer caches. The guide recommends revision-bump handling for Kubernetes and explains <code>--bump-revision</code> with <code>--mark-compacted</code> to invalidate watch/cache assumptions. Restoring the bytes alone without the consumer recovery procedure can leave controllers with inconsistent assumptions. [S2]</p>
+<p>Do not improvise a restore into a running data directory. Design an isolated rehearsal with a known snapshot, correct membership/bootstrap configuration and a clear relationship to any old members. Managed control-plane restore procedures and ownership may differ from self-managed kubeadm.</p>
+<h2 id="5--lab-a-deliberately-small-public-file-recovery-exercise">5 · Lab: a deliberately small public-file recovery exercise</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section recovery
+</code></pre>
+<p>The script writes public synthetic order/payment JSON into a temporary recovery location, checks its SHA-256, parses it, verifies referential/amount invariants and detects an altered-byte mismatch. It then checks the twenty-minute loss interval and forty-two-minute sequential recovery model.</p>
+<p>This is <strong>not</strong> an etcd snapshot, PV restore, database recovery or disaster-recovery rehearsal. A hash demonstrates integrity against the expected bytes; the small application invariants demonstrate only those selected relationships. Neither establishes the completeness of a real recovery set.</p>
+<p>Use the <a href="../labs/45-52-staff/recovery-plan.html">recovery worksheet</a> to specify actual coverage, usable point, consistency requirements, keys/dependencies, location, owner, restore steps and acceptance evidence. The <a href="../labs/45-52-staff/index.html">lab guide</a> keeps the public-file exercise separate from dangerous cluster operations.</p>
+<h2 id="6--tradeoffs-and-the-decision-a-staff-engineer-owns">6 · Tradeoffs and the decision a staff engineer owns</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Cost or remaining problem</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>More frequent protected copies</td>
+<td>Storage, bandwidth and operating overhead</td>
+<td>Choose frequency from RPO and actual recovery lag</td>
+</tr>
+<tr>
+<td>Replication for availability</td>
+<td>Logical errors can propagate</td>
+<td>Historical protected recovery points</td>
+</tr>
+<tr>
+<td>Separate environments/locations</td>
+<td>Bootstrap and dependency complexity</td>
+<td>Rehearse the complete recovery set</td>
+</tr>
+<tr>
+<td>Aggressive RTO</td>
+<td>More warm capacity and automation work</td>
+<td>Prioritize the critical user operation and recovery path</td>
+</tr>
+<tr>
+<td>Automated rebuild from Git</td>
+<td>Data and external dependencies remain outside Git</td>
+<td>Independent backup/restore and application validation</td>
+</tr>
+</tbody></table>
+<p>At staff level, define recovery by the operation users need, not by a component&#39;s healthy status. Assign authority to choose a recovery point, accept data loss, coordinate external systems and declare useful service restored. A restore runbook without these decisions can be technically correct and operationally unusable.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Does an etcd snapshot include PVC filesystem bytes?</li>
+<li>Does a matching hash prove all recovery dependencies are present?</li>
+<li>Is a seven-minute restore sufficient evidence of a seven-minute RTO?</li>
+<li>Can independent stores&#39; successful restores still leave invalid business state?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. API metadata and backend data have separate recovery contracts.</li>
+<li>No. It checks expected bytes, not complete recovery coverage.</li>
+<li>No. Include the agreed end-to-end recovery path.</li>
+<li>Yes. Validate a consistent recovery point and application invariants.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>On <strong>28 November 2026</strong>, the public JSON round trip, tamper detection, selected invariants and planning arithmetic passed. Both illustrative objectives were missed by their model inputs. No live store, snapshot, volume or application recovery was performed. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/">Operating etcd for Kubernetes</a> — etcd backup/restore responsibilities and cluster integration.</li>
+<li><strong>[S2]</strong> <a href="https://etcd.io/docs/v3.6/op-guide/recovery/">Official etcd 3.6 disaster recovery</a> — snapshot tools, integrity, new membership and revision/watch recovery.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/">Kubernetes encryption at rest</a> — encryption configuration and key/provider dependencies.</li>
+<li><strong>[S4]</strong> <a href="https://docs.cloud.google.com/architecture/dr-scenarios-planning-guide">Google Cloud disaster-recovery planning guide</a> — RPO, RTO and recovery planning. These are general definitions here, not a claim that this course uses that provider.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0047-upgrades-api-compatibility.html">Upgrades and API compatibility</a> — evolve the platform without breaking its consumers.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0045-control-plane-resilience.html" rel="prev">← Previous: Control plane and etcd resilience: preserve coordination</a><a href="0047-upgrades-api-compatibility.html" rel="next">Next: Upgrades and API compatibility: manage change over time →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deployments and ReplicaSets: revisions and replica control · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Deployments and ReplicaSets: revisions and replica control</h1></header><p class="import-note">Lesson 10 of 58 · The application model · Prerequisite: <a href="0009-labels-selectors.html">Lesson 9</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0008-stage-2.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-10">Reading edition</a></p><p><strong>Problem → ownership → controlled change</strong> · About 35 minutes</p>
+<p><a href="0009-labels-selectors.html">Previous: labels and selectors</a> · <a href="../index.html">Learning journey</a> · <a href="0011-pod-lifecycle.html">Next: Pod lifecycle</a></p>
+<p>Canvas frame <strong>10 · Deployments &amp; ReplicaSets — revisions and replica control</strong></p>
+<p><strong>Analogy:</strong> A Deployment is like a manager setting a target while ReplicaSets act as shift supervisors maintaining their assigned teams.</p>
+<p><strong>Where it breaks:</strong> Controllers reconcile API objects asynchronously and do not guarantee application availability.</p>
+<p><strong>Web thread:</strong> The <code>web</code> Deployment owns template revisions; its ReplicaSet maintains the requested Pod count. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-02">stage map</a></p>
+<h2 id="1--the-problem-replacement-and-change-are-different-jobs">1 · The problem: replacement and change are different jobs</h2>
+<p>We want two instances of <code>web</code>. One Pod disappears. Something must create another. Then we change the Pod template. Something must decide how to replace the old instances while maintaining useful availability.</p>
+<p>A list of manually created Pods leaves both responsibilities to us. A <strong>ReplicaSet</strong> maintains a set of replica Pods toward a desired count. A <strong>Deployment</strong> manages declarative updates for Pods and ReplicaSets, coordinating the transition between Pod templates. These are separate API objects reconciled by different controllers. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 10"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Deployment</strong>web template image = release-a</div><div class="trace-actor"><strong>2. ReplicaSet A</strong>RS A desired=2, Pods A1/A2</div><div class="trace-actor"><strong>3. ReplicaSet B</strong>image release-b → RS B</div><div class="trace-actor"><strong>4. Pods</strong>A decreases as B becomes available</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Start revision A">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Maintain current count">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Change the template">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Replace within budgets">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Deployment intent includes a Pod template and a replica target.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Deployment: Start revision A.</strong> web template image = release-a. Deployment intent includes a Pod template and a replica target.</li><li><strong>ReplicaSet A: Maintain current count.</strong> RS A desired=2, Pods A1/A2. The ReplicaSet controller maintains Pods for its template.</li><li><strong>ReplicaSet B: Change the template.</strong> image release-b → RS B. A template change creates or selects a revision. Scaling alone does not create a template revision.</li><li><strong>Pods: Replace within budgets.</strong> A decreases as B becomes available. The Deployment manages ReplicaSet targets; ReplicaSets create or delete Pods, with asynchronous startup and termination.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":10,"actors":["Deployment","ReplicaSet A","ReplicaSet B","Pods"],"steps":[{"actor":0,"title":"Start revision A","state":"web template image = release-a","why":"Deployment intent includes a Pod template and a replica target."},{"actor":1,"title":"Maintain current count","state":"RS A desired=2, Pods A1/A2","why":"The ReplicaSet controller maintains Pods for its template."},{"actor":2,"title":"Change the template","state":"image release-b → RS B","why":"A template change creates or selects a revision. Scaling alone does not create a template revision."},{"actor":3,"title":"Replace within budgets","state":"A decreases as B becomes available","why":"The Deployment manages ReplicaSet targets; ReplicaSets create or delete Pods, with asynchronous startup and termination."}]}</script></section><section class="live-sim" data-sim="reconcile" aria-label="Desired state and replacement"><h3>Desired state and replacement</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/10-deployments-replicasets.png" alt="Deployment and ReplicaSet diagram: one Deployment coordinates old and new ReplicaSet targets during an illustrative transition; each ReplicaSet maintains its own Pods, and owner references link the resources."></details>
+<p><a href="../diagrams/10-deployments-replicasets.png">Full-size diagram</a> · <a href="../diagrams/10-deployments-replicasets.svg">Vector SVG</a> · <a href="../diagrams/10-deployments-replicasets.excalidraw">Editable frame</a></p>
+<p>The intermediate counts are a teaching snapshot. During a real rollout, counts depend on strategy, availability, capacity, termination, and progress. The diagram does not promise that replicas always sum to exactly the Deployment&#39;s requested count at every instant.</p>
+<h2 id="2--separate-the-two-loops">2 · Separate the two loops</h2>
+<table>
+<thead>
+<tr>
+<th>Resource and actor</th>
+<th>Question</th>
+<th>Typical action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment / Deployment controller</td>
+<td>Which Pod template should this workload move toward, and how should its ReplicaSets be scaled?</td>
+<td>Find or create the appropriate ReplicaSet; adjust old and new targets</td>
+</tr>
+<tr>
+<td>ReplicaSet / ReplicaSet controller</td>
+<td>How many Pods should this set maintain?</td>
+<td>Create missing Pods from its template or delete excess managed Pods</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>Where can an unassigned Pod run?</td>
+<td>Select a feasible Node and record assignment</td>
+</tr>
+<tr>
+<td>Kubelet + runtime</td>
+<td>How do the assigned Pod&#39;s containers execute?</td>
+<td>Start, monitor, and restart containers according to configuration</td>
+</tr>
+</tbody></table>
+<p>Controllers coordinate through the API; this is not one controller calling the scheduler and waiting synchronously for the entire application to complete. A Deployment write can succeed before a ReplicaSet, placement, image pull, or application startup succeeds. [S1, S2, S3]</p>
+<h3 id="desired-count-is-not-observed-availability">Desired count is not observed availability</h3>
+<p><code>Deployment.spec.replicas</code> expresses the target. Its status describes reported observations such as observed generation, updated replicas, ready replicas, available replicas, and conditions. Readiness and availability have specific definitions; a Pod can be ready before it has met <code>minReadySeconds</code> for availability. [S1, S4]</p>
+<p>The existence of two Pod objects is weaker evidence than two ready application instances. The next two lessons unpack the lifecycle and probe signals behind those summaries.</p>
+<h2 id="3--ownership-selectors-and-templates">3 · Ownership, selectors, and templates</h2>
+<p>The managed hierarchy is:</p>
+<pre><code class="language-text">Deployment UID D
+  └─ ReplicaSet UID R, ownerReferences → Deployment D
+       └─ Pod UID P, ownerReferences → ReplicaSet R
+</code></pre>
+<p>Selectors identify eligible Pods; owner references record the relationship. A ReplicaSet can acquire a matching Pod that has no controlling owner under the documented rules. Avoid overlapping selectors between independently managed workloads. [S1, S2]</p>
+<p>The Deployment controller adds <code>pod-template-hash</code> to separate child ReplicaSet sets. Do not manually change that label or directly manage the ReplicaSets owned by a Deployment. Make intended workload changes at the Deployment layer. [S1]</p>
+<p>A ReplicaSet&#39;s template supplies <strong>new</strong> Pods. Editing a ReplicaSet template does not implement a controlled update of its existing Pods. That is why Deployments add value beyond a replica counter. [S2]</p>
+<p>A Deployment&#39;s Pod template must use <code>restartPolicy: Always</code>; <code>OnFailure</code> and <code>Never</code> are not supported.</p>
+<h2 id="4--what-triggers-a-rollout">4 · What triggers a rollout?</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Change the Deployment&#39;s Pod template, including its image or a template annotation</td>
+<td>Triggers a Deployment rollout; the controller finds or creates the matching ReplicaSet</td>
+</tr>
+<tr>
+<td>Change only <code>spec.replicas</code></td>
+<td>Changes the target count; does not create a new template revision</td>
+</tr>
+<tr>
+<td>Change only top-level Deployment labels</td>
+<td>Does not change the Pod template</td>
+</tr>
+<tr>
+<td>Delete one managed Pod</td>
+<td>The replica target remains; a replacement Pod has a new UID</td>
+</tr>
+<tr>
+<td>Stop kubectl</td>
+<td>The controllers keep reconciling the stored target</td>
+</tr>
+</tbody></table>
+<p>An existing matching ReplicaSet can be reused when returning to an earlier template. Therefore, “template changed” does not mean “a brand-new ReplicaSet UID must appear every time.” Revision history retention and available old ReplicaSets also matter. [S1]</p>
+<h3 id="how-a-transition-is-constrained">How a transition is constrained</h3>
+<p>The default strategy is <code>RollingUpdate</code>. <code>maxSurge</code> constrains extra replicas during a rollout; <code>maxUnavailable</code> constrains allowed unavailability. Those budgets constrain the controller&#39;s actions. They do not make Nodes larger, make an unavailable registry respond, or guarantee that new application code is compatible with old code and data. Terminating Pods can also temporarily increase real resource use. [S1]</p>
+<p><code>Recreate</code> is another strategy, trading overlap for a different availability profile. We will study rolling updates, rollbacks, and deployment patterns in depth later. Here, focus on <strong>who maintains count</strong> versus <strong>who coordinates template change</strong>.</p>
+<h2 id="5--lab-prove-that-scale-and-template-changes-differ">5 · Lab: prove that scale and template changes differ</h2>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/08-12-application/env.sh
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/web-dev.yaml&quot;
+k -n visual-dev rollout status deployment/web --timeout=120s
+k -n visual-dev get replicasets -l app=web -o wide
+</code></pre>
+<p>The base file declares two replicas and template annotation <code>learning.example.com/template-revision: A</code>. Inspect ownership:</p>
+<pre><code class="language-bash">k -n visual-dev get replicasets -l app=web -o yaml
+k -n visual-dev get pods -l app=web -o yaml
+</code></pre>
+<p>Find the Pod&#39;s ReplicaSet owner and that ReplicaSet&#39;s Deployment owner. Compare owner UIDs, not only readable names.</p>
+<p>Now scale without changing the template:</p>
+<pre><code class="language-bash">k -n visual-dev scale deployment/web --replicas=3
+k -n visual-dev rollout status deployment/web --timeout=120s
+k -n visual-dev get replicasets -l app=web -o wide
+</code></pre>
+<p>The active template set grows. Scaling alone does not add a new template revision.</p>
+<p>Apply revision B:</p>
+<pre><code class="language-bash">k apply -f &quot;$COURSE_LAB/web-dev-revision-b.yaml&quot;
+k -n visual-dev rollout status deployment/web --timeout=120s
+k -n visual-dev get replicasets -l app=web -o wide
+k -n visual-dev get pods -l app=web --show-labels
+k -n visual-dev rollout history deployment/web
+</code></pre>
+<p>Revision B changes a <strong>template annotation</strong>, while keeping the application image unchanged. It demonstrates that a Pod-template change can trigger a rollout without claiming we deployed different application code. The file also requests two replicas again. The old ReplicaSet ends at zero; the B set ends at two. If you repeat the lab, an existing matching ReplicaSet can be reused.</p>
+<p>Deleting a managed Pod to observe replacement was already exercised in <a href="0007-local-cluster-kubectl.html">Lesson 07</a>. Here, use the ownership fields to explain precisely which actor replaces it: the <strong>ReplicaSet controller</strong>.</p>
+<h2 id="6--failure-and-tradeoffs">6 · Failure and tradeoffs</h2>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Remaining failure mode</th>
+<th>Related concept</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Replica count reconciliation</td>
+<td>Replacement Pods can remain pending, unstartable, or unready</td>
+<td>Scheduling, image access, resources, configuration, and probes</td>
+</tr>
+<tr>
+<td>Controlled template transition</td>
+<td>The transition may need extra capacity or tolerate some unavailability</td>
+<td>Rollout budgets, capacity planning, and SLOs</td>
+</tr>
+<tr>
+<td>Revision history</td>
+<td>A retained template is not a database backup or a compatible data migration</td>
+<td>Rollbacks, schema compatibility, and data recovery</td>
+</tr>
+<tr>
+<td>Replicated application instances</td>
+<td>Identity, ordering, and durable per-instance state may matter</td>
+<td>StatefulSets and storage design</td>
+</tr>
+<tr>
+<td>Long-running replica management</td>
+<td>A finite task needs completion and retry semantics</td>
+<td>Jobs and CronJobs</td>
+</tr>
+</tbody></table>
+<p>A Deployment is a good default for interchangeable, long-running application instances. Kubernetes documentation recommends Deployments over directly managing ReplicaSets for ordinary application updates. StatefulSets and Jobs solve different requirements, not “more advanced versions” of a Deployment. [S1, S2, S3]</p>
+<p>If a Deployment reports <code>Progressing=False</code> with reason <code>ProgressDeadlineExceeded</code>, it reports stalled progress. Kubernetes does not automatically roll back merely because that condition appears. Decide who observes that signal and owns recovery. [S1]</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>A managed Pod is deleted. Does the Deployment create the replacement Pod directly?</li>
+<li>Does setting replicas from two to three necessarily create another ReplicaSet?</li>
+<li>Can changing a Pod-template annotation initiate a rollout with the same image?</li>
+<li>Does returning to template A guarantee a new ReplicaSet UID?</li>
+<li>Can all API writes succeed while the workload stays unavailable?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>The ReplicaSet controller maintains the Pod count. The Deployment coordinates ReplicaSets.</li>
+<li>No. Scaling does not change the Pod template.</li>
+<li>Yes.</li>
+<li>No. A suitable retained ReplicaSet may be reused.</li>
+<li>Yes. Placement, startup, readiness, and application dependencies can still fail.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>Scaling changes the active ReplicaSet&#39;s replica count without changing its UID. Switching the template annotation from A to B activates the B ReplicaSet; the Pod owner references lead back through the ReplicaSet to the Deployment.</p>
+<p><a href="../labs/08-12-application/verification.json">Recorded lab checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — template changes, scaling, rollout strategy, status, revision reuse/history, and stalled progress.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/">ReplicaSet</a> — count maintenance, acquisition, ownership, templates, and alternatives.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/">Pods</a> and <a href="https://kubernetes.io/docs/concepts/architecture/controller/">Controllers</a> — workload execution and reconciliation boundaries.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/">Deployment API</a> — specification and status fields.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0011-pod-lifecycle.html">Pod lifecycle</a> — understand what happens inside the unit being replaced.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Ownership, query membership, placement, identity and readiness answer different questions.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0009-labels-selectors.html" rel="prev">← Previous: Labels and selectors: describe objects, choose a set</a><a href="0011-pod-lifecycle.html" rel="next">Next: Pod lifecycle: identity, phases, container attempts, and termination →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

@@ -1,0 +1,52 @@
+# Teaching fixtures for the explicit local learning cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scheduler-ok
+  namespace: resources-lab
+  labels:
+    lesson: resources
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Never
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: 5m
+        memory: 8Mi
+      limits:
+        cpu: 100m
+        memory: 32Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: selector-miss
+  namespace: resources-lab
+  labels:
+    lesson: resources
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Never
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: 5m
+        memory: 8Mi
+      limits:
+        cpu: 100m
+        memory: 32Mi
+  nodeSelector:
+    learning.example.com/pool: not-present

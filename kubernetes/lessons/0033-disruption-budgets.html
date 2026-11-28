@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Disruption budgets: admit voluntary eviction · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Disruption budgets: admit voluntary eviction</h1></header><p class="import-note">Lesson 33 of 58 · Safe change and operations · Prerequisite: <a href="0032-graceful-termination.html">Lesson 32</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-33">Reading edition</a></p><p><strong>Problem → scoped admission rule → maintenance with a capacity floor</strong> · About 35 minutes</p>
+<p><a href="0032-graceful-termination.html">Previous: graceful termination</a> · <a href="../index.html">Learning journey</a> · <a href="0034-logs.html">Next: logs</a></p>
+<p>Canvas frame <strong>33 · Disruption budgets — admit voluntary eviction</strong></p>
+<h2 id="1--the-problem-individually-reasonable-maintenance-can-remove-too-much">1 · The problem: individually reasonable maintenance can remove too much</h2>
+<p>Two <code>web</code> replicas are Ready. Maintenance wants to remove a Pod so its Node can be serviced. If several maintenance actors independently remove replicas, the application may lose more capacity than intended.</p>
+<p>A <strong>PodDisruptionBudget</strong>, or PDB, declares how many selected Pods should remain healthy, or how many may be unavailable, during covered voluntary disruptions. The Eviction API checks the budget before admitting an eviction. This is a coordination contract with a specific enforcement path. [S1–S3]</p>
+<p><strong>Analogy:</strong> A staffing rule requires enough checkout counters to remain open before a manager releases someone for a break.</p>
+<p><strong>Where it breaks:</strong> The staffing rule cannot prevent a power failure, and an open counter is not proof that every payment works.</p>
+<p><strong>Web thread:</strong> Keep the Deployment&#39;s rollout budget separate from the PDB. Both relate to availability, but different actors and deletion paths consult them.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 33"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Selected healthy Pods</strong>app=web, healthy=2</div><div class="trace-actor"><strong>2. PDB budget</strong>minAvailable=1 → one disruption allowed</div><div class="trace-actor"><strong>3. Eviction API</strong>After loss of one healthy Pod, next may wait</div><div class="trace-actor"><strong>4. Uncovered failures</strong>Direct deletion or Node failure can bypass coverage</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Select two healthy Pods">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Require one available">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Admit one eviction">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Keep the boundary explicit">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A PDB evaluates its selected Pods and the configured health/budget policy.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Selected healthy Pods: Select two healthy Pods.</strong> app=web, healthy=2. A PDB evaluates its selected Pods and the configured health/budget policy.</li><li><strong>PDB budget: Require one available.</strong> minAvailable=1 → one disruption allowed. This is an admission budget for covered voluntary eviction, not a physical spare reservation.</li><li><strong>Eviction API: Admit one eviction.</strong> After loss of one healthy Pod, next may wait. Eviction requests are checked against the budget. Replacement and readiness take time.</li><li><strong>Uncovered failures: Keep the boundary explicit.</strong> Direct deletion or Node failure can bypass coverage. Deployment rollouts use their own strategy limits; a PDB does not make application or infrastructure failures impossible.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":33,"actors":["Selected healthy Pods","PDB budget","Eviction API","Uncovered failures"],"steps":[{"actor":0,"title":"Select two healthy Pods","state":"app=web, healthy=2","why":"A PDB evaluates its selected Pods and the configured health/budget policy."},{"actor":1,"title":"Require one available","state":"minAvailable=1 → one disruption allowed","why":"This is an admission budget for covered voluntary eviction, not a physical spare reservation."},{"actor":2,"title":"Admit one eviction","state":"After loss of one healthy Pod, next may wait","why":"Eviction requests are checked against the budget. Replacement and readiness take time."},{"actor":3,"title":"Keep the boundary explicit","state":"Direct deletion or Node failure can bypass coverage","why":"Deployment rollouts use their own strategy limits; a PDB does not make application or infrastructure failures impossible."}]}</script></section><section class="live-sim" data-sim="pdb" aria-label="Voluntary eviction budget"><h3>Voluntary eviction budget</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/33-disruption-budgets.png" alt="A two-replica workload with minAvailable two blocks eviction; reducing minAvailable to one allows one covered eviction, followed by controller replacement."></details>
+<p><a href="../diagrams/markdown/33-disruption-budgets.png">Full-size diagram</a> · <a href="../diagrams/33-disruption-budgets.svg">Vector SVG</a> · <a href="../diagrams/33-disruption-budgets.excalidraw">Editable frame</a></p>
+<h2 id="2--select-pods-then-choose-one-budget-form">2 · Select Pods, then choose one budget form</h2>
+<pre><code class="language-yaml">apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: budget-web
+  namespace: operations-lab
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: budget-web
+</code></pre>
+<p>The fixture deliberately selects only <code>budget-web</code>, a separate two-replica Deployment. Use <strong>either</strong> <code>minAvailable</code> <strong>or</strong> <code>maxUnavailable</code>, not both. Healthy Pods are determined through their Ready condition; percentage calculations and maxUnavailable depend on workload ownership and expected replica count. Use supported controller relationships. [S2]</p>
+<p>Inspect <code>currentHealthy</code>, <code>desiredHealthy</code>, and <code>disruptionsAllowed</code> in status. A controller computes status and the API evaluates eviction requests; merely creating the PDB does not prove an eviction will be accepted. [S1–S3]</p>
+<p>Percentages have surprising small-fleet effects. PDB percentage values round <strong>up</strong>. With one expected replica, <code>maxUnavailable: &quot;30%&quot;</code> permits one unavailable Pod: potentially 100% of the workload. Deployment maxUnavailable has a different rounding rule. [S2]</p>
+<p>A <code>policy/v1</code> empty selector <code>{}</code> selects all Pods in the namespace; a null selector selects none. Always review the concrete selector instead of assuming an omitted or empty selection is harmless. [S2]</p>
+<h2 id="3--architecture-fit-and-the-protection-boundary">3 · Architecture fit and the protection boundary</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What a PDB does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Covered Eviction API request</td>
+<td>Can reject when the budget would be violated; callers may retry</td>
+</tr>
+<tr>
+<td>Normal <code>kubectl drain</code></td>
+<td>Uses eviction when supported, so budgets can block progress</td>
+</tr>
+<tr>
+<td>Direct Pod or Deployment deletion</td>
+<td>Does not provide the same eviction admission protection</td>
+</tr>
+<tr>
+<td>Deployment&#39;s own rolling update</td>
+<td>Governed by the workload&#39;s update policy; PDB does not constrain that deletion path</td>
+</tr>
+<tr>
+<td>Node failure or other involuntary disruption</td>
+<td>Cannot prevent the failure; unavailability affects the remaining budget</td>
+</tr>
+</tbody></table>
+<p>An admitted eviction starts graceful termination. A workload controller creates replacement work; the PDB does not create replicas, supply capacity, or guarantee that startup succeeds. A strict budget plus no spare placement capacity can stall maintenance. [S1–S4]</p>
+<p>The <code>unhealthyPodEvictionPolicy</code> also matters for draining unhealthy Pods. The default <code>IfHealthyBudget</code> and the optional <code>AlwaysAllow</code> policy make different maintenance tradeoffs. Review the official guidance and application needs instead of bypassing a blocked drain without diagnosis. [S2]</p>
+<h2 id="4--lab-exercise-eviction-admission-without-draining-the-node">4 · Lab: exercise eviction admission without draining the Node</h2>
+<p>After <a href="../labs/30-38-operations/index.html">shared setup</a>:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k apply -f &quot;$COURSE_LAB/budget-web.yaml&quot; -f &quot;$COURSE_LAB/budget.yaml&quot;
+k -n operations-lab rollout status deployment/budget-web --timeout=120s
+k -n operations-lab get pdb budget-web -o yaml
+</code></pre>
+<p>Once currentHealthy is two, disruptionsAllowed should be zero. The reproducible verifier sends a <code>policy/v1</code> Eviction to the selected Pod&#39;s <code>/eviction</code> endpoint, verifies rejection, relaxes minAvailable to one, verifies admission and replacement, then restores minAvailable two:</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section disruption_budgets
+</code></pre>
+<p>Read <a href="../lab-tools/verify-operation-lessons.py">the exact eviction sequence</a> and <a href="../labs/30-38-operations/budget-eviction.json">the payload shape</a>. The script fills in the actual Pod name; the JSON fixture contains a placeholder. A plain <code>kubectl delete pod</code> would test a different path.</p>
+<h2 id="5--tradeoffs-and-related-solutions">5 · Tradeoffs and related solutions</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Block excessive covered evictions</td>
+<td>Maintenance may wait indefinitely</td>
+<td>Spare replicas/capacity and a documented maintenance plan</td>
+</tr>
+<tr>
+<td>Count healthy replicas</td>
+<td>Count may not represent quorum, throughput or business health</td>
+<td>Application-specific redundancy and health signals</td>
+</tr>
+<tr>
+<td>Select a workload set</td>
+<td>Wrong selectors protect the wrong set</td>
+<td>Labels, ownership review and status inspection</td>
+</tr>
+<tr>
+<td>Coordinate planned disruption</td>
+<td>Cannot stop Node or zone failure</td>
+<td>Topology spread, replication and recovery</td>
+</tr>
+<tr>
+<td>Admit one safe-looking removal</td>
+<td>Replacement may remain Pending</td>
+<td>Scheduling and node autoscaling</td>
+</tr>
+</tbody></table>
+<p>At staff level, calculate budgets against the workload&#39;s actual redundancy model and each failure domain. Evaluate rollouts, concurrent maintenance, autoscaler consolidation and involuntary failures together. A PDB is a useful input to availability design, not the availability design itself.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Can two Ready replicas with minAvailable two admit a covered healthy-Pod eviction?</li>
+<li>Does a PDB stop the Node from failing?</li>
+<li>Does it make direct deletion equivalent to eviction?</li>
+<li>With one replica, does maxUnavailable 30% prohibit eviction?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Normally no; the healthy count would fall below the budget.</li>
+<li>No.</li>
+<li>No; the API paths differ.</li>
+<li>No. The percentage rounds up to one.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, minAvailable two blocked eviction; minAvailable one allowed it, and the controller restored two Ready replicas. The strict budget was restored. No Node drain or involuntary failure was performed. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">Pod disruptions</a> — voluntary/involuntary scope and rollout limits.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/">Configure a PDB</a> — selectors, rounding, status and unhealthy-Pod policy.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/">API-initiated eviction</a> — admission and graceful deletion.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/">Safely drain a Node</a> — maintenance workflow and blocking conditions.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0034-logs.html">Logs</a> — preserve evidence across container attempts and replacements.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0032-graceful-termination.html" rel="prev">← Previous: Graceful termination: withdraw, drain, stop</a><a href="0034-logs.html" rel="next">Next: Logs: execution evidence and retention →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

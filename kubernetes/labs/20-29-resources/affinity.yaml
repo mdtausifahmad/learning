@@ -1,0 +1,70 @@
+# Teaching fixtures for the explicit local learning cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anti-demo
+  namespace: resources-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: anti-demo
+  template:
+    metadata:
+      labels:
+        app: anti-demo
+    spec:
+      terminationGracePeriodSeconds: 2
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: anti-demo
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: app
+        image: docker.io/library/busybox:1.37.0
+        command:
+        - sh
+        - -c
+        - sleep 86400
+        resources:
+          requests:
+            cpu: 5m
+            memory: 8Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-client
+  namespace: resources-lab
+  labels:
+    lesson: resources
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Never
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37.0
+    command:
+    - sh
+    - -c
+    - sleep 86400
+    resources:
+      requests:
+        cpu: 5m
+        memory: 8Mi
+      limits:
+        cpu: 100m
+        memory: 32Mi
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - labelSelector:
+          matchLabels:
+            app: anti-demo
+        topologyKey: kubernetes.io/hostname

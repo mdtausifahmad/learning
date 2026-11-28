@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Platform interfaces and ownership: expose a supportable contract · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Platform interfaces and ownership: expose a supportable contract</h1></header><p class="import-note">Lesson 52 of 58 · Resilience and platform judgment · Prerequisite: <a href="0051-slos.html">Lesson 51</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0013-stage-7.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-52">Reading edition</a></p><p><strong>Problem → supported intent → observable outcomes and accountable operation</strong> · About 45 minutes</p>
+<p><a href="0051-slos.html">Previous: SLOs</a> · <a href="../index.html">Learning journey</a> · <a href="0053-serviceaccounts-authentication.html">Next: ServiceAccounts and authentication</a></p>
+<p>Canvas frame <strong>52 · Platform interfaces — expose a supportable contract</strong></p>
+<h2 id="1--the-problem-every-team-learns-every-knob-while-failures-fall-between-teams">1 · The problem: every team learns every knob, while failures fall between teams</h2>
+<p>Each team copies a different <code>web</code> chart, chooses different defaults and must understand every Kubernetes detail. A failure crosses application, cluster and provider boundaries; everyone owns a fragment, while nobody owns restoring the user operation.</p>
+<p>A platform can offer a smaller, supported interface for recurring team tasks. It translates useful intent into Kubernetes resources, makes constraints and outcomes visible, and assigns operational responsibility. The interface might be a template, library, CLI, portal or declarative API; a new custom resource is not a prerequisite. Kubernetes supplies APIs and automation mechanisms on which these choices can be built. [S1–S3]</p>
+<p><strong>Analogy:</strong> A delivery service accepts a destination and package requirements, then exposes tracking and a support path.</p>
+<p><strong>Where it breaks:</strong> Hiding the vehicle does not remove physical constraints. A platform abstraction still depends on Kubernetes, data systems and infrastructure, and must expose limits that affect its users.</p>
+<p><strong>Web thread:</strong> Let an application team express a supported service request, then follow it through validation, generated intent, controller progress, useful behavior and recovery ownership.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 52"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Platform input</strong>WebApp: image digest, replicas, allowed resources</div><div class="trace-actor"><strong>2. Validation</strong>Reject unsupported values with actionable errors</div><div class="trace-actor"><strong>3. Reconciliation status</strong>Accepted ≠ Ready ≠ user-success</div><div class="trace-actor"><strong>4. Ownership</strong>Application, platform and provider owners named</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Expose supported intent">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Validate meaningful constraints">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Report observed progress">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Assign recovery responsibility">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A narrow contract removes invalid combinations rather than exposing every infrastructure knob.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Platform input: Expose supported intent.</strong> WebApp: image digest, replicas, allowed resources. A narrow contract removes invalid combinations rather than exposing every infrastructure knob.</li><li><strong>Validation: Validate meaningful constraints.</strong> Reject unsupported values with actionable errors. Schema checks are only one boundary; policy and implementation still need owners.</li><li><strong>Reconciliation status: Report observed progress.</strong> Accepted ≠ Ready ≠ user-success. Status needs generation awareness and failure reasons so users can act.</li><li><strong>Ownership: Assign recovery responsibility.</strong> Application, platform and provider owners named. A platform API is supportable only when failure handling, migration and recovery are explicit.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":52,"actors":["Platform input","Validation","Reconciliation status","Ownership"],"steps":[{"actor":0,"title":"Expose supported intent","state":"WebApp: image digest, replicas, allowed resources","why":"A narrow contract removes invalid combinations rather than exposing every infrastructure knob."},{"actor":1,"title":"Validate meaningful constraints","state":"Reject unsupported values with actionable errors","why":"Schema checks are only one boundary; policy and implementation still need owners."},{"actor":2,"title":"Report observed progress","state":"Accepted ≠ Ready ≠ user-success","why":"Status needs generation awareness and failure reasons so users can act."},{"actor":3,"title":"Assign recovery responsibility","state":"Application, platform and provider owners named","why":"A platform API is supportable only when failure handling, migration and recovery are explicit."}]}</script></section><section class="live-sim" data-sim="controller" aria-label="Repeatable reconciliation"><h3>Repeatable reconciliation</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/52-platform-interfaces-ownership.png" alt="A small service contract renders Deployment and Service intent; application, platform and provider responsibilities remain explicit, and rendered YAML alone does not prove service health."></details>
+<p><a href="../diagrams/markdown/52-platform-interfaces-ownership.png">Full-size diagram</a> · <a href="../diagrams/52-platform-interfaces-ownership.svg">Vector SVG</a> · <a href="../diagrams/52-platform-interfaces-ownership.excalidraw">Editable frame</a></p>
+<h2 id="2--architecture-fit-place-an-interface-above-existing-control-loops">2 · Architecture fit: place an interface above existing control loops</h2>
+<p>The teaching path is:</p>
+<pre><code class="language-text">team intent → local validation/rendering → Deployment + Service
+            → API acceptance → controller/runtime progress → useful service
+</code></pre>
+<p>Only the first rendering stage runs in this exercise. Real API acceptance, reconciliation and application behavior remain separate boundaries. Kubernetes API objects and their status expose parts of that progress; the platform still needs to connect them to a useful user-facing outcome. [S2]</p>
+<p>A renderer produces declarations when invoked. A continuously running controller can instead watch input and attempt reconciliation. These have different lifecycle and failure behavior. Choose the simplest interface that supports the task and operating contract; continue with <a href="0057-crds.html">CRDs</a> and <a href="0058-controllers-operators.html">controllers/operators</a> for those mechanisms. [S3]</p>
+<h2 id="3--mechanism-narrow-and-version-the-supported-input">3 · Mechanism: narrow and version the supported input</h2>
+<p>The <a href="../labs/45-52-staff/workload-contract.example.yaml">course input</a> is plain YAML for a local function, <strong>not a Kubernetes resource or installed CRD</strong>. It carries a contract version, service/namespace, owner, image digest, replicas, CPU/memory requests and an SLO reference.</p>
+<p>The local validator accepts exactly the supported fields. In version <code>v1</code>, replicas must be 2–6, CPU 100–2000m and memory 64–4096 MiB. Names follow the exercise&#39;s restricted syntax, and the image must have a SHA-256 digest reference. These are course design choices, not Kubernetes defaults or a recommended universal product interface.</p>
+<p>The renderer emits a Deployment and Service with matching stable selectors. Owner is metadata rather than the Deployment&#39;s immutable selector: transferring support ownership should not redefine the workload&#39;s identity. The SLO reference becomes an annotation; this does not install measurement or enforce an SLO.</p>
+<p>The digest is synthetic at <code>registry.example.invalid</code>; the image cannot be pulled. The output also omits production health, security and data policies. It illustrates interface behavior and is not a ready-to-run service or complete production template.</p>
+<p>Version the input contract and its behavioral defaults. If a later platform release changes generated behavior, review existing inputs, migration, compatibility and rollback implications. A stable field name can still acquire incompatible semantics, just as <a href="0047-upgrades-api-compatibility.html">API migration</a> taught.</p>
+<h2 id="4--expose-outcomes-that-teams-can-act-on">4 · Expose outcomes that teams can act on</h2>
+<p>A useful platform distinguishes:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>What it establishes</th>
+<th>What it does not establish</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Input validated</td>
+<td>Fits supported local schema and rules</td>
+<td>Artifact existence or API acceptance</td>
+</tr>
+<tr>
+<td>YAML rendered</td>
+<td>Resources were generated</td>
+<td>Successful admission or controller action</td>
+</tr>
+<tr>
+<td>API accepted</td>
+<td>Server accepted the request under current rules</td>
+<td>Ready capacity or useful application behavior</td>
+</tr>
+<tr>
+<td>Workload ready</td>
+<td>Chosen readiness conditions hold</td>
+<td>Every business journey, data recovery or SLO</td>
+</tr>
+<tr>
+<td>User journey verified</td>
+<td>Chosen operation worked at a measured boundary</td>
+<td>Every future request or failure scenario</td>
+</tr>
+</tbody></table>
+<p>Expose the rejected field, applicable limit, next action and responsible support route. For accepted work, retain provenance and correlate team intent to resources and observations. Keep one authoritative writer per managed field; revisit <a href="0043-cicd-integration.html">CI/CD</a> and <a href="0044-gitops.html">GitOps</a> before letting manual edits and automation compete. Declarative field ownership and observed application health solve different problems. [S4]</p>
+<p>An escape path should define what changes when a team leaves the supported path: who maintains custom behavior, how upgrades work and which guarantees remain. “Any Kubernetes option” is difficult to support as a small product contract.</p>
+<h2 id="5--ownership-define-who-restores-the-operation">5 · Ownership: define who restores the operation</h2>
+<p>The following is an <strong>original course responsibility model</strong> to adapt, not a Kubernetes-defined organization chart.</p>
+<table>
+<thead>
+<tr>
+<th>Capability or incident</th>
+<th>Primary responsibility in this example</th>
+<th>Required handoff</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Business behavior, correctness and application data recovery</td>
+<td>Application team</td>
+<td>Platform helps identify infrastructure constraints</td>
+</tr>
+<tr>
+<td>Supported interface, rendering/reconciliation and platform add-ons</td>
+<td>Platform team</td>
+<td>Application supplies workload evidence; provider handles contracted infrastructure faults</td>
+</tr>
+<tr>
+<td>Managed infrastructure capability</td>
+<td>Infrastructure provider within its agreement</td>
+<td>Platform verifies impact, escalates and validates recovery</td>
+</tr>
+<tr>
+<td>Cross-layer service incident</td>
+<td>Named service incident lead</td>
+<td>Coordinates application, platform and provider until the user journey recovers</td>
+</tr>
+</tbody></table>
+<p>Assign a primary responder, escalation contact and recovery acceptance check before an incident. Provider responsibility for a component does not establish end-to-end service recovery. A successful restore command needs application validation and a declared owner, as <a href="0046-backup-disaster-recovery.html">disaster recovery</a> showed.</p>
+<p>Measure the platform as a product: task completion, lead time, adoption, support effort, reliability and cost. The best abstraction depends on team needs and evidence; reducing visible YAML alone does not prove a useful platform. User-centered objectives provide an outcome lens. [S5]</p>
+<h2 id="6--lab-inspect-a-small-supported-contract">6 · Lab: inspect a small supported contract</h2>
+<pre><code class="language-bash">python3 scripts/verify-staff-lessons.py --section platform
+python3 scripts/verify-staff-lessons.py --render-contract
+</code></pre>
+<p>The first checks matching selectors and rejection of an unsupported version, unknown knob, mutable tag and CPU outside the teaching budget. The second prints generated YAML locally. Neither contacts a cluster.</p>
+<p>Use the <a href="../labs/45-52-staff/design-review.html">design worksheet</a> to describe what happens after rendering fails, API admission rejects a request, or the application remains unhealthy. Give each case an actionable next step and accountable owner.</p>
+<h2 id="7--tradeoffs-and-remaining-problems">7 · Tradeoffs and remaining problems</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Tradeoff</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Narrow supported contract</td>
+<td>Some workloads do not fit</td>
+<td>Explicit alternatives and owned escape path</td>
+</tr>
+<tr>
+<td>Hide infrastructure detail</td>
+<td>Can obscure diagnosis</td>
+<td>Resource links, provenance and useful status</td>
+</tr>
+<tr>
+<td>Expose every knob</td>
+<td>Support/compatibility surface expands</td>
+<td>Start with recurring tasks and measured needs</td>
+</tr>
+<tr>
+<td>Centralize operation</td>
+<td>Can create queues and unclear handoffs</td>
+<td>Self-service within limits and named escalation</td>
+</tr>
+<tr>
+<td>Add a custom controller</td>
+<td>Continuous reconciliation adds lifecycle complexity</td>
+<td>Begin with a renderer where sufficient; extension lessons later</td>
+</tr>
+</tbody></table>
+<h2 id="8--predict-before-checking">8 · Predict before checking</h2>
+<ol>
+<li>Does validated input prove the referenced image exists?</li>
+<li>Does rendered YAML prove <code>web</code> is healthy or recoverable?</li>
+<li>Should changing the support owner change the workload selector?</li>
+<li>Does creating a CRD settle the platform&#39;s operating ownership?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. This local contract only checks the supported reference format.</li>
+<li>No. Admission, execution, user behavior and recovery need separate evidence.</li>
+<li>No in this design; owner is metadata, separate from stable identity.</li>
+<li>No. Implementation mechanism and operating responsibility are different decisions.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>Local rendering, selector checks and four rejection cases passed on <strong>28 November 2026</strong>. No custom API, controller, admission policy, deployable image, application readiness or recovery was tested. <a href="../labs/45-52-staff/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/overview/">Kubernetes overview</a> — platform capabilities and scope.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/overview/kubernetes-api/">The Kubernetes API</a> — declarative resources and API interaction.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/extend-kubernetes/">Extending Kubernetes</a> — extension mechanisms and integration choices.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/">Declarative object management</a> — configuration and managing declared intent.</li>
+<li><strong>[S5]</strong> <a href="https://sre.google/workbook/implementing-slos/">Google SRE Workbook: Implementing SLOs</a> — user outcomes, stakeholders and reliability policy.</li>
+</ul>
+<p>The interface, validator limits and ownership model are course examples grounded in these mechanisms, not prescribed Kubernetes behavior.</p>
+<p><strong>Next:</strong> <a href="0053-serviceaccounts-authentication.html">ServiceAccounts and authentication</a> — begin security and extension by identifying the caller whose permissions and behavior the platform must control.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Every resilience or cost conclusion needs a failure model, dependency boundary and measurable outcome.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0051-slos.html" rel="prev">← Previous: SLOs: turn user outcomes into an operating budget</a><a href="0053-serviceaccounts-authentication.html" rel="next">Next: ServiceAccounts and authentication: give workloads an identity →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

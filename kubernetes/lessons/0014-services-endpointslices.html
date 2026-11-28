@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Services and EndpointSlices: stable entry, changing backends · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Services and EndpointSlices: stable entry, changing backends</h1></header><p class="import-note">Lesson 14 of 58 · Connectivity and configuration · Prerequisite: <a href="0013-pod-networking.html">Lesson 13</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0009-stage-3.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-14">Reading edition</a></p><p><strong>Problem → access contract → backend discovery and forwarding</strong> · About 35 minutes</p>
+<p><a href="0013-pod-networking.html">Previous: Pod networking</a> · <a href="../index.html">Learning journey</a> · <a href="0015-dns.html">Next: DNS</a></p>
+<p>Canvas frame <strong>14 · Services &amp; EndpointSlices — stable entry, changing backends</strong></p>
+<p><strong>Analogy:</strong> A Service is like a reception number that stays useful while staff members change.</p>
+<p><strong>Where it breaks:</strong> Kubernetes forwarding and endpoint selection are implemented by cluster networking, not a receptionist answering each request.</p>
+<p><strong>Web thread:</strong> Keep one stable entry for the changing <code>web</code> Pod set. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-03">stage map</a></p>
+<h2 id="1--the-problem-the-address-we-discovered-can-disappear">1 · The problem: the address we discovered can disappear</h2>
+<p>Direct Pod requests work. Then a ReplicaSet replaces a Pod, and clients holding its old IP become stale. Maintaining a central list by hand moves workload lifecycle complexity into every client.</p>
+<p>A <strong>Service</strong> declares an access abstraction for a workload. For an ordinary selector-based Service, controllers maintain <strong>EndpointSlices</strong> describing its backend endpoints. A service-proxy implementation watches the relevant API records and configures forwarding. A client can keep using the Service while backend membership changes. [S1, S2, S3]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 14"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Service selector</strong>selector app=web</div><div class="trace-actor"><strong>2. EndpointSlice</strong>A ready; B not ready</div><div class="trace-actor"><strong>3. Service entry</strong>web ClusterIP:80 → targetPort 8080</div><div class="trace-actor"><strong>4. Backend Pod</strong>Delete A; add C with new IP</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Select application Pods">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Publish endpoint conditions">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Keep a stable entry">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Replace a backend">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The selector connects a Service to matching Pods, independently of Deployment ownership.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Service selector: Select application Pods.</strong> selector app=web. The selector connects a Service to matching Pods, independently of Deployment ownership.</li><li><strong>EndpointSlice: Publish endpoint conditions.</strong> A ready; B not ready. EndpointSlices describe addresses and conditions; readiness is one input to backend eligibility.</li><li><strong>Service entry: Keep a stable entry.</strong> web ClusterIP:80 → targetPort 8080. An installed forwarding implementation realizes Service behavior; the Service object itself is not a proxy process.</li><li><strong>Backend Pod: Replace a backend.</strong> Delete A; add C with new IP. Discovery and forwarding converge asynchronously. A stable entry does not preserve an existing connection to a lost backend.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":14,"actors":["Service selector","EndpointSlice","Service entry","Backend Pod"],"steps":[{"actor":0,"title":"Select application Pods","state":"selector app=web","why":"The selector connects a Service to matching Pods, independently of Deployment ownership."},{"actor":1,"title":"Publish endpoint conditions","state":"A ready; B not ready","why":"EndpointSlices describe addresses and conditions; readiness is one input to backend eligibility."},{"actor":2,"title":"Keep a stable entry","state":"web ClusterIP:80 → targetPort 8080","why":"An installed forwarding implementation realizes Service behavior; the Service object itself is not a proxy process."},{"actor":3,"title":"Replace a backend","state":"Delete A; add C with new IP","why":"Discovery and forwarding converge asynchronously. A stable entry does not preserve an existing connection to a lost backend."}]}</script></section><section class="live-sim" data-sim="service" aria-label="Service backend membership"><h3>Service backend membership</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/14-services-endpointslices.png" alt="Service and EndpointSlice diagram: API records describe a virtual IP and discovered backends; a separate Node data plane forwards client traffic to eligible Pod endpoints."></details>
+<p><a href="../diagrams/14-services-endpointslices.png">Full-size diagram</a> · <a href="../diagrams/14-services-endpointslices.svg">Vector SVG</a> · <a href="../diagrams/14-services-endpointslices.excalidraw">Editable frame</a></p>
+<p>The top half describes control records and discovery. The bottom half describes application traffic. The Service object is not itself a running proxy process, and packets do not make a per-request trip through the API server.</p>
+<h2 id="2--read-one-service-as-an-access-contract">2 · Read one Service as an access contract</h2>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: connectivity-lab
+spec:
+  selector:
+    app: net-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+</code></pre>
+<p><code>ClusterIP</code> is the default type. The API allocates the ordinary Service a virtual cluster address. Clients use <strong>Service port 80</strong>. <code>targetPort: http</code> resolves the named port on matching Pods; our template names its container port 8080 <code>http</code>. The ports do not need to be numerically equal. The server still must listen on the actual target port. [S1]</p>
+<p>The selector matches Pods in the Service&#39;s namespace. It does not mean the Service owns those Pods. A selector-free Service is also possible, with endpoints supplied through other mechanisms; that is an explicit integration choice rather than automatic Pod selection. [S1]</p>
+<p>The virtual address is stable for the Service object&#39;s lifetime. Deleting and recreating a Service is not a promise to retain the same address indefinitely. A meaningful DNS name is the next layer of the client contract.</p>
+<h2 id="3--endpointslices-describe-the-current-backends">3 · EndpointSlices describe the current backends</h2>
+<p>The EndpointSlice controller maintains slices for a selector-based Service. Slices carry addresses, ports, address-family information, and endpoint conditions. A Service can have multiple slices. Consumers must discover the relevant set rather than assuming that one slice contains every backend. [S2]</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ready</code></td>
+<td>Ordinary eligibility signal for traffic consumers</td>
+</tr>
+<tr>
+<td><code>serving</code></td>
+<td>Readiness-related information that can remain useful during termination</td>
+</tr>
+<tr>
+<td><code>terminating</code></td>
+<td>Whether the endpoint is terminating</td>
+</tr>
+</tbody></table>
+<p>Termination and <code>publishNotReadyAddresses</code> affect the exact rules. The ordinary path used here excludes unready backends. Readiness is an asynchronously propagated observation; existing connections and draining need their own handling. [S2]</p>
+<p>EndpointSlices are the modern API for this purpose. The older Endpoints API is deprecated; avoid building a new mental model that assumes one legacy Endpoints object is the complete scalable source of backend state. [S1, S2]</p>
+<h2 id="4--architecture-fit-who-forwards">4 · Architecture fit: who forwards?</h2>
+<p>Kubernetes supplies <strong>kube-proxy</strong> as one Service implementation. Some network implementations provide an alternative integrated data plane. The implementation watches Service and EndpointSlice information, then programs the operating system or other forwarding infrastructure. Its behavior and troubleshooting tools depend on the mode and implementation. [S3]</p>
+<p>Do not infer that kube-proxy is a user-space HTTP reverse proxy handling every request, or that every cluster uses one specific iptables/eBPF mechanism. The portable contract is the Service behavior; the implementation explains how the cluster realizes it.</p>
+<h2 id="5--lab-replace-one-backend-and-keep-the-service">5 · Lab: replace one backend and keep the Service</h2>
+<p>Prepare the shared lab from <a href="0013-pod-networking.html">Lesson 13</a>, then inspect:</p>
+<pre><code class="language-bash"># Run from the repository root; source this helper in each terminal.
+source labs/13-19-connectivity/env.sh
+k -n connectivity-lab rollout status deployment/web --timeout=120s
+k -n connectivity-lab wait --for=condition=Ready pod/client-allowed --timeout=120s
+k -n connectivity-lab get service web web-headless
+k -n connectivity-lab get endpointslices -l kubernetes.io/service-name=web -o yaml
+k -n connectivity-lab get pods -l app=net-web -o custom-columns=NAME:.metadata.name,UID:.metadata.uid,IP:.status.podIP
+</code></pre>
+<p>Request the virtual IP directly, without DNS:</p>
+<pre><code class="language-bash">LAB_SERVICE_IP=&quot;$(k -n connectivity-lab get service/web -o jsonpath=&#39;{.spec.clusterIP}&#39;)&quot;
+k -n connectivity-lab exec client-allowed -- wget -qO- -T 3 &quot;http://$LAB_SERVICE_IP/hostname&quot;
+</code></pre>
+<p>Capture one managed Pod name and replace it:</p>
+<pre><code class="language-bash">LAB_POD=&quot;$(course_ready_pod net-web)&quot;
+OLD_UID=&quot;$(k -n connectivity-lab get pod &quot;$LAB_POD&quot; -o jsonpath=&#39;{.metadata.uid}&#39;)&quot;
+printf &#39;Deleting %s (UID %s)\n&#39; &quot;$LAB_POD&quot; &quot;$OLD_UID&quot;
+k -n connectivity-lab delete pod &quot;$LAB_POD&quot;
+k -n connectivity-lab rollout status deployment/web --timeout=120s
+k -n connectivity-lab get pods -l app=net-web -o custom-columns=NAME:.metadata.name,UID:.metadata.uid,IP:.status.podIP
+k -n connectivity-lab get endpointslices -l kubernetes.io/service-name=web -o yaml
+</code></pre>
+<p>Compare the post-replacement list with the initial list to identify the new Pod by name and check that its UID differs from the saved <code>OLD_UID</code>. Record its IP, then re-read the EndpointSlices until that IP appears with <code>ready: true</code>; rollout status does not wait for slice convergence. Do not rely on the IP changing, since an address can be reused. Repeat the HTTP request after the slice reflects the ready backend. A few repeated requests are not a statistical proof of fair load distribution; connection reuse, affinity, traffic policies, and implementation choices matter.</p>
+<h2 id="6--choose-the-access-model">6 · Choose the access model</h2>
+<table>
+<thead>
+<tr>
+<th>Service form</th>
+<th>What it provides</th>
+<th>What remains</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ClusterIP</td>
+<td>Internal virtual IP</td>
+<td>Suitable cluster reachability and backend readiness</td>
+</tr>
+<tr>
+<td>NodePort</td>
+<td>A port exposed on Nodes in addition to ordinary Service behavior</td>
+<td>Node reachability, firewalls, and exposure design</td>
+</tr>
+<tr>
+<td>LoadBalancer</td>
+<td>Requests an external load-balancer integration</td>
+<td>A supporting implementation/environment, provisioning, cost, and policy</td>
+</tr>
+<tr>
+<td>Headless, <code>clusterIP: None</code></td>
+<td>No ordinary Service VIP; discovery exposes endpoints</td>
+<td>Client-side endpoint selection and lifecycle handling</td>
+</tr>
+<tr>
+<td>ExternalName</td>
+<td>DNS alias to another name</td>
+<td>DNS/client semantics; it does not create a data-plane proxy</td>
+</tr>
+</tbody></table>
+<p><code>LoadBalancer</code> on a local cluster does not imply that a cloud provider will magically allocate a public address. Gateway API and Ingress provide richer external routing with their own implementation requirements. [S1]</p>
+<h2 id="7--tradeoffs-and-prediction">7 · Tradeoffs and prediction</h2>
+<p>Stable access introduces another layer to diagnose. A correct Pod IP request but failing Service IP request narrows attention to Service selection, ports, readiness, and the Service implementation. A successful Service IP request but failing name lookup narrows a different boundary: DNS.</p>
+<p>Ask whether an application needs ordinary connection distribution or explicit endpoint identity. Use a headless design when clients deliberately understand endpoint discovery; it transfers responsibility rather than eliminating it.</p>
+<p>Predict:</p>
+<ol>
+<li>Does Service port 80 force the container to bind port 80?</li>
+<li>Does Service selection make it the Pod&#39;s owner?</li>
+<li>Is an allocated ClusterIP proof that ready endpoints exist?</li>
+<li>Does replacing a backend Pod require replacing the Service?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. The target port maps to the backend&#39;s listener.</li>
+<li>No.</li>
+<li>No. Inspect EndpointSlices, readiness, and actual transport.</li>
+<li>No. Updating backend discovery is the point of the abstraction.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The Service IP remains stable while the replacement Pod receives a new UID and the EndpointSlices converge to the ready backend set. <a href="../labs/13-19-connectivity/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Service</a> — selectors, ports, Service forms, and legacy Endpoints deprecation.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/">EndpointSlices</a> — endpoint state, discovery, and conditions.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/reference/networking/virtual-ips/">Virtual IPs and Service proxies</a> and <a href="https://kubernetes.io/docs/concepts/services-networking/">networking model</a> — implementation and forwarding boundary.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0015-dns.html">DNS</a> — resolve an application name, then establish the separate network connection.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Name resolution, packet delivery, request handling and configuration adoption need separate evidence.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0013-pod-networking.html" rel="prev">← Previous: Pod networking: one Pod IP and shared network space</a><a href="0015-dns.html" rel="next">Next: DNS: names to network targets →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

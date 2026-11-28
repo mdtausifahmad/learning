@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pod autoscaling: replicas and resource size · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Pod autoscaling: replicas and resource size</h1></header><p class="import-note">Lesson 37 of 58 · Safe change and operations · Prerequisite: <a href="0036-debugging.html">Lesson 36</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0011-stage-5.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-37">Reading edition</a></p><p><strong>Problem → measured demand → coordinated count and size decisions</strong> · About 45 minutes</p>
+<p><a href="0036-debugging.html">Previous: debugging</a> · <a href="../index.html">Learning journey</a> · <a href="0038-node-autoscaling.html">Next: node autoscaling</a></p>
+<p>Canvas frame <strong>37 · Pod autoscaling — replicas and resource size</strong></p>
+<h2 id="1--the-problem-yesterday39s-capacity-choice-does-not-fit-today39s-demand">1 · The problem: yesterday&#39;s capacity choice does not fit today&#39;s demand</h2>
+<p>The fixed <code>web</code> replica count and resource requests were chosen for an earlier load. More independent requests might benefit from more replicas; an individual replica with an insufficient memory budget might instead need more resources. Manually adjusting both after every demand change is slow and inconsistent.</p>
+<p><strong>HorizontalPodAutoscaler (HPA)</strong> changes the desired replica count of a scalable workload. <strong>VerticalPodAutoscaler (VPA)</strong> recommends or updates container resource settings through separately installed components. Both need measurements, policy and feasible capacity. [S1–S4]</p>
+<p><strong>Analogy:</strong> HPA adds checkout counters; VPA changes the equipment and workspace allocated to each counter.</p>
+<p><strong>Where it breaks:</strong> Counters share dependencies and space. Adding or enlarging them cannot fix every bottleneck, and the feedback loops can influence each other.</p>
+<p><strong>Web thread:</strong> HPA updates the Deployment&#39;s scale intent; the Deployment and ReplicaSet controllers still create Pods. Scheduling, startup and readiness remain necessary. VPA changes resource budgets, affecting the placement reasoning from Lesson 20.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 37"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Metrics</strong>2 replicas at 90%, target 60%</div><div class="trace-actor"><strong>2. HPA calculation</strong>ceil(2 × 90 / 60) = 3</div><div class="trace-actor"><strong>3. Workload scale</strong>Deployment replicas 2 → 3</div><div class="trace-actor"><strong>4. Ready capacity</strong>Third Pod schedules and becomes Ready</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Measure relative to requests">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Compute simplified target">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Update scale intent">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Wait for useful capacity">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>For CPU utilization the denominator is requested CPU, not the CPU limit.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Metrics: Measure relative to requests.</strong> 2 replicas at 90%, target 60%. For CPU utilization the denominator is requested CPU, not the CPU limit.</li><li><strong>HPA calculation: Compute simplified target.</strong> ceil(2 × 90 / 60) = 3. Real HPA also accounts for missing samples, tolerance, readiness, stabilization and rate policy.</li><li><strong>Workload scale: Update scale intent.</strong> Deployment replicas 2 → 3. HPA does not create containers or Nodes directly. VPA is a separate resource-sizing mechanism.</li><li><strong>Ready capacity: Wait for useful capacity.</strong> Third Pod schedules and becomes Ready. Missing metrics, capacity or downstream headroom can block the intended outcome. API acceptance alone proves none of them.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":37,"actors":["Metrics","HPA calculation","Workload scale","Ready capacity"],"steps":[{"actor":0,"title":"Measure relative to requests","state":"2 replicas at 90%, target 60%","why":"For CPU utilization the denominator is requested CPU, not the CPU limit."},{"actor":1,"title":"Compute simplified target","state":"ceil(2 × 90 / 60) = 3","why":"Real HPA also accounts for missing samples, tolerance, readiness, stabilization and rate policy."},{"actor":2,"title":"Update scale intent","state":"Deployment replicas 2 → 3","why":"HPA does not create containers or Nodes directly. VPA is a separate resource-sizing mechanism."},{"actor":3,"title":"Wait for useful capacity","state":"Third Pod schedules and becomes Ready","why":"Missing metrics, capacity or downstream headroom can block the intended outcome. API acceptance alone proves none of them."}]}</script></section><section class="live-sim" data-sim="hpa" aria-label="HPA and the CPU denominator"><h3>HPA and the CPU denominator</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/37-pod-autoscaling.png" alt="HPA changes replica intent through the scale subresource; VPA recommends or applies resource changes through its own components. Both depend on valid measurements and coordinated policy."></details>
+<p><a href="../diagrams/markdown/37-pod-autoscaling.png">Full-size diagram</a> · <a href="../diagrams/37-pod-autoscaling.svg">Vector SVG</a> · <a href="../diagrams/37-pod-autoscaling.excalidraw">Editable frame</a></p>
+<h2 id="2--hpa-close-a-loop-around-replica-count">2 · HPA: close a loop around replica count</h2>
+<p>HPA periodically reads configured metrics, computes a desired replica count and updates the target&#39;s scale subresource within configured bounds. It does not directly launch containers. The usual simplified model is: [S1]</p>
+<pre><code class="language-text">desiredReplicas = ceil(currentReplicas × currentMetric / targetMetric)
+</code></pre>
+<p>For two replicas averaging 90% CPU utilization against a 60% target, the simplified recommendation is three. Actual decisions also consider tolerance, missing measurements, readiness/startup handling, min/max replicas, stabilization and scaling-rate policies. This formula alone is not a complete implementation. [S1]</p>
+<p>For CPU <code>averageUtilization</code>, the denominator is the CPU <strong>request</strong>, not the CPU limit or the Node&#39;s total cores. A container consuming 30m with a 50m request is at 60%; the same 30m with a 100m request is at 30%. If relevant requests are missing, the utilization calculation can be undefined and prevent action for that metric. [S1]</p>
+<p><code>autoscaling/v2</code> supports resource, container-resource, custom and external metric sources. CPU signals need a compatible resource-metrics provider; custom/external metrics need corresponding API adapters. With multiple metrics, HPA considers their replica recommendations and normally selects the largest; errors can inhibit a proposed scale-down. Inspect status rather than assuming a stored HPA is working. [S1]</p>
+<p><strong>Version note, checked 22 November 2026:</strong> although Metrics API v1 is stable in Kubernetes v1.37 and kubectl supports it, the current HPA documentation still requires <code>metrics.k8s.io/v1beta1</code> for resource metrics. Validate the actual provider and consumer versions. [S1, S5]</p>
+<h2 id="3--vpa-recommend-or-apply-resource-settings">3 · VPA: recommend or apply resource settings</h2>
+<p>VPA is not built into the default Kubernetes installation. Its CRD and components include a recommender, updater and admission controller. Usage history informs recommendations; policy determines whether and how changes are applied. Limits can also be controlled depending on <code>controlledValues</code>. [S3, S4]</p>
+<table>
+<thead>
+<tr>
+<th><code>updateMode</code></th>
+<th>Intended behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Off</code></td>
+<td>Produce recommendations; do not automatically change Pod resources</td>
+</tr>
+<tr>
+<td><code>Initial</code></td>
+<td>Assign resources at Pod creation; do not change them during that Pod&#39;s lifetime</td>
+</tr>
+<tr>
+<td><code>Recreate</code></td>
+<td>Assign at creation and update existing work by eviction/recreation when permitted</td>
+</tr>
+<tr>
+<td><code>InPlaceOrRecreate</code></td>
+<td>Attempt in-place changes; fall back to recreation if needed and supported</td>
+</tr>
+<tr>
+<td><code>InPlace</code></td>
+<td>Attempt only in-place changes, with required VPA/cluster support; no eviction fallback</td>
+</tr>
+</tbody></table>
+<p>Support depends on installed VPA/Kubernetes versions, enabled features and workload resize constraints. <strong>VPA does not always recreate Pods.</strong> The current official VPA API lists <code>Recreate</code> as the default and deprecates the ambiguous <code>Auto</code> update mode. Specify the mode deliberately and check the installed API. This is separate from a container policy&#39;s similarly named <code>mode</code> field. [S4]</p>
+<p>The <a href="../labs/30-38-operations/vpa-example.yaml">example VPA</a> uses updateMode Off, RequestsOnly and bounded recommendations. It is an explanatory manifest for a cluster with VPA installed; this course cluster lacks the VPA API.</p>
+<h2 id="4--lab-distinguish-accepted-intent-from-working-actuation">4 · Lab: distinguish accepted intent from working actuation</h2>
+<p>After <a href="../labs/30-38-operations/index.html">shared setup</a>:</p>
+<pre><code class="language-bash">source labs/30-38-operations/env.sh
+k apply -f &quot;$COURSE_LAB/autoscale-web.yaml&quot;
+k -n operations-lab rollout status deployment/autoscale-web --timeout=120s
+k apply -f &quot;$COURSE_LAB/hpa.yaml&quot;
+k -n operations-lab get hpa autoscale-web
+k -n operations-lab describe hpa autoscale-web
+k -n operations-lab get hpa autoscale-web -o jsonpath=&#39;{.status.conditions}{&quot;\n&quot;}&#39;
+k get apiservices
+k api-resources --api-group=autoscaling.k8s.io
+</code></pre>
+<p>Allow a controller sync before reading conditions. The HPA bounds replicas to one through three and targets 60% CPU utilization. In the recorded environment it reports ScalingActive false, reason <code>FailedGetResourceMetric</code>, because the provider is absent. Do not create load and interpret the lack of scaling as proof that the application needs no capacity.</p>
+<p>Remove HPA before a separate <strong>manual request-change experiment</strong>:</p>
+<pre><code class="language-bash">k -n operations-lab delete hpa autoscale-web
+k apply -f &quot;$COURSE_LAB/autoscale-request-b.yaml&quot;
+k -n operations-lab rollout status deployment/autoscale-web --timeout=120s
+k -n operations-lab get deployment autoscale-web \
+  -o jsonpath=&#39;{.spec.template.spec.containers[0].resources.requests.cpu}{&quot;\n&quot;}&#39;
+</code></pre>
+<p>This explicitly changes the CPU request from 20m to 40m in the Deployment template. It is a manual rollout, <strong>not a VPA recommendation, resize or actuation</strong>. Use the 30m/50m/100m arithmetic example above to reason about denominator coupling; actual process CPU was not held constant in this lab.</p>
+<pre><code class="language-bash">python3 scripts/verify-operation-lessons.py --section pod_autoscaling
+</code></pre>
+<p>For a future fully instrumented experiment, use the <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/">official HPA walkthrough</a> after installing a compatible provider. Acceptance criteria should include fresh measurements, valid HPA conditions, changed replica intent, Ready added capacity and improved user outcomes. VPA needs its own installed components and separate recommendation/update evidence. [S2–S4]</p>
+<h2 id="5--tradeoffs-and-interacting-loops">5 · Tradeoffs and interacting loops</h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Cost or failure mode</th>
+<th>Related mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add replicas</td>
+<td>More dependency connections, no guaranteed linear throughput</td>
+<td>Load tests and downstream capacity budgets</td>
+</tr>
+<tr>
+<td>Increase requests</td>
+<td>Larger Pods may no longer fit Nodes</td>
+<td>Scheduling and node autoscaling</td>
+</tr>
+<tr>
+<td>React quickly</td>
+<td>Oscillation or transient overreaction</td>
+<td>Stabilization, rate policies and suitable signals</td>
+</tr>
+<tr>
+<td>Use CPU utilization</td>
+<td>Request changes alter the signal even at constant usage</td>
+<td>Coordinate VPA/HPA metrics and ownership</td>
+</tr>
+<tr>
+<td>Run multiple configuration actors</td>
+<td>Manifest application can reset replicas or resource fields</td>
+<td>Explicit field ownership in delivery/GitOps</td>
+</tr>
+<tr>
+<td>Depend on reactive scaling</td>
+<td>Measurement, provisioning and warmup delays</td>
+<td>Minimum capacity, headroom and admission/backpressure</td>
+</tr>
+</tbody></table>
+<p>At staff level, write down <strong>sensor → decision → actuator → delay → success signal</strong> for every loop. Avoid independently tuning HPA and VPA against the same changing CPU denominator. A recommendation, an API update, a scheduled Pod and useful serving capacity are separate milestones.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Requests double while actual CPU remains constant. What happens to request-based utilization?</li>
+<li>Does an accepted HPA object prove it can read metrics?</li>
+<li>Does VPA Off resize Pods?</li>
+<li>Does HPA create Nodes if new replicas remain Pending?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>It halves for the corresponding request-based measurement.</li>
+<li>No. Inspect conditions, measurements and changed scale intent.</li>
+<li>No. It only recommends.</li>
+<li>No. Node provisioning is a separate integration.</li>
+</ol>
+</details>
+
+<h2 id="expected-result-and-observed-scope">Expected result and observed scope</h2>
+<p>On <strong>22 November 2026</strong>, HPA was accepted but ScalingActive was false with FailedGetResourceMetric. The provider and VPA API were absent. HPA was removed after observation. A manual template change set CPU requests to 40m. HPA replica scaling, VPA recommendations and VPA updates were not tested. <a href="../labs/30-38-operations/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/">Horizontal Pod autoscaling</a> — metrics, formula, conditions, stabilization and compatibility.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/">HPA walkthrough</a> — provider prerequisites and a complete scaling experiment.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/">Vertical Pod autoscaling</a> — components and resource adjustment.</li>
+<li><strong>[S4]</strong> <a href="https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/api.md">Official VPA API</a> — modes, defaults, policies and feature requirements. This is the official Kubernetes autoscaler project; match its documentation to the installed release.</li>
+<li><strong>[S5]</strong> <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">Resource metrics pipeline</a> — Metrics API and consumers.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0038-node-autoscaling.html">Node autoscaling</a> — meet additional workload demand with feasible machine supply.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Controllers need signals, capacity and policy; targets and accepted objects do not prove successful actuation.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0036-debugging.html" rel="prev">← Previous: Debugging: evidence across the request path</a><a href="0038-node-autoscaling.html" rel="next">Next: Node autoscaling: feasible capacity and cost →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

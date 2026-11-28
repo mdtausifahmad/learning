@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CI/CD integration: promote evidence with an artifact · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>CI/CD integration: promote evidence with an artifact</h1></header><p class="import-note">Lesson 43 of 58 · Delivery and release decisions · Prerequisite: <a href="0042-helm-charts.html">Lesson 42</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0012-stage-6.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-43">Reading edition</a></p><p><strong>Problem → repeatable handoffs → traceable release evidence</strong> · About 40 minutes</p>
+<p><a href="0042-helm-charts.html">Previous: Helm charts</a> · <a href="../index.html">Learning journey</a> · <a href="0044-gitops.html">Next: GitOps</a></p>
+<p>Canvas frame <strong>43 · CI/CD integration — promote evidence with an artifact</strong></p>
+<h2 id="1--the-problem-the-deployed-bytes-can-differ-from-the-tested-bytes">1 · The problem: the deployed bytes can differ from the tested bytes</h2>
+<p>A developer tests <code>web</code>, someone rebuilds it later, and a deployment job applies a mutable tag after another build replaced that tag. A green build result no longer proves which code or dependencies the running containers received. Concurrent jobs may also overwrite each other&#39;s target state.</p>
+<p><strong>CI/CD integration</strong> connects automated checks and artifact creation to a controlled delivery process. A useful pipeline preserves the identity of what was tested, records the reviewed environment intent, delegates deployment to a clear owner, and verifies the outcome. GitHub Actions is one concrete workflow engine; the operating model applies more broadly. [S1–S4]</p>
+<p><strong>Analogy:</strong> A factory attaches inspection records to a particular shipment and checks that the destination received that shipment.</p>
+<p><strong>Where it breaks:</strong> A valid shipping label does not prove that the contents are trustworthy or that the recipient can use them successfully. Identity is necessary evidence, not complete provenance or correctness.</p>
+<p><strong>Web thread:</strong> The pipeline runs outside the application&#39;s ordinary request path. It changes Deployment or routing intent through an authorized delivery actor; Kubernetes then performs admission, reconciliation, scheduling and execution.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 43"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Source and tests</strong>Commit c17 passes declared checks</div><div class="trace-actor"><strong>2. Image artifact</strong>Image digest sha256:abc…</div><div class="trace-actor"><strong>3. Promotion record</strong>Commit and digest match tested record</div><div class="trace-actor"><strong>4. Runtime verification</strong>Observed rollout + user request</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Test a known revision">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Build identified bytes">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Promote the same identity">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Verify the deployed outcome">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Evidence is tied to source identity and the checks actually run.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Source and tests: Test a known revision.</strong> Commit c17 passes declared checks. Evidence is tied to source identity and the checks actually run.</li><li><strong>Image artifact: Build identified bytes.</strong> Image digest sha256:abc…. An immutable artifact identifier makes promotion traceable; rebuilding can produce different bytes.</li><li><strong>Promotion record: Promote the same identity.</strong> Commit and digest match tested record. CI permissions and deployment ownership must be explicit; an equality check alone is not full provenance.</li><li><strong>Runtime verification: Verify the deployed outcome.</strong> Observed rollout + user request. Pipeline success does not prove later reconciliation, readiness or user behavior. Record the later evidence separately.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":43,"actors":["Source and tests","Image artifact","Promotion record","Runtime verification"],"steps":[{"actor":0,"title":"Test a known revision","state":"Commit c17 passes declared checks","why":"Evidence is tied to source identity and the checks actually run."},{"actor":1,"title":"Build identified bytes","state":"Image digest sha256:abc…","why":"An immutable artifact identifier makes promotion traceable; rebuilding can produce different bytes."},{"actor":2,"title":"Promote the same identity","state":"Commit and digest match tested record","why":"CI permissions and deployment ownership must be explicit; an equality check alone is not full provenance."},{"actor":3,"title":"Verify the deployed outcome","state":"Observed rollout + user request","why":"Pipeline success does not prove later reconciliation, readiness or user behavior. Record the later evidence separately."}]}</script></section><section class="live-sim" data-sim="canary" aria-label="Canary exposure and evidence"><h3>Canary exposure and evidence</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/43-cicd-integration.png" alt="A release identity chain connects source checks, image digest, reviewed promotion, one delivery owner, Kubernetes outcomes and recorded release evidence."></details>
+<p><a href="../diagrams/markdown/43-cicd-integration.png">Full-size diagram</a> · <a href="../diagrams/43-cicd-integration.svg">Vector SVG</a> · <a href="../diagrams/43-cicd-integration.excalidraw">Editable frame</a></p>
+<h2 id="2--give-each-handoff-an-output-contract">2 · Give each handoff an output contract</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Concrete output</th>
+<th>What remains unproven</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Source review and CI checks</td>
+<td>Source revision, check results and controlled build inputs</td>
+<td>That every relevant behavior was tested</td>
+</tr>
+<tr>
+<td>Build and publish</td>
+<td>Identified container artifact, normally a registry digest</td>
+<td>That a digest alone establishes trustworthy provenance</td>
+</tr>
+<tr>
+<td>Environment promotion</td>
+<td>Reviewed desired-state revision referencing that artifact</td>
+<td>That the target accepted or ran it</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>Recorded request by the selected deployment owner</td>
+<td>That admission and reconciliation succeeded</td>
+</tr>
+<tr>
+<td>Verification</td>
+<td>Rollout state, actual artifact evidence and useful operation checks</td>
+<td>That all future timings and traffic will succeed</td>
+</tr>
+</tbody></table>
+<p>Kubernetes supports digest-qualified image references so the requested image content is explicit. A tag can move. A source commit identifies source, while a built artifact can also depend on base images, dependencies, tooling and build inputs. Promote a known artifact instead of assuming a later rebuild is identical. [S3]</p>
+<p>The release record should connect source revision, image digest, chart/configuration identity, environment-intent revision, check results and promotion/recovery decisions. These record fields are course design recommendations, not a built-in Kubernetes release object.</p>
+<h2 id="3--decide-who-deploys">3 · Decide who deploys</h2>
+<p>Two common integration shapes are:</p>
+<ul>
+<li><strong>Direct delivery job:</strong> an authorized job updates Kubernetes intent, waits for progress and runs outcome checks.</li>
+<li><strong>GitOps delivery:</strong> CI builds and checks artifacts, then a reviewed change updates the desired-state repository. A GitOps agent pulls and applies that intent. CI does not also continuously write the same managed fields. [S1, S2, S5]</li>
+</ul>
+<p>Manual approval can remain part of an automated delivery process. In GitHub Actions, environments and deployment protection rules can gate jobs; concurrency controls help coordinate deployments. Their availability and exact behavior depend on repository/platform configuration. A concurrency group is also not a universal ordering guarantee or a lock against a separate GitOps reconciler. [S2]</p>
+<p>Choose the recovery owner as well. A direct job performing <code>kubectl rollout undo</code> can conflict with a reconciler whose approved source still requests the failing version. Coordinate the authoritative intent and verification sequence rather than adding more competing writers.</p>
+<h2 id="4--identity-and-permission-are-part-of-the-delivery-contract">4 · Identity and permission are part of the delivery contract</h2>
+<p>Untrusted checks and trusted promotion have different needs. An ordinary pull-request test should not inherit broad production credentials merely because it runs in the same workflow system. Scope repository, registry and cluster access to each actor&#39;s job. [S2, S4]</p>
+<p>GitHub Actions OIDC can supply a job identity that a configured external provider exchanges for short-lived credentials. The provider&#39;s trust policy and the workflow&#39;s permissions must be configured deliberately. OIDC does not automatically grant appropriate Kubernetes RBAC or prove that every workflow is authorized to deploy. [S4]</p>
+<p>The <a href="../labs/39-44-delivery/workflow.example.yaml">example workflow</a> asks only for repository read access. It downloads a pinned Helm binary from the official release server, checks the published checksum, lints and renders the public chart. It contains <strong>no deployment job, cloud identity, image push or production secret</strong>. It is stored outside <code>.github/workflows</code>, so it is an inactive teaching example.</p>
+<h2 id="5--offline-lab-reject-an-identity-mismatch">5 · Offline lab: reject an identity mismatch</h2>
+<pre><code class="language-bash">python3 scripts/verify-delivery-lessons.py
+</code></pre>
+<p>The verifier creates synthetic source/artifact records and checks that the promoted digest equals the digest that passed its teaching gate. It accepts the unchanged record and rejects a changed digest. This is an equality-policy exercise, <strong>not</strong> a registry build, signature verification, provenance attestation or a hosted CI run.</p>
+<p>Inspect <a href="../labs/39-44-delivery/workflow.example.yaml">the workflow example</a> and answer:</p>
+<ol>
+<li>Which event starts the job, and which chart path is covered?</li>
+<li>Which Helm version and runner architecture does the installation step assume?</li>
+<li>What result does lint/render provide, and what does it leave untested?</li>
+<li>Where would an image-build record and environment-promotion review belong?</li>
+<li>Which single actor would change the target cluster&#39;s desired state?</li>
+</ol>
+<p>The example uses an action version tag for readability. Before adopting it, review and pin the selected action revision according to your repository&#39;s workflow policy. The example&#39;s tool checksum verifies the downloaded archive against the vendor&#39;s published checksum; the equality exercise does not establish the trustworthiness of that vendor or your entire build chain.</p>
+<h2 id="6--verify-each-later-milestone">6 · Verify each later milestone</h2>
+<p>A pipeline should not collapse all success signals into “deployment finished”:</p>
+<pre><code class="language-text">job accepted
+→ intended artifact and manifest identified
+→ API request accepted
+→ controller observes the new intent
+→ sufficient intended replicas are ready
+→ original user-facing operation succeeds
+→ release decision and evidence recorded
+</code></pre>
+<p>For canary delivery, the next action may be <strong>hold</strong>, not promote. For a rollback, the older artifact must remain compatible with current state. A Job that ran a database migration has side effects outside the Deployment&#39;s template history. Use the evidence and recovery boundaries from Lessons 30–41. [S3, S6]</p>
+<h2 id="7--tradeoffs-and-staff-level-reasoning">7 · Tradeoffs and staff-level reasoning</h2>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Cost or gap</th>
+<th>Related approach</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Repeatable checks</td>
+<td>Slow/noisy gates can block useful changes</td>
+<td>Risk-based, meaningful checks and clear ownership</td>
+</tr>
+<tr>
+<td>Traceable digest</td>
+<td>Identity does not establish provenance or behavior</td>
+<td>Controlled builds, trusted attestations and outcome evidence</td>
+</tr>
+<tr>
+<td>Deployment automation</td>
+<td>Credentials and concurrency expand the operating surface</td>
+<td>Scoped identities, protected environments and serialized ownership</td>
+</tr>
+<tr>
+<td>Automatic recovery</td>
+<td>External effects may be irreversible</td>
+<td>Compatible transitions and an explicit recovery decision</td>
+</tr>
+<tr>
+<td>Generic pipeline template</td>
+<td>Different workloads have different safety needs</td>
+<td>A small platform contract with documented escape paths</td>
+</tr>
+</tbody></table>
+<p>At staff level, define the supported delivery interface and evidence contract. Teams should know which failures stop promotion, who can override a gate, how emergencies change the source of truth, and how a partial deployment is recognized and repaired.</p>
+<h2 id="8--predict-before-checking">8 · Predict before checking</h2>
+<ol>
+<li>Does a green build prove the intended digest runs in the target environment?</li>
+<li>Is a source commit alone sufficient to identify all build outputs?</li>
+<li>Can CI and GitOps safely overwrite the same fields without coordination?</li>
+<li>Does OIDC remove the need to define trust and cluster permissions?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Verify the artifact, deployment and useful operation separately.</li>
+<li>No. Preserve artifact identity and relevant build inputs/evidence.</li>
+<li>No. Define a clear owner for each field and handoff.</li>
+<li>No. It changes credential issuance, not the need for authorization design.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>Offline Helm checks and the <strong>synthetic artifact-identity gate</strong> passed on <strong>28 November 2026</strong>. No image was built or pushed, no hosted workflow was triggered, no credentials were configured, and no deployment pipeline was executed. <a href="../labs/39-44-delivery/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://docs.github.com/en/actions/get-started/understand-github-actions">Understand GitHub Actions</a> — events, jobs, runners and steps.</li>
+<li><strong>[S2]</strong> <a href="https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments">Control deployments</a> — environments, approvals and deployment coordination.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/containers/images/">Kubernetes images</a> — mutable tags and content digests.</li>
+<li><strong>[S4]</strong> <a href="https://docs.github.com/en/actions/concepts/security/openid-connect">OpenID Connect in GitHub Actions</a> — job identity, provider trust and short-lived credentials.</li>
+<li><strong>[S5]</strong> <a href="https://github.com/argoproj/argo-cd/blob/stable/docs/user-guide/auto_sync.md">Official Argo CD automated-sync source</a> — CI source updates and agent-driven deployment.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — revision progress and recovery limits.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0044-gitops.html">GitOps</a> — keep reviewed intent and actual cluster state connected over time.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0042-helm-charts.html" rel="prev">← Previous: Helm charts: package related Kubernetes intent</a><a href="0044-gitops.html" rel="next">Next: GitOps: version intent, pull, reconcile →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

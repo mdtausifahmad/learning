@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Namespaces: scope names inside a shared cluster · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Namespaces: scope names inside a shared cluster</h1></header><p class="import-note">Lesson 8 of 58 · The application model · Prerequisite: <a href="0007-local-cluster-kubectl.html">Lesson 7</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0008-stage-2.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-8">Reading edition</a></p><p><strong>Problem → scope → policy boundaries</strong> · About 25 minutes</p>
+<p><a href="0007-local-cluster-kubectl.html">Previous: local cluster and kubectl</a> · <a href="../index.html">Learning journey</a> · <a href="0009-labels-selectors.html">Next: labels and selectors</a></p>
+<p>Canvas frame <strong>08 · Namespaces — scope names, share a cluster</strong></p>
+<p><strong>Analogy:</strong> A namespace is like a folder that permits the same filename in different places.</p>
+<p><strong>Where it breaks:</strong> Folders do not imply Kubernetes authorization, network isolation, or dedicated machines.</p>
+<p><strong>Web thread:</strong> The same <code>web</code> Deployment name can exist in the development and production-named learning namespaces. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-02">stage map</a></p>
+<h2 id="1--the-problem-two-teams-both-need-web">1 · The problem: two teams both need <code>web</code></h2>
+<p>Development and production each need a Deployment called <code>web</code>. A single global naming convention could produce <code>development-team-a-web</code> and <code>production-team-a-web</code>, but every client and operator must interpret that convention consistently. We also want to target access rules, resource budgets, and lists at the appropriate environment.</p>
+<p>Kubernetes namespaces provide a <strong>scope for names of namespaced resources</strong>. <code>visual-dev/deployments/web</code> and <code>visual-prod/deployments/web</code> can coexist in the same cluster. They are different objects with different UIDs. A namespace is an API organization and policy attachment mechanism; the machines remain shared unless you deliberately design otherwise. [S1, S2]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 8"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Namespace dev</strong>Namespace dev, name web</div><div class="trace-actor"><strong>2. Namespace prod</strong>Namespace prod, name web</div><div class="trace-actor"><strong>3. API identity</strong>Deployment.apps/dev/web ≠ prod/web</div><div class="trace-actor"><strong>4. Shared machines</strong>Both may run on Node A</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Create dev/web">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Create prod/web">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Address precisely">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Inspect the boundary">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A namespace scopes many API resource names.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Namespace dev: Create dev/web.</strong> Namespace dev, name web. A namespace scopes many API resource names.</li><li><strong>Namespace prod: Create prod/web.</strong> Namespace prod, name web. The same name can identify a different object in another namespace.</li><li><strong>API identity: Address precisely.</strong> Deployment.apps/dev/web ≠ prod/web. Namespace is part of namespaced object identity, while some resources are cluster-scoped.</li><li><strong>Shared machines: Inspect the boundary.</strong> Both may run on Node A. Namespace separation alone is neither a network firewall nor a dedicated machine boundary.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":8,"actors":["Namespace dev","Namespace prod","API identity","Shared machines"],"steps":[{"actor":0,"title":"Create dev/web","state":"Namespace dev, name web","why":"A namespace scopes many API resource names."},{"actor":1,"title":"Create prod/web","state":"Namespace prod, name web","why":"The same name can identify a different object in another namespace."},{"actor":2,"title":"Address precisely","state":"Deployment.apps/dev/web ≠ prod/web","why":"Namespace is part of namespaced object identity, while some resources are cluster-scoped."},{"actor":3,"title":"Inspect the boundary","state":"Both may run on Node A","why":"Namespace separation alone is neither a network firewall nor a dedicated machine boundary."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/08-namespaces.png" alt="Namespaces diagram: a shared API server holds visual-dev and visual-prod objects with the same Deployment name; Pods from both logical scopes can execute on one shared node."></details>
+<p><a href="../diagrams/08-namespaces.png">Full-size diagram</a> · <a href="../diagrams/08-namespaces.svg">Vector SVG</a> · <a href="../diagrams/08-namespaces.excalidraw">Editable frame</a></p>
+<p>Read the two blue namespace boxes as logical API scopes. The green Node below them is a separate placement boundary. Those boxes do not allocate a Node per namespace or demonstrate network isolation.</p>
+<h2 id="2--what-a-namespace-changes">2 · What a namespace changes</h2>
+<p>Within one cluster, an API object&#39;s address uses its API group, resource type, namespace when applicable, and name. Names must be unique for the resource within its namespace. A namespaced object belongs to one namespace; namespaces do not nest. API versions are representations of the resource, as covered in <a href="0006-api-objects-spec-status.html">Lesson 06</a>. [S1]</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Scope</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment, Pod, Service, ConfigMap</td>
+<td>Namespaced</td>
+<td><code>visual-dev/web</code> and <code>visual-prod/web</code> can coexist for the same kind</td>
+</tr>
+<tr>
+<td>Node, PersistentVolume, Namespace</td>
+<td>Cluster</td>
+<td>A Node is not owned by a workload&#39;s namespace</td>
+</tr>
+</tbody></table>
+<p>Create a namespace by applying a manifest:</p>
+<pre><code class="language-yaml">apiVersion: v1
+kind: Namespace
+metadata:
+  name: visual-dev
+</code></pre>
+<p>Apply it with <code>kubectl apply -f namespace.yaml</code>. The Namespace resource itself is cluster-scoped; a <code>-n</code> flag does not turn a cluster-scoped resource into a namespaced one. Inspect API discovery rather than guessing. From the repository root, after sourcing the lab helper:</p>
+<pre><code class="language-bash">k api-resources --namespaced=true
+k api-resources --namespaced=false
+</code></pre>
+<p>[S1]</p>
+<h3 id="defaults-are-client-convenience">Defaults are client convenience</h3>
+<p>A kubeconfig context groups a cluster, user, and namespace default. An explicit <code>-n visual-dev</code> selects that operation&#39;s namespace. If no namespace is selected, ordinary namespaced operations normally use <code>default</code>. Choosing a namespace does not grant access to it. Authorization still evaluates the request. [S1, S3]</p>
+<p>Kubernetes starts with <code>default</code>, <code>kube-system</code>, <code>kube-public</code>, and <code>kube-node-lease</code>. These have different purposes. Avoid using the <code>kube-</code> prefix for your own namespaces. The name <code>kube-public</code> is not a general instruction to publish application data; inspect access policy and the documented system conventions. [S1]</p>
+<h3 id="scope-affects-object-references">Scope affects object references</h3>
+<p>A Pod&#39;s ordinary ConfigMap reference refers to a ConfigMap in its own namespace. This lesson uses namespace scope to distinguish API objects; workload discovery and network access have separate mechanisms covered later. [S1]</p>
+<h2 id="3--architecture-fit-share-the-api-and-the-machines">3 · Architecture fit: share the API and the machines</h2>
+<p>A namespaced API path looks like:</p>
+<pre><code class="language-text">/apis/apps/v1/namespaces/visual-dev/deployments/web
+/apis/apps/v1/namespaces/visual-prod/deployments/web
+</code></pre>
+<p>Both requests go to the cluster&#39;s API server. Controllers observe the appropriate resources, and the scheduler can place Pods from either namespace on a suitable Node. The Namespace object does not create a separate API server, scheduler, network stack, or physical capacity pool. [S1, S2]</p>
+<p>Keep separate a scope where policies can be attached and the policies and infrastructure that enforce isolation.</p>
+<h2 id="4--lab-same-resource-name-distinct-objects">4 · Lab: same resource name, distinct objects</h2>
+<p>Prerequisite: the local cluster from <a href="0007-local-cluster-kubectl.html">Lesson 07</a>. From the repository root, source the helper in each terminal; it supplies the lab&#39;s dedicated kubeconfig and context:</p>
+<pre><code class="language-bash">source labs/08-12-application/env.sh
+k config current-context
+k apply -f &quot;$COURSE_LAB/namespaces.yaml&quot;
+k apply -f &quot;$COURSE_LAB/web-dev.yaml&quot; -f &quot;$COURSE_LAB/web-prod.yaml&quot;
+k -n visual-dev rollout status deployment/web --timeout=120s
+k -n visual-prod rollout status deployment/web --timeout=120s
+</code></pre>
+<p>The files declare two <code>web</code> Deployments: two replicas in development and one in the production-named <strong>learning namespace</strong>. This is still a local lab, not a real production environment.</p>
+<pre><code class="language-bash">k -n visual-dev get deployment/web -o custom-columns=NAME:.metadata.name,UID:.metadata.uid
+k -n visual-prod get deployment/web -o custom-columns=NAME:.metadata.name,UID:.metadata.uid
+k get deployments -A
+k -n visual-dev get pods -o wide
+k -n visual-prod get pods -o wide
+k api-resources --namespaced=false
+k get pods -A -l app=web
+</code></pre>
+<p>Predict the Node column. Our single-node cluster places both environments&#39; Pods on the same Node. The namespaced object identity is separate even though execution shares a machine.</p>
+<p><code>-A</code> lists across namespaces when permitted. It is a query scope, not a bypass for authorization. A command without <code>-n</code> does not automatically search every namespace for a matching name.</p>
+<p>The manifests are safe to reapply for this lab. Later lessons change the development Pod template; reapplying <code>web-dev.yaml</code> requests template A again and can initiate a rollout back to that template.</p>
+<h2 id="5--tradeoffs-and-the-mechanisms-that-address-them">5 · Tradeoffs and the mechanisms that address them</h2>
+<table>
+<thead>
+<tr>
+<th>What namespaces solve</th>
+<th>What remains</th>
+<th>Related mechanism and limit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name collisions and coarse organization</td>
+<td>Users may still have broad access</td>
+<td><strong>RBAC</strong> controls authorization; namespace creation alone does not create suitable RoleBindings. [S3]</td>
+</tr>
+<tr>
+<td>A scope for traffic policy</td>
+<td>Pods can normally communicate across namespace boundaries when networking permits</td>
+<td><strong>NetworkPolicy</strong>, with an enforcing network plugin, expresses allowed traffic. Namespace names do not establish those rules. [S4]</td>
+</tr>
+<tr>
+<td>A scope for budgets</td>
+<td>Workloads still compete for shared hardware</td>
+<td><strong>ResourceQuota, LimitRange, requests/limits, and placement policy</strong> address different controls; a quota is not dedicated physical capacity. [S5]</td>
+</tr>
+<tr>
+<td>One simple partitioning dimension</td>
+<td>Objects need overlapping groupings such as app, tier, owner, release</td>
+<td><strong>Labels and selectors</strong> provide additional dimensions. [S1]</td>
+</tr>
+<tr>
+<td>Separation within one cluster</td>
+<td>Control-plane, node, and platform failures can cross that logical boundary</td>
+<td><strong>Separate clusters and failure-domain design</strong> can provide stronger separation, with higher operational cost.</td>
+</tr>
+</tbody></table>
+<p>Use a namespace for a meaningful management or policy scope: a team, environment, or tenant boundary with explicit rules. Use labels for dimensions that should overlap. Creating a namespace for every application version usually adds management work where a label would suffice. [S1]</p>
+<h3 id="deletion-is-a-lifecycle-operation">Deletion is a lifecycle operation</h3>
+<p>Deleting a namespace requests deletion of its namespaced contents. It is asynchronous; finalization or remaining resources can keep it <code>Terminating</code>. This affects all the resources you placed there. Keep <code>visual-dev</code> and <code>visual-prod</code> for the next lessons. Do not use namespace deletion to remove one accidental Pod. [S2]</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Can a Node named <code>worker-1</code> exist independently in each namespace?</li>
+<li>Does <code>visual-dev</code> prevent its Pods from reaching <code>visual-prod</code>?</li>
+<li>If you move a command&#39;s <code>-n</code> from development to production, have you moved the existing Deployment?</li>
+<li>How would you find all <code>web</code> applications across environments without creating another namespace?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Nodes are cluster-scoped.</li>
+<li>Namespace creation alone does not provide that network isolation; policy and enforcement matter.</li>
+<li>No. You changed the request scope. Existing objects retain their identity and namespace.</li>
+<li>Label the relevant resources consistently and query the appropriate resource type across namespaces, with suitable permissions.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p>The two <code>web</code> Deployments have distinct UIDs, while their Pods can share a Node. This demonstrates name scoping, not security or resource isolation.</p>
+<p><a href="../labs/08-12-application/verification.json">Recorded lab checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/">Namespaces</a> — scope, discovery, defaults, initial namespaces, and DNS.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/tasks/administer-cluster/namespaces/">Share a cluster with namespaces</a> — namespace lifecycle and organization.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/reference/access-authn-authz/rbac/">RBAC</a> and <a href="https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/">kubeconfig</a> — authorization and request context.</li>
+<li><strong>[S4]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/">NetworkPolicy</a> — traffic policy and enforcement requirements.</li>
+<li><strong>[S5]</strong> <a href="https://kubernetes.io/docs/concepts/policy/resource-quotas/">Resource quotas</a> — resource-policy scope and limits.</li>
+<li><strong>[S6]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/configmap/">ConfigMaps</a> and <a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/">DNS for Services and Pods</a> — references and qualified Service names.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0009-labels-selectors.html">labels and selectors</a> — find changing sets of objects without tracking their generated names.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Ownership, query membership, placement, identity and readiness answer different questions.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0007-local-cluster-kubectl.html" rel="prev">← Previous: Local cluster setup and kubectl: provision, target, observe</a><a href="0009-labels-selectors.html" rel="next">Next: Labels and selectors: describe objects, choose a set →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

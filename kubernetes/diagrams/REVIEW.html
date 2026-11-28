@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Original diagram refinement · 22 November 2026 · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Original diagram refinement · 22 November 2026</h1></header><h1 id="original-diagram-refinement--22-november-2026">Original diagram refinement · 22 November 2026</h1>
+<p>The lesson diagrams now use the detailed style from the supplied <a href="sources/diagram_kubernetes.excalidraw">diagram_kubernetes.excalidraw</a>. This source copy is byte-for-byte identical to the file supplied from Documents. The earlier compact replacements are retained in a <a href="backups/compact-review.excalidraw">backup</a>.</p>
+<p>All <strong>29 original lesson frames, 1,911 elements, 1,190 text elements and 99 embedded icons</strong> are preserved. The component roles, architecture boundaries, problem/solution sequence, examples, mechanism explanations, tradeoffs, exercises and source notes remain in the diagrams. Text content is unchanged apart from line breaks. Colors and arrowhead direction are preserved.</p>
+<p>The refinements address specific spacing and text-fit problems. Supporting native text smaller than 18 px is now 18 px. A few captions were moved, text areas were widened or rewrapped, three card rows received more vertical space, and two local-cluster arrows were rerouted around labels. Frames retain their original 1640 px width and detailed vertical layout; the canvas follows the original single-column order with spacing between lessons. Frame names and IDs follow the repository&#39;s 01–29 lesson numbering. The two existing 00a/00b reference frames retain all 88 original elements unchanged.</p>
+<p>Every lesson has a PNG at <strong>3280 px wide</strong>, a self-contained SVG with Excalifont and embedded icons, and an editable Excalidraw scene. The <a href="kubernetes-learning.excalidraw">saved learning canvas</a> and the 08–12, 13–19 and 20–29 bundles contain the same lesson elements as the individual files. Historical live-canvas screenshots remain unchanged; the refined deliverables are the saved local scenes and exports.</p>
+<h2 id="review-by-lesson">Review by lesson</h2>
+<p>Click a lesson to inspect its image. SVGs use the same basename; every Markdown lesson links to both its SVG and editable scene. Element counts include the native frame, text, shapes, arrows and icons.</p>
+<table>
+<thead>
+<tr>
+<th>Lesson / image</th>
+<th>Preserved structure and targeted repairs</th>
+<th align="right">Elements</th>
+<th>Editable source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="01-what-kubernetes-does.png">01-what-kubernetes-does</a></td>
+<td>Restored the complete component view and replacement snapshots; repositioned two connection labels.</td>
+<td align="right">94</td>
+<td><a href="01-what-kubernetes-does.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="02-containers-images-registries.png">02-containers-images-registries</a></td>
+<td>Restored packaging, distribution, runtime and tradeoff views; added clearance around captions.</td>
+<td align="right">88</td>
+<td><a href="02-containers-images-registries.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="03-pods.png">03-pods</a></td>
+<td>Restored control-plane context, Pod containment, volume sharing, replication and recovery panels.</td>
+<td align="right">75</td>
+<td><a href="03-pods.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="04-nodes-clusters.png">04-nodes-clusters</a></td>
+<td>Restored Node roles, failure recovery, local capacity and tradeoffs; enlarged source text.</td>
+<td align="right">75</td>
+<td><a href="04-nodes-clusters.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="05-control-plane-components.png">05-control-plane-components</a></td>
+<td>Restored the API hub, controllers, scheduler, etcd, cloud integration and failure panels; moved a caption.</td>
+<td align="right">107</td>
+<td><a href="05-control-plane-components.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="06-api-objects-spec-status.png">06-api-objects-spec-status</a></td>
+<td>Restored the API object, reporting actors, four snapshots and identity fields; repaired spec-panel padding.</td>
+<td align="right">106</td>
+<td><a href="06-api-objects-spec-status.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="07-local-cluster-kubectl.png">07-local-cluster-kubectl</a></td>
+<td>Restored the nested Mac/VM/kind architecture and command panels; repaired client-box padding and API arrows.</td>
+<td align="right">106</td>
+<td><a href="07-local-cluster-kubectl.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="08-namespaces.png">08-namespaces</a></td>
+<td>Restored shared API and namespace/Node relationships; moved a placement label and expanded a tradeoff row.</td>
+<td align="right">59</td>
+<td><a href="08-namespaces.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="09-labels-selectors.png">09-labels-selectors</a></td>
+<td>Restored selector examples and explanation panels; widened two text areas within their existing cards.</td>
+<td align="right">58</td>
+<td><a href="09-labels-selectors.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="10-deployments-replicasets.png">10-deployments-replicasets</a></td>
+<td>Restored ownership, revision and rollout panels; widened one text area within its existing card.</td>
+<td align="right">65</td>
+<td><a href="10-deployments-replicasets.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="11-pod-lifecycle.png">11-pod-lifecycle</a></td>
+<td>Restored phases, container state and lifecycle panels; wrapped long text and expanded the mechanism row.</td>
+<td align="right">58</td>
+<td><a href="11-pod-lifecycle.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="12-probes-readiness.png">12-probes-readiness</a></td>
+<td>Restored the three probes, ordinary Service path and all explanation panels; enlarged small labels.</td>
+<td align="right">68</td>
+<td><a href="12-probes-readiness.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="13-pod-networking.png">13-pod-networking</a></td>
+<td>Restored both Node/Pod views and tradeoffs; wrapped long text and expanded the mechanism row.</td>
+<td align="right">55</td>
+<td><a href="13-pod-networking.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="14-services-endpointslices.png">14-services-endpointslices</a></td>
+<td>Restored the controller, API records, separate traffic path and tradeoffs; enlarged the watch caption.</td>
+<td align="right">63</td>
+<td><a href="14-services-endpointslices.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="15-dns.png">15-dns</a></td>
+<td>Restored resolver/API relationships, separate connection flow, record types and tradeoffs.</td>
+<td align="right">60</td>
+<td><a href="15-dns.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="16-gateway-ingress.png">16-gateway-ingress</a></td>
+<td>Restored both routing APIs and supporting panels; lifted two class captions clear of their borders.</td>
+<td align="right">57</td>
+<td><a href="16-gateway-ingress.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="17-networkpolicy.png">17-networkpolicy</a></td>
+<td>Restored client cases, peer matching, selected backends, mechanisms and tradeoffs.</td>
+<td align="right">53</td>
+<td><a href="17-networkpolicy.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="18-configmaps.png">18-configmaps</a></td>
+<td>Restored environment/projected-volume/subPath comparisons, reload rules and tradeoffs.</td>
+<td align="right">52</td>
+<td><a href="18-configmaps.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="19-secrets.png">19-secrets</a></td>
+<td>Restored writer, storage, delivery and access boundaries, rotation and tradeoff explanations.</td>
+<td align="right">61</td>
+<td><a href="19-secrets.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="20-requests-limits.png">20-requests-limits</a></td>
+<td>Restored placement arithmetic, runtime enforcement, units, defaults and tradeoff explanations.</td>
+<td align="right">50</td>
+<td><a href="20-requests-limits.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="21-qos-eviction.png">21-qos-eviction</a></td>
+<td>Restored QoS classes, three interruption paths, pressure reasoning and tradeoffs.</td>
+<td align="right">53</td>
+<td><a href="21-qos-eviction.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="22-scheduling.png">22-scheduling</a></td>
+<td>Restored scheduling stages, Node examples and preemption limits; wrapped one long stage label.</td>
+<td align="right">63</td>
+<td><a href="22-scheduling.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="23-affinity-topology.png">23-affinity-topology</a></td>
+<td>Restored all three placement tools, the zone-skew example and the tradeoff panels.</td>
+<td align="right">57</td>
+<td><a href="23-affinity-topology.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="24-taints-tolerations.png">24-taints-tolerations</a></td>
+<td>Restored taint eligibility, remaining checks, effects and dedication tradeoffs.</td>
+<td align="right">53</td>
+<td><a href="24-taints-tolerations.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="25-persistent-storage.png">25-persistent-storage</a></td>
+<td>Restored Pod/PVC/PV/backend relationships, provisioning, lifetime/access-mode notes and tradeoffs.</td>
+<td align="right">56</td>
+<td><a href="25-persistent-storage.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="26-statefulsets.png">26-statefulsets</a></td>
+<td>Restored both ordinal members, separate PVCs, DNS identity, ordering, retention and tradeoffs.</td>
+<td align="right">51</td>
+<td><a href="26-statefulsets.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="markdown/27-jobs.png">27-jobs</a></td>
+<td>Restored indexed attempts, completion/retry controls and tradeoffs; widened a heading slightly.</td>
+<td align="right">51</td>
+<td><a href="27-jobs.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="markdown/28-cronjobs.png">28-cronjobs</a></td>
+<td>Restored schedule-to-outcome stages, three controls, imperfect triggering and tradeoffs.</td>
+<td align="right">61</td>
+<td><a href="28-cronjobs.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="markdown/29-daemonsets.png">29-daemonsets</a></td>
+<td>Restored eligible-Node coverage, scheduling/rollout details, cost and tradeoff panels.</td>
+<td align="right">56</td>
+<td><a href="29-daemonsets.excalidraw">Edit</a></td>
+</tr>
+</tbody></table>
+<h2 id="verified">Verified</h2>
+<ul>
+<li>Visually reviewed all 29 final exports and inspected the Pods lesson at 940 px reading width.</li>
+<li>Chromium measured every rendered text line with the embedded font: no text overflow, clipping, overlapping text, box-edge crossings, or arrows crossing labels.</li>
+<li>Compared original and refined elements: no lesson elements or icons were removed, and all text content, colors and arrowhead directions were preserved. Only whitespace wrapping and layout/font-size corrections changed.</li>
+<li>Verified unique IDs, frame membership, native text font family 5, minimum native font size 18 px, embedded icon assets and PNG dimensions.</li>
+<li>Compared individual lesson elements with the master and all three bundles: exact matches.</li>
+<li>Checked that all 88 reference elements, existing icon files, historical live-canvas screenshots and the earlier lesson-builder scripts remain unchanged.</li>
+<li>The source file supplied in Documents is unchanged. Its repository copy has the same SHA-256 hash, recorded with the counts in <a href="layout-checks.json">layout-checks.json</a>.</li>
+</ul>
+<p>This is a visual refinement of the existing teaching material. The recorded cluster experiments were not rerun.</p>
+<h2 id="edit-and-regenerate">Edit and regenerate</h2>
+<p>Drag <a href="kubernetes-learning.excalidraw">kubernetes-learning.excalidraw</a>, or an individual lesson scene, into <a href="https://excalidraw.com/">Excalidraw</a> to edit it.</p>
+<p>The unchanged input is <a href="sources/diagram_kubernetes.excalidraw">sources/diagram_kubernetes.excalidraw</a>. Individual corrections are recorded by original element ID in <a href="layout-adjustments.json">layout-adjustments.json</a>; coordinates <code>dx</code> and <code>dy</code> are offsets relative to that source. After changing a correction, run from the repository root:</p>
+<pre><code class="language-bash">python3 scripts/build-reviewed-diagrams.py
+node scripts/render-diagram-pngs.mjs
+</code></pre>
+<p>The Node command needs Playwright and Chromium installed. If Playwright is outside the repository, set <code>NODE_PATH</code> to its <code>node_modules</code> directory. The renderer also refreshes the PNG path actually embedded by each lesson. Lessons 27–29 use fresh assets in <code>diagrams/markdown/</code> so previews do not reuse their earlier image URLs. <code>--measure-only</code> runs layout checks without writing PNGs; <code>--only=03,07</code> restricts a run to selected lesson numbers. Set <code>DIAGRAM_QA_REPORT</code> to save findings as JSON and <code>DIAGRAM_METRICS</code> to save the measured text bounds. Neither command contacts a Kubernetes cluster.</p>
+<p>The builder preserves original text and elements, applies the explicit layout corrections, keeps inter-frame spacing, updates the individual scenes, master and bundles, and exports SVGs through <a href="../lab-tools/render-excalidraw-svg.py">render-excalidraw-svg.py</a>. The older lesson builders are retained; run the reviewed builder last if they are used.</p>
+<p>Excalifont is bundled from the <a href="https://github.com/excalidraw/excalidraw/tree/master/packages/excalidraw/fonts/Excalifont">official Excalidraw source</a> under the <a href="fonts/OFL.txt">SIL Open Font License</a>. Icon provenance remains documented in <a href="icons/index.html">icons/README.md</a>.</p>
+<h2 id="synthesis-diagrams">Synthesis diagrams</h2>
+<p>The four synthesis pages now embed Excalidraw illustrations in place of their Mermaid blocks. Their surrounding explanations and prediction exercises are retained. The new views use the existing icon assets, Excalifont and the lesson color palette.</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Visual focus</th>
+<th align="right">Native elements</th>
+<th>Editable source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../reference/0001-01-07-synthesis.html">01–07</a></td>
+<td>API state, scheduler binding, Node execution and status; a bare Pod has no replacement controller.</td>
+<td align="right">49</td>
+<td><a href="01-07-synthesis.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="../reference/0002-08-12-synthesis.html">08–12</a></td>
+<td>Separate namespace ownership chains, shared host placement and kubelet probe observations.</td>
+<td align="right">65</td>
+<td><a href="08-12-synthesis.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="../reference/0003-13-19-synthesis.html">13–19</a></td>
+<td>Separate DNS, API watches and application traffic, plus external routing, configuration and policy.</td>
+<td align="right">59</td>
+<td><a href="13-19-synthesis.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td><a href="../reference/0004-20-29-synthesis.html">20–29</a></td>
+<td>Resource intent, placement and conditional Node-failure recovery for a Deployment-managed Pod.</td>
+<td align="right">58</td>
+<td><a href="20-29-synthesis.excalidraw">Edit</a></td>
+</tr>
+</tbody></table>
+<p>Total: <strong>4 frames and 231 editable elements</strong>. The <a href="synthesis-overviews.excalidraw">synthesis bundle</a> contains all four. The same frames are appended after the lessons in the saved master canvas. All 1,999 previously existing elements remain unchanged.</p>
+<p>Build these views with <code>python3 scripts/build-synthesis-diagrams.py</code>, then export and measure only these four with <code>node scripts/render-diagram-pngs.mjs --synthesis</code>. The reviewed lesson builder also regenerates them automatically so a later lesson rebuild retains the synthesis views. PNGs, self-contained SVGs and editable sources share each synthesis page&#39;s basename. Layout and preservation results are recorded in <a href="synthesis-checks.json">synthesis-checks.json</a>.</p>
+<h2 id="delivery-lessons-3944--28-november-2026">Delivery lessons 39–44 · 28 November 2026</h2>
+<p>Six new native frames contain <strong>298 editable elements</strong>, all new text in Excalifont (family 5). Each lesson has an embedded native Excalidraw 1640 × 1800 PNG, matching editable scene and self-contained SVG. Each actual frame was visually inspected before export; browser reload preserved the full live scene. <a href="39-44-delivery-concepts.excalidraw">Six-frame bundle</a> · <a href="39-44-delivery-integrity.json">Integrity report</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th align="right">Elements</th>
+<th>Editable source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>39 · Strategy selection</td>
+<td align="right">43</td>
+<td><a href="39-deployment-strategies.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>40 · Canary release</td>
+<td align="right">53</td>
+<td><a href="40-canary-release.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>41 · Blue/green releases</td>
+<td align="right">49</td>
+<td><a href="41-blue-green.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>42 · Helm charts</td>
+<td align="right">48</td>
+<td><a href="42-helm-charts.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>43 · CI/CD integration</td>
+<td align="right">53</td>
+<td><a href="43-cicd-integration.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>44 · GitOps</td>
+<td align="right">52</td>
+<td><a href="44-gitops.excalidraw">Edit</a></td>
+</tr>
+</tbody></table>
+<p>Both earlier layouts were preserved independently. The canonical master extends 2,686 elements to 2,984 and 50 frames; the historical live canvas extends 2,455 to 2,753 and 46 frames. Canonical new frames are translated into its reading column; their relative layout and content match the browser exports. Existing elements and image assets remain unchanged. The PNGs retain the native embedded scene at its live coordinates; the standalone editable files use canonical coordinates.</p>
+<p><code>scripts/build-delivery-concepts.py</code> writes drafts under <code>diagrams/drafts/39-44-delivery/</code> and does not overwrite reviewed native exports. Export only a selected lesson&#39;s SVG with <code>python3 scripts/render-excalidraw-svg.py diagrams/39-deployment-strategies.excalidraw</code>. The older reviewed builder targets the original 29-lesson source; do not use it to regenerate this expanded master. The <a href="../labs/39-44-delivery/verification.json">delivery lab record</a> separates offline evidence from unrun cluster/controller experiments.</p>
+<h2 id="staff-engineering-lessons-4552--28-november-2026">Staff engineering lessons 45–52 · 28 November 2026</h2>
+<p>Eight new native frames contain <strong>383 editable elements</strong> with all text in Excalifont (family 5) and seven embedded Kubernetes icons. Each frame has a native <strong>1640 × 1800 PNG</strong>, a Markdown image copy, a self-contained SVG and an individual editable scene. All eight were visually inspected in Excalidraw, exported and preserved after browser reload. <a href="45-52-staff-concepts.excalidraw">Eight-frame bundle</a> · <a href="45-52-staff-integrity.json">Integrity report</a> · <a href="45-52-staff-layout.json">Layout report</a> · <a href="45-52-staff-artifact-checks.json">Artifact checks</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th align="right">Elements</th>
+<th>Editable source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>45 · Control plane and etcd resilience</td>
+<td align="right">54</td>
+<td><a href="45-control-plane-resilience.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>46 · Backup/restore and disaster recovery</td>
+<td align="right">48</td>
+<td><a href="46-backup-disaster-recovery.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>47 · Upgrades and API compatibility</td>
+<td align="right">47</td>
+<td><a href="47-upgrades-api-compatibility.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>48 · Failure-domain design</td>
+<td align="right">48</td>
+<td><a href="48-failure-domain-design.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>49 · Multi-tenancy</td>
+<td align="right">45</td>
+<td><a href="49-multi-tenancy.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>50 · Capacity and cost</td>
+<td align="right">45</td>
+<td><a href="50-capacity-cost.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>51 · SLOs</td>
+<td align="right">45</td>
+<td><a href="51-slos.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>52 · Platform interfaces and ownership</td>
+<td align="right">51</td>
+<td><a href="52-platform-interfaces-ownership.excalidraw">Edit</a></td>
+</tr>
+</tbody></table>
+<p>The canonical master extends <strong>2,984 → 3,367 elements / 58 frames</strong>; the live scene extends <strong>2,753 → 3,136 / 54</strong>. Both retain their own earlier layouts. Earlier elements and embedded assets are unchanged. Canonical new frames are translated into its reading column with 1900-unit frame spacing; their relative content matches the live exports. PNGs retain their native embedded scenes at live coordinates. Individual editable files and the bundle use canonical coordinates.</p>
+<p>Chromium measured all <strong>391 rendered text lines</strong> across the eight final SVGs and found no layout issues. Validation also checks IDs, frame membership, font family, asset availability, individual/bundle/master agreement, PNG signatures and dimensions, SVG XML, and Markdown targets.</p>
+<p>The new builder <code>scripts/build-staff-concepts.py</code> writes drafts to <code>diagrams/drafts/45-52-staff/</code>. Do not run old builders against the expanded master: they target earlier course baselines. To regenerate a selected SVG, use <code>python3 scripts/render-excalidraw-svg.py diagrams/45-control-plane-resilience.excalidraw</code>. To measure only this stage, use <code>node scripts/render-diagram-pngs.mjs --only=45,46,47,48,49,50,51,52 --measure-only</code> with the dependency path described above.</p>
+<p><a href="../labs/45-52-staff/verification.json">Staff verification</a> records eight passing offline models/public-file checks. These are not live HA, etcd restore, upgrade, zone-loss, tenant isolation, cloud billing or alert-delivery tests. Security and extension remain deferred as requested.</p>
+<h2 id="security-and-extension-lessons-5358--28-november-2026">Security and extension lessons 53–58 · 28 November 2026</h2>
+<p>Six new native frames contain <strong>289 editable elements</strong>, including seven embedded Kubernetes icons; all new text uses Excalifont (family 5). Every frame was visually inspected in Excalidraw, exported as a native <strong>1640 × 1800 PNG</strong> with an embedded scene, and retained after reload. The individual editable sources and six-frame bundle use canonical coordinates; the PNGs retain the corresponding live coordinates. <a href="53-58-security-extension-concepts.excalidraw">Bundle</a> · <a href="53-58-security-extension-integrity.json">Integrity</a> · <a href="53-58-security-extension-layout.json">Layout</a> · <a href="53-58-security-extension-artifact-checks.json">Artifact checks</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th align="right">Elements</th>
+<th>Editable source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>53 · ServiceAccounts and authentication</td>
+<td align="right">49</td>
+<td><a href="53-serviceaccounts-authentication.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>54 · RBAC</td>
+<td align="right">47</td>
+<td><a href="54-rbac.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>55 · Pod security</td>
+<td align="right">48</td>
+<td><a href="55-pod-security.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>56 · Admission and policy</td>
+<td align="right">48</td>
+<td><a href="56-admission-policy.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>57 · CRDs</td>
+<td align="right">49</td>
+<td><a href="57-crds.excalidraw">Edit</a></td>
+</tr>
+<tr>
+<td>58 · Custom controllers and operators</td>
+<td align="right">48</td>
+<td><a href="58-controllers-operators.excalidraw">Edit</a></td>
+</tr>
+</tbody></table>
+<p>The canonical master extends <strong>3,367 → 3,656 elements / 64 frames</strong> and live extends <strong>3,136 → 3,425 / 60</strong>. Earlier element properties and embedded assets remain unchanged in each separate layout. New canonical frames retain their native relative geometry and 1900-unit frame spacing. The browser scene was copied again after reload and matched all pre-reload elements.</p>
+<p>Chromium measured <strong>322 rendered text lines</strong> in the final six SVGs and reported zero layout findings. Final artifact checks cover IDs, memberships, fonts, bounds, icon data, native-to-canonical translation, individual/bundle/master agreement, image signatures/dimensions, SVG XML and local Markdown targets.</p>
+<p><code>scripts/build-security-concepts.py</code> writes drafts under <code>diagrams/drafts/53-58-security-extension/</code>; it does not overwrite reviewed exports. Regenerate a selected SVG with <code>python3 scripts/render-excalidraw-svg.py diagrams/53-serviceaccounts-authentication.excalidraw</code>. Measure only this stage with <code>node scripts/render-diagram-pngs.mjs --only=53,54,55,56,57,58 --measure-only</code>, using the dependency path described above. Do not run the old baseline builders against the expanded master.</p>
+<p>The <a href="../labs/53-58-security-extension/verification.json">lab record</a> contains six passing bounded offline exercises. No token issuance, installed RBAC grant, complete PSS/admission enforcement, CRD registration or deployed controller/operator behavior was tested. The dedicated course API refused connection during this stage&#39;s read-only check. Earlier notes that security and extension were deferred describe the preceding stage; lessons 53–58 are now delivered.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="../capstone/README.md" rel="prev">← Previous: Capstone: explain, change and recover web</a><a href="icons/index.html" rel="next">Next: Kubernetes library icons →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

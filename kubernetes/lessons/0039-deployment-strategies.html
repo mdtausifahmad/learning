@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Deployment strategy selection: choose the change contract · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Deployment strategy selection: choose the change contract</h1></header><p class="import-note">Lesson 39 of 58 · Delivery and release decisions · Prerequisite: <a href="0038-node-autoscaling.html">Lesson 38</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0012-stage-6.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-39">Reading edition</a></p><p><strong>Problem → explicit constraints → controlled exposure and recovery</strong> · About 35 minutes</p>
+<p><a href="0038-node-autoscaling.html">Previous: node autoscaling</a> · <a href="../index.html">Learning journey</a> · <a href="0040-canary-release.html">Next: canary release</a></p>
+<p>Canvas frame <strong>39 · Deployment strategies — choose the change contract</strong></p>
+<h2 id="1--the-problem-deploy-the-new-version-leaves-the-risky-decisions-unspecified">1 · The problem: “deploy the new version” leaves the risky decisions unspecified</h2>
+<p><code>web</code> has healthy replicas and a new release is ready. Do we accept an interruption? Can both versions safely use the same database? Must we expose only a small cohort first? How much spare capacity can we afford? What would undo actually recover?</p>
+<p>A <strong>deployment strategy</strong> is the plan for introducing changed execution and exposure under those constraints. The Kubernetes Deployment controller provides Pod replacement mechanisms; routing and delivery systems can compose those mechanisms into a broader release strategy. [S1, S2]</p>
+<p><strong>Analogy:</strong> Renovate a shop by closing it, replacing counters gradually, trialling one counter, or preparing another shop before moving customers.</p>
+<p><strong>Where it breaks:</strong> Both shops may share a stock system. Moving customers back cannot undo incompatible stock records or completed purchases.</p>
+<p><strong>Web thread:</strong> We now choose how the Deployment, readiness, Services, routing, capacity and rollback boundaries from earlier lessons work together.</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 39"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Release constraints</strong>Allowed interruption, headroom, data compatibility</div><div class="trace-actor"><strong>2. Capacity</strong>Rolling uses bounded surge; blue/green duplicates fleet</div><div class="trace-actor"><strong>3. Exposure control</strong>All-at-once or controlled subset</div><div class="trace-actor"><strong>4. Recovery</strong>Known artifact + compatible data + user check</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Define the change contract">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Budget overlap">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Choose who sees change">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Define recovery evidence">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>Choose a strategy from concrete constraints rather than its name.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Release constraints: Define the change contract.</strong> Allowed interruption, headroom, data compatibility. Choose a strategy from concrete constraints rather than its name.</li><li><strong>Capacity: Budget overlap.</strong> Rolling uses bounded surge; blue/green duplicates fleet. Nominal replica counts omit startup, termination and dependency costs.</li><li><strong>Exposure control: Choose who sees change.</strong> All-at-once or controlled subset. Pod rollout mechanics and user traffic exposure are separate controls.</li><li><strong>Recovery: Define recovery evidence.</strong> Known artifact + compatible data + user check. A fast traffic reversal does not automatically reverse persistent side effects.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":39,"actors":["Release constraints","Capacity","Exposure control","Recovery"],"steps":[{"actor":0,"title":"Define the change contract","state":"Allowed interruption, headroom, data compatibility","why":"Choose a strategy from concrete constraints rather than its name."},{"actor":1,"title":"Budget overlap","state":"Rolling uses bounded surge; blue/green duplicates fleet","why":"Nominal replica counts omit startup, termination and dependency costs."},{"actor":2,"title":"Choose who sees change","state":"All-at-once or controlled subset","why":"Pod rollout mechanics and user traffic exposure are separate controls."},{"actor":3,"title":"Define recovery evidence","state":"Known artifact + compatible data + user check","why":"A fast traffic reversal does not automatically reverse persistent side effects."}]}</script></section><section class="live-sim" data-sim="rollout" aria-label="Rolling update budgets"><h3>Rolling update budgets</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/39-deployment-strategies.png" alt="Four delivery choices: Recreate accepts a replacement gap, rolling replacement overlaps versions, a canary limits initial exposure, and blue/green prepares a separate target before cutover."></details>
+<p><a href="../diagrams/markdown/39-deployment-strategies.png">Full-size diagram</a> · <a href="../diagrams/39-deployment-strategies.svg">Vector SVG</a> · <a href="../diagrams/39-deployment-strategies.excalidraw">Editable frame</a></p>
+<h2 id="2--separate-three-controls">2 · Separate three controls</h2>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Concrete question</th>
+<th>Owner or mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Execution replacement</strong></td>
+<td>Which template and how many old/new Pods should exist?</td>
+<td>Deployment and ReplicaSet controllers</td>
+</tr>
+<tr>
+<td><strong>Exposure</strong></td>
+<td>Which ready version receives this request or cohort?</td>
+<td>Service selectors or an implemented routing policy</td>
+</tr>
+<tr>
+<td><strong>Promotion decision</strong></td>
+<td>Is there enough evidence to increase exposure?</td>
+<td>A named human or delivery controller with a defined policy</td>
+</tr>
+</tbody></table>
+<p>A successful rollout does not implement a statistical canary evaluation. A Helm chart does not automatically decide traffic weights. GitOps can reconcile the desired resources for any of these patterns; it still needs an explicit release policy. [S1–S3]</p>
+<p>In the Kubernetes Deployment API, <code>spec.strategy.type</code> has <strong>RollingUpdate</strong> and <strong>Recreate</strong> values; RollingUpdate is the default. <strong>Canary</strong> and <strong>blue/green</strong> are composition patterns, not additional values for that field. Kubernetes documentation describes using multiple Deployments for canary releases. [S1]</p>
+<h2 id="3--compare-options-against-the-actual-constraint">3 · Compare options against the actual constraint</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Useful starting condition</th>
+<th>Main cost</th>
+<th>Recovery question</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recreate</td>
+<td>An interruption is acceptable and workload-version overlap should be avoided</td>
+<td>A replacement gap; startup failures prolong it</td>
+<td>Can the replacement start, and have external writers been coordinated?</td>
+</tr>
+<tr>
+<td>RollingUpdate</td>
+<td>Versions can coexist and gradual replacement is sufficient</td>
+<td>Overlap capacity and compatibility during the rollout</td>
+<td>Can a retained template safely run against current state?</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td>Initial user impact must be bounded and there is meaningful comparison evidence</td>
+<td>Routing, measurement, sample size and promotion logic</td>
+<td>Can exposure be reduced, and what effects already escaped?</td>
+</tr>
+<tr>
+<td>Blue/green</td>
+<td>A separately prepared target should be validated before broad cutover</td>
+<td>Parallel capacity and duplicated environment configuration</td>
+<td>Is blue still compatible with the current data and connection state?</td>
+</tr>
+</tbody></table>
+<p>This table is course design guidance grounded in the mechanisms, not a Kubernetes guarantee that one option is universally safer.</p>
+<p>Recreate terminates the old workload Pods before creating the new generation during an upgrade. Its documented guarantee is scoped to upgrades: ordinary manual Pod deletion follows ReplicaSet replacement behavior. It is not a distributed lock that fences every external writer or proves exclusive database access. [S1]</p>
+<p>Canary limits only what the selected exposure boundary controls. A candidate background consumer might process an entire queue even if its HTTP traffic is tiny. Blue/green separates application fleets, but a shared database, cache or external API can remain a shared failure domain. These are consequences to reason about in the application design.</p>
+<h2 id="4--work-backward-from-a-release-contract">4 · Work backward from a release contract</h2>
+<p>Before choosing a tool, write down:</p>
+<ol>
+<li><strong>Compatibility:</strong> can old and new versions share APIs, data formats, sessions, messages and configuration?</li>
+<li><strong>Exposure:</strong> requests, users, tenants, queue partitions or entire environments—which unit are we controlling?</li>
+<li><strong>Capacity:</strong> can both generations fit, including terminating overlap and dependency connections?</li>
+<li><strong>Evidence:</strong> which useful outcome, observation window and minimum sample justify promotion?</li>
+<li><strong>Stop and recovery:</strong> who acts, what stops, what is restored, and which effects are irreversible?</li>
+</ol>
+<p>For a database change, a useful design exercise is to separate introducing a compatible schema, moving readers/writers, and removing the old contract only after the recovery window closes. This is application migration design; Kubernetes does not perform it merely because a Deployment strategy was selected.</p>
+<h2 id="5--exercise-choose-and-defend-a-strategy">5 · Exercise: choose and defend a strategy</h2>
+<p>Use the <a href="../labs/39-44-delivery/release-plan.html">release worksheet</a>. These are original teaching scenarios:</p>
+<ul>
+<li><strong>Scenario A:</strong> a small internal tool can accept two minutes of downtime, but both application versions must not operate simultaneously. Recreate may fit the workload replacement requirement; identify any external actors that still need coordination.</li>
+<li><strong>Scenario B:</strong> stateless HTTP replicas are compatible, spare capacity is limited, and ordinary replacement is acceptable. Start with a rolling update; define readiness and outcome checks.</li>
+<li><strong>Scenario C:</strong> a payment-path regression could be severe, and enough representative traffic exists to compare versions. Consider canary exposure with a meaningful abort policy. Explain how you contain side effects outside the router.</li>
+<li><strong>Scenario D:</strong> a new fleet needs full pre-cutover validation and enough parallel capacity exists. Consider blue/green; define preview coverage, connection draining and the retirement window.</li>
+</ul>
+<p>There is no single strategy-selection algorithm being tested. Your result is a justified operating contract. The shared verifier tests later lesson fixtures and decision examples, not these architectural judgments:</p>
+<pre><code class="language-bash">python3 scripts/verify-delivery-lessons.py
+</code></pre>
+<h2 id="6--tradeoffs-related-solutions-and-staff-level-reasoning">6 · Tradeoffs, related solutions and staff-level reasoning</h2>
+<p>More gates and environments cost time and capacity. Fewer gates increase reliance on compatibility and recovery. Better routing cannot compensate for missing observability; better observability cannot rewind an irreversible external effect.</p>
+<p>Connect the remaining gaps to their owners: <a href="0040-canary-release.html">canary release</a> controls partial exposure, <a href="0041-blue-green.html">blue/green</a> separates preparation from cutover, <a href="0032-graceful-termination.html">graceful termination</a> handles work in flight, and <a href="0031-rollbacks.html">rollbacks</a> define the template recovery boundary.</p>
+<p>At staff level, review the combined change across application, data, background work and operational ownership. “We use blue/green” is incomplete until the team can explain which boundary changes, which evidence is required, and what can block or invalidate recovery.</p>
+<h2 id="7--predict-before-checking">7 · Predict before checking</h2>
+<ol>
+<li>Is Canary a valid Deployment strategy type?</li>
+<li>Does switching traffic back restore an old database schema?</li>
+<li>Does readiness alone supply a canary promotion decision?</li>
+<li>Can GitOps manage resources for a rolling or canary release?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. It is a pattern built from workloads and exposure controls.</li>
+<li>No. Data recovery has its own contract.</li>
+<li>No. Define useful outcomes and a decision owner.</li>
+<li>Yes. Desired-state reconciliation and exposure strategy answer different questions.</li>
+</ol>
+</details>
+
+<h2 id="evidence-and-limits">Evidence and limits</h2>
+<p>Official sources were consulted on <strong>28 November 2026</strong>. The <a href="../labs/39-44-delivery/verification.json">offline checks</a> passed. The local course API refused connections; no cluster release strategy or production promotion was executed in this batch.</p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> — strategy values, replacement and multiple-Deployment canaries.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/services-networking/service/">Services</a> — stable entry and selected backends.</li>
+<li><strong>[S3]</strong> <a href="https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/">Gateway API traffic splitting</a> — implemented route weights and backend selection.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0040-canary-release.html">Canary release</a> — distinguish candidate capacity from candidate exposure.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Artifact identity, traffic exposure, reconciliation and user success are separate delivery contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0038-node-autoscaling.html" rel="prev">← Previous: Node autoscaling: feasible capacity and cost</a><a href="0040-canary-release.html" rel="next">Next: Canary release: expose a subset, learn, decide →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

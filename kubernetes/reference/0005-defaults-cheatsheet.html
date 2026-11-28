@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kubernetes defaults cheat sheet · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Reference sheets</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Kubernetes defaults cheat sheet</h1></header><h1 id="kubernetes-defaults-cheat-sheet">Kubernetes defaults cheat sheet</h1>
+<p>These are upstream defaults described by the guide, not guaranteed effective values for every cluster. Kubernetes minor version, feature gates, admission policy, and component configuration can change behavior. Verify the admitted object and the cluster&#39;s version when a default matters operationally.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Default or rule of thumb stated in the guide</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Namespace selection</td>
+<td>A namespaced request without an explicit namespace normally uses <code>default</code> in the active context</td>
+<td><a href="../lessons/0008-namespaces.html">08</a></td>
+</tr>
+<tr>
+<td>Deployment rolling update</td>
+<td><code>maxSurge: 25%</code>; <code>maxUnavailable: 25%</code></td>
+<td><a href="../lessons/0010-deployments-replicasets.html">10</a></td>
+</tr>
+<tr>
+<td>Deployment history</td>
+<td><code>revisionHistoryLimit: 10</code></td>
+<td><a href="../lessons/0010-deployments-replicasets.html">10</a></td>
+</tr>
+<tr>
+<td>Deployment progress deadline</td>
+<td><code>progressDeadlineSeconds: 600</code></td>
+<td><a href="../lessons/0010-deployments-replicasets.html">10</a></td>
+</tr>
+<tr>
+<td>Probe timing</td>
+<td><code>initialDelaySeconds: 0</code>, <code>periodSeconds: 10</code>, <code>timeoutSeconds: 1</code>, <code>failureThreshold: 3</code></td>
+<td><a href="../lessons/0012-probes-readiness.html">12</a></td>
+</tr>
+<tr>
+<td>Pod restart policy</td>
+<td><code>Always</code> when omitted for ordinary Pods</td>
+<td><a href="../lessons/0011-pod-lifecycle.html">11</a></td>
+</tr>
+<tr>
+<td>Job retry bound</td>
+<td><code>backoffLimit: 6</code> when not specified</td>
+<td><a href="../lessons/0027-jobs.html">27</a></td>
+</tr>
+<tr>
+<td>CronJob overlap</td>
+<td><code>concurrencyPolicy: Allow</code> when omitted</td>
+<td><a href="../lessons/0028-cronjobs.html">28</a></td>
+</tr>
+<tr>
+<td>CronJob missed schedules</td>
+<td>More than 100 missed schedules can prevent catch-up; <code>startingDeadlineSeconds</code> narrows the interval considered</td>
+<td><a href="../lessons/0028-cronjobs.html">28</a></td>
+</tr>
+<tr>
+<td>Unreachable Node</td>
+<td>Common automatically-added tolerations allow 300 seconds before eviction handling; verify the Pod&#39;s admitted tolerations and controller configuration</td>
+<td><a href="../lessons/0004-nodes-clusters.html">04</a>, <a href="../lessons/0024-taints-tolerations.html">24</a></td>
+</tr>
+</tbody></table>
+<p><strong>How to use this page:</strong> cover the middle column, recall the value and what it affects, then check the linked lesson. A default is not an SLO, a safety guarantee, or proof that your cluster has no admission overrides.</p>
+<p><a href="../index.html">Back to the learning journey</a></p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0004-20-29-synthesis.html" rel="prev">← Previous: Synthesis · Resource decisions and node failure</a><a href="0006-glossary.html" rel="next">Next: Kubernetes guide glossary →</a></div><div class="page-navigation-sections"><a href="../lessons/index.html">Lessons</a><a href="index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

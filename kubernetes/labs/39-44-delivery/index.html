@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lessons 39–44 · Delivery · Kubernetes</title><link rel="stylesheet" href="../../../assets/course/course.css"><link rel="stylesheet" href="../../assets/theme.css"><script src="../../../assets/course/links.js" defer></script><link rel="stylesheet" href="../../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="../../materials.html">Guides and resources</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>Lessons 39–44 · Delivery</h1></header><h1 id="lessons-3944--delivery">Lessons 39–44 · Delivery</h1>
+<p>Six diagram-led lessons connect release strategy, traffic exposure, resource packaging, pipeline handoffs and desired-state reconciliation.</p>
+<table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Exercise</th>
+<th>Verification in this batch</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="../../lessons/0039-deployment-strategies.html">39 · Strategy selection</a></td>
+<td><a href="release-plan.html">Release contract worksheet</a></td>
+<td>Reasoning exercise; no automatic strategy-selection claim</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0040-canary-release.html">40 · Canary release</a></td>
+<td>Separate stable/candidate selectors; optional weighted route; promotion examples</td>
+<td>Selector and original promotion-policy models checked offline</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0041-blue-green.html">41 · Blue/green</a></td>
+<td>Preview green, switch active Service, restore blue</td>
+<td>YAML parsed/reviewed; live cutover unrun</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0042-helm-charts.html">42 · Helm charts</a></td>
+<td>Lint, render overrides, reject bad input</td>
+<td>Real Helm 4.3.2 CLI checks passed offline</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0043-cicd-integration.html">43 · CI/CD</a></td>
+<td>Reject synthetic artifact-identity mismatch; inspect workflow</td>
+<td>Local identity gate checked; hosted workflow unrun</td>
+</tr>
+<tr>
+<td><a href="../../lessons/0044-gitops.html">44 · GitOps</a></td>
+<td>Model drift; optional manual apply; inspect Argo CD template</td>
+<td>In-memory model checked; agent/controller behavior unrun</td>
+</tr>
+</tbody></table>
+<h2 id="current-evidence-28-november-2026">Current evidence: 28 November 2026</h2>
+<p>The dedicated course kubeconfig/context was checked. Its API endpoint refused the connection, so the existing course cluster was stopped/unavailable. No cluster resources were changed in this batch. The previous lessons&#39; cluster results remain historical observations, not evidence that the new delivery exercises ran.</p>
+<p>Offline checks used <strong>Helm v4.3.2+g8346aaa</strong> and Python with PyYAML 6.0.1. The Helm binary was downloaded from the official release server, verified against its published SHA-256 checksum, and placed only in ignored <code>.local/bin/helm</code>. <a href="helm-provenance.json">Tool provenance</a> records its version, source and archive checksum. Reproduce with that release from the <a href="https://github.com/helm/helm/releases/tag/v4.3.2">official Helm project</a>, or deliberately validate a different installed version.</p>
+<pre><code class="language-bash">python3 scripts/verify-delivery-lessons.py
+</code></pre>
+<p>Requires Python 3 with PyYAML and Helm on PATH or in <code>.local/bin/helm</code>. The verifier runs local lint/rendering and models only. It does not contact Kubernetes unless <code>--cluster</code> is explicitly supplied. It overwrites this batch&#39;s <a href="verification.json">verification.json</a> with the new run&#39;s results.</p>
+<p>Verified offline:</p>
+<ul>
+<li>Chart lint passes and default/override values render into the expected Deployment and Service.</li>
+<li>Changing replica count and RELEASE preserves workload/Service selector agreement.</li>
+<li>Negative replicas are rejected by values.schema.json.</li>
+<li>The digest branch renders a digest-qualified reference. Its digest is synthetic: no registry existence or provenance claim follows.</li>
+<li>The broad canary selector includes stable and candidate, while the narrow selector includes only candidate in the model.</li>
+<li>Original canary policy examples return hold for insufficient/stale evidence, abort for regression, and eligible-for-review for an in-policy example.</li>
+<li>A synthetic artifact record with a different digest fails an equality gate.</li>
+<li>A dictionary drift example identifies image/replica differences and illustrates applying desired values. This is not a real GitOps agent.</li>
+<li>Ten top-level example/fixture YAML files parse. This is not Kubernetes admission or hosted workflow validation.</li>
+</ul>
+<p><strong>Unrun:</strong> application requests, cluster cutover, existing connections, weighted Gateway forwarding, Helm release install/upgrade/rollback, image build/push, hosted CI, OIDC/provider credentials, Argo CD sync/health/self-heal/pruning.</p>
+<h2 id="helpers-and-explicit-targets">Helpers and explicit targets</h2>
+<p>Run from the repository root:</p>
+<pre><code class="language-bash">source labs/39-44-delivery/env.sh
+h version --short
+h lint &quot;$COURSE_DELIVERY/chart&quot; --strict
+h template course &quot;$COURSE_DELIVERY/chart&quot; --namespace delivery-lab
+</code></pre>
+<ul>
+<li><code>h</code> uses the workspace Helm binary if available, otherwise Helm on PATH. It supports offline commands.</li>
+<li><code>k</code> always names the earlier course kubeconfig and <code>kind-k8s-visual-lab</code> context.</li>
+<li><code>hc</code> passes that same explicit kubeconfig/context to Helm for optional cluster operations.</li>
+</ul>
+<p>The Helm command documentation consulted was labelled 4.3.1, while release metadata provided 4.3.2. Actual offline checks and CLI help were checked with 4.3.2. The general official chart guide carried a Helm 4 update warning; these lessons verify the subset used instead of assuming every older Helm 3 example still applies.</p>
+<h2 id="optional-cluster-setup-and-experiments">Optional cluster setup and experiments</h2>
+<p>Start the dedicated cluster following <a href="../../lessons/0007-local-cluster-kubectl.html">Lesson 07</a>, then:</p>
+<pre><code class="language-bash">sh labs/39-44-delivery/prepare.sh
+source labs/39-44-delivery/env.sh
+k -n delivery-lab get deployments,pods,services
+python3 scripts/verify-delivery-lessons.py --cluster
+</code></pre>
+<p>The optional verifier checks the exact named single-node course cluster before applying fixtures. Setup changes only <code>delivery-lab</code>: it publishes the public Python code, applies the canary and blue/green workloads plus client, restarts those four Deployments to adopt the source, and waits for them. It resets the shared selector to include stable/candidate and the active selector to blue. It does not reset resources in prior teaching namespaces.</p>
+<p>The optional verifier tests stable/candidate direct paths and shared-Service request eligibility, changes the active selector blue→green, then restores the selector to blue. It does not establish statistical traffic weighting, connection draining, database recovery, production availability or controller-based canary analysis. A preparation failure stops the run; inspect the cluster before retrying.</p>
+<p>Standalone Helm continuation is in Lesson 42; Helm release mutation is not performed by this verifier. The manual declarative drift exercise is in Lesson 44; no Argo CD agent is installed by setup. No cleanup or namespace deletion runs automatically.</p>
+<h2 id="files-that-are-deliberately-examples">Files that are deliberately examples</h2>
+<p>Do not apply the directory as a whole:</p>
+<ul>
+<li><a href="weighted-route.example.yaml">weighted-route.example.yaml</a> requires Gateway API CRDs and a real implemented Gateway. Its 95:5 weights are proportional route intent; they do not exist in an ordinary Service.</li>
+<li><a href="argocd-application.example.yaml">argocd-application.example.yaml</a> requires Argo CD and a reviewed accessible repository/path. The example.invalid URL prevents accidental use as a real source. Auto-sync/selfHeal are enabled in the template; pruning is false. No permissions or credentials are configured here.</li>
+<li><a href="workflow.example.yaml">workflow.example.yaml</a> is outside <code>.github/workflows</code>, so it is inactive. It is a render-only GitHub Actions skeleton targeting a Linux amd64 runner; it downloads/checksums a fixed Helm version. Review action revisions, runner assumptions and workflow policy before adapting it. It neither builds/pushes images nor deploys.</li>
+<li><a href="values-invalid.yaml">values-invalid.yaml</a> intentionally violates the schema and is a negative check.</li>
+</ul>
+<p>The public server is a minimal standard-library teaching fixture, not a production server. The default public Python/BusyBox image tags simplify optional setup; they are not the digest-pinning policy recommended for a controlled production release. Configuration code and its checksum are explicit so the learning example does not pretend a ConfigMap update restarts a Python process automatically.</p>
+<h2 id="official-materials">Official materials</h2>
+<p><a href="official-sources.json">official-sources.json</a> records the official URLs, resolved URLs, statuses and content hashes consulted on 28 November 2026. Kubernetes and Helm documentation supplied the primitive/API/tool facts; the Gateway API project supplied routing weights; GitHub supplied workflow and identity facts; OpenGitOps and Argo CD supplied reconciliation principles and product behavior. Documentation-site 403 responses were handled by reading the projects&#39; official source repositories.</p>
+<p>Decision matrices, numerical promotion thresholds, scenarios, source code and worksheets are original course teaching material. Models and unrun templates are labelled separately from measured tool behavior.</p>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="../30-38-operations/index.html" rel="prev">← Previous: Lessons 30–38 · Safe change and operation</a><a href="release-plan.html" rel="next">Next: Release contract worksheet →</a></div><div class="page-navigation-sections"><a href="../../lessons/index.html">Lessons</a><a href="../../reference/index.html">Reference sheets</a><a href="../../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

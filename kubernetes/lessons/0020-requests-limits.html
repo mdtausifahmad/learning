@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CPU/memory requests and limits · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>CPU/memory requests and limits</h1></header><p class="import-note">Lesson 20 of 58 · Resources, placement and persistence · Prerequisite: <a href="0019-secrets.html">Lesson 19</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-20">Reading edition</a></p><p><strong>Problem → placement budget → runtime boundary</strong> · About 40 minutes</p>
+<p><a href="0019-secrets.html">Previous: Secrets</a> · <a href="../index.html">Learning journey</a> · <a href="0021-qos-eviction.html">Next: QoS and eviction</a></p>
+<p>Canvas frame <strong>20 · CPU &amp; memory — requests and limits</strong></p>
+<p><strong>Analogy:</strong> A request is like reserving a seat; a limit is like a speed limiter once the trip begins.</p>
+<p><strong>Where it breaks:</strong> CPU and memory limits have different enforcement and failure behavior.</p>
+<p><strong>Web thread:</strong> Size <code>web</code> for placement and runtime separately. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-a-shared-machine-has-finite-capacity">1 · The problem: a shared machine has finite capacity</h2>
+<p>Several applications share a Node. One becomes CPU hungry; another allocates memory unexpectedly. How much work should the scheduler admit, and how should the machine constrain a container once it runs?</p>
+<p>Looking at current usage alone is insufficient: an idle application can become busy a moment later. Giving every container an entire machine avoids some contention but wastes capacity. Kubernetes separates <strong>requests</strong>, used when accounting for placement, from <strong>limits</strong>, enforced during execution. These are two different questions. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 20"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Pod request</strong>request 500m CPU; limit 1 CPU</div><div class="trace-actor"><strong>2. Scheduler budget</strong>Node allocatable 2 CPU; 1.7 CPU requested</div><div class="trace-actor"><strong>3. CPU runtime</strong>Demand above 1 CPU → throttling</div><div class="trace-actor"><strong>4. Memory runtime</strong>Memory pressure may cause OOM kill</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Declare budgets">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Count committed requests">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Enforce CPU limit">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Exceed memory boundary">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>A request participates in placement accounting; a limit expresses a runtime boundary.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Pod request: Declare budgets.</strong> request 500m CPU; limit 1 CPU. A request participates in placement accounting; a limit expresses a runtime boundary.</li><li><strong>Scheduler budget: Count committed requests.</strong> Node allocatable 2 CPU; 1.7 CPU requested. A new 500m Pod does not fit by request accounting even if momentary CPU usage is low.</li><li><strong>CPU runtime: Enforce CPU limit.</strong> Demand above 1 CPU → throttling. CPU is compressible; throttling reduces execution opportunity rather than proving an application error.</li><li><strong>Memory runtime: Exceed memory boundary.</strong> Memory pressure may cause OOM kill. Memory enforcement and Node pressure are separate mechanisms. Requests and limits are not end-to-end performance guarantees.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":20,"actors":["Pod request","Scheduler budget","CPU runtime","Memory runtime"],"steps":[{"actor":0,"title":"Declare budgets","state":"request 500m CPU; limit 1 CPU","why":"A request participates in placement accounting; a limit expresses a runtime boundary."},{"actor":1,"title":"Count committed requests","state":"Node allocatable 2 CPU; 1.7 CPU requested","why":"A new 500m Pod does not fit by request accounting even if momentary CPU usage is low."},{"actor":2,"title":"Enforce CPU limit","state":"Demand above 1 CPU → throttling","why":"CPU is compressible; throttling reduces execution opportunity rather than proving an application error."},{"actor":3,"title":"Exceed memory boundary","state":"Memory pressure may cause OOM kill","why":"Memory enforcement and Node pressure are separate mechanisms. Requests and limits are not end-to-end performance guarantees."}]}</script></section><section class="live-sim" data-sim="resources" aria-label="CPU request and limit"><h3>CPU request and limit</h3><p>Enable JavaScript for this live model. The lesson's walkthrough and written predictions remain available without it.</p></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/20-requests-limits.png" alt="CPU and memory diagram: the scheduler compares requests with Node allocatable capacity; after feasible assignment, kubelet and the runtime configure kernel limits, with CPU throttling and reactive memory OOM enforcement."></details>
+<p><a href="../diagrams/20-requests-limits.png">Full-size diagram</a> · <a href="../diagrams/20-requests-limits.svg">Vector SVG</a> · <a href="../diagrams/20-requests-limits.excalidraw">Editable frame</a></p>
+<p>The numbers illustrate a scheduling decision. They are not a snapshot of every resource consumed by the local cluster.</p>
+<h2 id="2--read-the-resource-contract">2 · Read the resource contract</h2>
+<pre><code class="language-yaml">resources:
+  requests:
+    cpu: 250m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Purpose</th>
+<th>Common wrong inference</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CPU request</td>
+<td>Placement accounting and CPU allocation under contention</td>
+<td>A request is the maximum CPU the container can ever use</td>
+</tr>
+<tr>
+<td>Memory request</td>
+<td>Placement accounting and input to pressure handling</td>
+<td>Kubernetes has already filled that much RAM with application data</td>
+</tr>
+<tr>
+<td>CPU limit</td>
+<td>Constrains CPU time; Linux normally enforces it through throttling</td>
+<td>Exceeding the CPU allowance causes a memory OOM kill</td>
+</tr>
+<tr>
+<td>Memory limit</td>
+<td>Kernel memory boundary with reactive OOM enforcement</td>
+<td>Crossing it produces a graceful application shutdown at an exact instant</td>
+</tr>
+</tbody></table>
+<p>Use above a request is possible when resources are available, subject to limits and platform behavior. A request is not a runtime ceiling. CPU time can be delayed; reclaiming memory cannot generally be handled by simply pausing every allocation indefinitely. The enforcement behavior differs. [S1]</p>
+<p><strong>Units matter:</strong> <code>1000m</code> CPU equals one CPU unit; <code>500m</code> is half a CPU, not 500 cores. Memory <code>Mi</code> is binary mebibytes; <code>M</code> is decimal megabytes. <code>400m</code> memory means 0.4 bytes, not 400 MiB. [S1]</p>
+<p>If a limit is supplied without a request and admission has not supplied another default, Kubernetes copies that limit into the request. A LimitRange or other admission mechanism can apply defaults or constraints. Inspect the <strong>admitted object</strong>, not just the YAML you submitted. [S1, S2]</p>
+<h2 id="3--architecture-fit-count-before-binding-enforce-after-binding">3 · Architecture fit: count before binding, enforce after binding</h2>
+<p>The API records resource settings. The scheduler checks the Pod&#39;s effective requests against Node <strong>allocatable</strong> resources and already allocated requests. It does not simply ask whether the Node looks idle. Kubelet and the container runtime configure enforcement; on Linux the kernel uses cgroups. [S1]</p>
+<p>For our ordinary single-container fixtures, the container request supplies the relevant compute budget. For general Pods, account for all application containers, init-container behavior, Pod overhead, and enabled Pod-level resource features. Blindly adding only the main container&#39;s settings understates the workload.</p>
+<blockquote>
+<p><strong>Optional advanced note:</strong> Pod-level resources and Linux cgroup v2 MemoryQoS are version/feature-dependent. Do not claim Kubernetes can never provide memory protection; this lab uses container-level settings only. [S1, S3]</p>
+</blockquote>
+<h2 id="4--lab-admission-to-a-node-versus-bounded-runtime-failure">4 · Lab: admission to a Node versus bounded runtime failure</h2>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/resources.yaml&quot;
+k -n resources-lab get pods -o wide
+k -n resources-lab describe pod request-too-large
+</code></pre>
+<p>The intentionally oversized request asks for <strong>1000 CPU units</strong>, while the local Node has 2 allocatable CPU units. It cannot fit. That request does not allocate or burn 1000 CPUs; it keeps the Pod unscheduled.</p>
+<p><code>limited-reader</code> sleeps with a <code>100m</code> CPU limit and <code>32Mi</code> memory limit. On this Linux cgroup v2 lab:</p>
+<pre><code class="language-bash">k -n resources-lab wait --for=condition=Ready pod/limited-reader --timeout=60s
+k -n resources-lab exec limited-reader -- cat /sys/fs/cgroup/cpu.max
+k -n resources-lab exec limited-reader -- cat /sys/fs/cgroup/memory.max
+k -n resources-lab wait pod/bounded-oom --timeout=60s \
+  --for=jsonpath=&#39;{.status.containerStatuses[0].state.terminated.reason}&#39;=OOMKilled
+</code></pre>
+<p>Expect a CPU quota/period of <code>10000 100000</code> (0.1 CPU) and a memory boundary of <code>33554432</code> bytes (32 MiB). These paths and formats are Linux cgroup v2 details, not a universal Kubernetes API.</p>
+<p><code>bounded-oom</code> writes into a memory-backed <code>emptyDir</code> while constrained by a 32 MiB container memory limit. The writer is the container&#39;s main process; it terminated as <code>OOMKilled</code>. The experiment deliberately stays small and does not induce Node-wide pressure. It uses <code>restartPolicy: Never</code>, so you can inspect the completed attempt.</p>
+<h2 id="5--tradeoffs-and-what-solves-the-remaining-problem">5 · Tradeoffs and what solves the remaining problem</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Benefit / cost</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Increase requests</td>
+<td>More realistic capacity accounting; potentially fewer schedulable Pods</td>
+<td>Measurement, capacity planning, and node autoscaling</td>
+</tr>
+<tr>
+<td>Reduce requests aggressively</td>
+<td>Higher apparent packing density; more contention and pressure risk</td>
+<td>QoS/eviction analysis and realistic load tests</td>
+</tr>
+<tr>
+<td>Set a tight CPU limit</td>
+<td>Limits consumption; may increase latency through throttling</td>
+<td>Workload-specific limit policy and performance evidence</td>
+</tr>
+<tr>
+<td>Set a tight memory limit</td>
+<td>Bounds exposure; can terminate useful work during peaks</td>
+<td>Headroom, profiling, retries, and replica design</td>
+</tr>
+<tr>
+<td>Leave settings unspecified</td>
+<td>Fewer explicit assumptions; defaults and shared contention still apply</td>
+<td>LimitRange, ResourceQuota, and admission policy</td>
+</tr>
+</tbody></table>
+<p>Size from representative peaks, including sidecars. A quiet startup does not prove a safe production memory limit.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Requests fill a Node, but measured CPU usage is low. Must another Pod fit?</li>
+<li>Is using more than a request always a violation?</li>
+<li>Does exceeding CPU allowance mean an OOM kill?</li>
+<li>Does a memory OOM prove kubelet evicted the entire Pod for Node pressure?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>No. Placement accounts for requests and all other constraints.</li>
+<li>No. Available resources may be used above the request within applicable boundaries.</li>
+<li>No. CPU and memory enforcement differ.</li>
+<li>No. Container OOM and Node-pressure Pod eviction are different paths.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p><code>request-too-large</code> stays Pending with an <code>Insufficient cpu</code> scheduling event; <code>limited-reader</code> shows the cgroup boundaries above; <code>bounded-oom</code> ends <code>OOMKilled</code>. CPU throttling performance and Node-wide pressure are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Resource management for Pods and containers</a> — requests, limits, units, enforcement, defaulting, and Pod resource accounting.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/policy/limit-range/">Limit ranges</a> — admission defaults and constraints.</li>
+<li><strong>[S3]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/">Pod Quality of Service classes</a> — current MemoryQoS feature/configuration distinctions.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0021-qos-eviction.html">QoS and eviction</a> — understand classification and the actors that interrupt work.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0019-secrets.html" rel="prev">← Previous: Secrets: sensitive data and explicit trust</a><a href="0021-qos-eviction.html" rel="next">Next: QoS and eviction: classify budgets, distinguish failure paths →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>

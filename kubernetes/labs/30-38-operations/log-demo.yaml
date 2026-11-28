@@ -1,0 +1,35 @@
+# Public teaching fixtures; target the dedicated local course cluster.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: log-demo
+  namespace: operations-lab
+spec:
+  terminationGracePeriodSeconds: 2
+  restartPolicy: Always
+  containers:
+  - name: app
+    image: docker.io/library/python:3.12-alpine
+    command:
+    - python
+    - -u
+    - /course/log.py
+    volumeMounts:
+    - name: code
+      mountPath: /course
+      readOnly: true
+    - name: state
+      mountPath: /state
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+  volumes:
+  - name: code
+    configMap:
+      name: operations-code
+  - name: state
+    emptyDir: {}

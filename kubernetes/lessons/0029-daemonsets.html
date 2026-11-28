@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DaemonSets: one agent per eligible Node · Kubernetes</title><link rel="stylesheet" href="../../assets/course/course.css"><link rel="stylesheet" href="../assets/theme.css"><script src="../../assets/course/links.js" defer></script><script src="../assets/models.js" defer></script><script src="../assets/interactive.js" defer></script><link rel="stylesheet" href="../../assets/navigation.css">
+</head><body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Kubernetes: from intent to reliable operation</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1"><header class="lesson-header"><h1>DaemonSets: one agent per eligible Node</h1></header><p class="import-note">Lesson 29 of 58 · Resources, placement and persistence · Prerequisite: <a href="0028-cronjobs.html">Lesson 28</a>. Read the original lesson's study estimate below.</p><p><a href="../reference/0010-stage-4.html">Stage retrieval sheet</a> · <a href="../visual-lab.html">All 17 live models</a> · <a href="../GUIDE.html#lesson-29">Reading edition</a></p><p><strong>Problem → Node coverage → controller-managed local agents</strong> · About 35 minutes</p>
+<p><a href="0028-cronjobs.html">Previous: CronJobs</a> · <a href="../index.html">Learning journey</a></p>
+<p>Canvas frame <strong>29 · DaemonSets — one agent per eligible Node</strong></p>
+<p>After this lesson, use the <a href="../reference/0004-20-29-synthesis.html">stage synthesis</a> to connect resource decisions to Node failure and replacement.</p>
+<p><strong>Analogy:</strong> A DaemonSet is like assigning one local facilities agent to every eligible building.</p>
+<p><strong>Where it breaks:</strong> Eligibility, capacity, and rollout behavior can change which Nodes actually run an agent.</p>
+<p><strong>Web thread:</strong> A node-level agent may support the <code>web</code> platform, but it is not another replica of the web application. · <a href="../diagrams/web-app-learning-map.svg#webmap-stage-04">stage map</a></p>
+<h2 id="1--the-problem-the-right-count-is-the-number-of-machines">1 · The problem: the right count is the number of machines</h2>
+<p>A log collector or Node monitoring agent should run beside workloads on each intended Node. As Nodes join or leave, the agent population should follow them. Setting a Deployment&#39;s replica count to today&#39;s Node count does not establish that placement relationship.</p>
+<p>A <strong>DaemonSet</strong> reconciles Node coverage: it maintains a Pod on every eligible Node, or a selected subset. It is useful for Node-local facilities such as logging, monitoring, networking, or storage agents. The desired membership is tied to Nodes rather than interchangeable replica count or calendar occurrences. [S1]</p>
+<h2 id="the-visual-model">The visual model</h2>
+<section class="trace" data-trace aria-label="Guided walkthrough for lesson 29"><h3>Trace the mechanism</h3><p>Follow four selected snapshots. Each arrow is a teaching handoff; real components can work concurrently.</p><div class="trace-diagram"><div class="trace-actor"><strong>1. Node set</strong>Nodes A and B match required placement</div><div class="trace-actor"><strong>2. DaemonSet</strong>Agent Pod A and agent Pod B</div><div class="trace-actor"><strong>3. Scheduler</strong>Scheduler binds under the DaemonSet placement</div><div class="trace-actor"><strong>4. Node-local agent</strong>Two agents consume 2 × per-agent resources</div></div><ol class="trace-steps" aria-label="Choose a snapshot"><li><button type="button" data-go="0" aria-label="Step 1: Identify eligible Nodes">1</button></li><li><button type="button" data-go="1" aria-label="Step 2: Reconcile coverage">2</button></li><li><button type="button" data-go="2" aria-label="Step 3: Assign each Pod">3</button></li><li><button type="button" data-go="3" aria-label="Step 4: Operate the fleet">4</button></li></ol><div class="trace-narration" role="status" aria-live="polite" aria-atomic="true"><p>The intended count comes from eligible machines, not an arbitrary replica target.</p></div><div class="trace-controls"><button type="button" data-prev>Previous step</button><button type="button" data-next>Next step</button><button type="button" data-reset>Reset walkthrough</button><span class="trace-counter"></span></div><details><summary>Read all snapshots as text</summary><ol><li><strong>Node set: Identify eligible Nodes.</strong> Nodes A and B match required placement. The intended count comes from eligible machines, not an arbitrary replica target.</li><li><strong>DaemonSet: Reconcile coverage.</strong> Agent Pod A and agent Pod B. The controller manages per-Node work and responds when eligible Nodes appear or disappear.</li><li><strong>Scheduler: Assign each Pod.</strong> Scheduler binds under the DaemonSet placement. Taints, tolerations, resource budgets and configured rules still matter.</li><li><strong>Node-local agent: Operate the fleet.</strong> Two agents consume 2 × per-agent resources. Node-wide agents often have broad access. Budget their fleet overhead and rollout behavior deliberately.</li></ol></details><p class="model-note">Guided walkthrough, not a live cluster simulation. Use the lesson's source notes and lab to test its assumptions.</p><script type="application/json">{"number":29,"actors":["Node set","DaemonSet","Scheduler","Node-local agent"],"steps":[{"actor":0,"title":"Identify eligible Nodes","state":"Nodes A and B match required placement","why":"The intended count comes from eligible machines, not an arbitrary replica target."},{"actor":1,"title":"Reconcile coverage","state":"Agent Pod A and agent Pod B","why":"The controller manages per-Node work and responds when eligible Nodes appear or disappear."},{"actor":2,"title":"Assign each Pod","state":"Scheduler binds under the DaemonSet placement","why":"Taints, tolerations, resource budgets and configured rules still matter."},{"actor":3,"title":"Operate the fleet","state":"Two agents consume 2 × per-agent resources","why":"Node-wide agents often have broad access. Budget their fleet overhead and rollout behavior deliberately."}]}</script></section><details class="source-figure"><summary>Open the original Excalidraw illustration</summary><img src="../diagrams/markdown/29-daemonsets.png" alt="DaemonSet diagram: eligible Linux Nodes each receive an agent Pod while an excluded Node has no desired agent. The controller maintains Node membership and the default scheduler normally handles assignment."></details>
+<p><a href="../diagrams/markdown/29-daemonsets.png">Full-size diagram</a> · <a href="../diagrams/29-daemonsets.svg">Vector SVG</a> · <a href="../diagrams/29-daemonsets.excalidraw">Editable frame</a></p>
+<p>The three-Node fleet illustrates the contract. The local lab has one eligible Node.</p>
+<h2 id="2--distinguish-workload-objectives">2 · Distinguish workload objectives</h2>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>Desired result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Deployment</td>
+<td>A chosen number of interchangeable replicas</td>
+</tr>
+<tr>
+<td>StatefulSet</td>
+<td>Stable logical members, with associated identity/storage behavior</td>
+</tr>
+<tr>
+<td>Job</td>
+<td>Finite work reaches a completion condition</td>
+</tr>
+<tr>
+<td>CronJob</td>
+<td>A recurring schedule creates Jobs</td>
+</tr>
+<tr>
+<td>DaemonSet</td>
+<td>Each eligible Node has the intended local agent</td>
+</tr>
+</tbody></table>
+<p>A DaemonSet has no ordinary <code>replicas</code> field controlling this count. Node selectors and affinity define intended Nodes; taints, tolerations, resources, and startup conditions still affect execution. “Desired on every eligible Node” does not mean every Pod is instantly Running and Ready. [S1]</p>
+<p>The lab&#39;s <a href="../labs/20-29-resources/daemonset.yaml">fixture</a>, trimmed to the essentials:</p>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-observer
+spec:                          # no replicas field
+  selector:
+    matchLabels: {app: node-observer}
+  template:
+    metadata:
+      labels: {app: node-observer}
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux  # defines which Nodes are eligible
+      containers:
+      - name: app
+        image: docker.io/library/busybox:1.37.0
+        command: [sh, -c, sleep 86400]
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef: {fieldPath: spec.nodeName}
+</code></pre>
+<h2 id="3--architecture-fit-controller-membership-scheduler-assignment">3 · Architecture fit: controller membership, scheduler assignment</h2>
+<p>The DaemonSet controller evaluates eligible Nodes and creates targeted Pods. The default scheduler normally takes over to bind those Pods. The controller places Node-specific affinity on generated Pods, so do not assume the template is copied without placement adjustments. [S1]</p>
+<p>The scheduler/kubelet path still matters. Insufficient resources, incompatible images, mount failures, or failed readiness can leave coverage below the desired state. Inspect the missing boundary rather than concluding that the controller ignored the Node.</p>
+<p>DaemonSet Pods receive certain tolerations automatically to support infrastructure operation under documented Node conditions. That is not an automatic tolerance of every custom taint or every control-plane placement restriction. Add deliberate tolerations only where the agent belongs. [S1, S2]</p>
+<p>One practical consequence: DaemonSet Pods tolerate <code>node.kubernetes.io/unschedulable:NoSchedule</code>, so <strong>cordoning a Node does not stop its DaemonSet Pods</strong> from being scheduled there. Draining usually needs <code>kubectl drain --ignore-daemonsets</code>. [S1]</p>
+<h2 id="4--lab-replace-one-agent-and-inspect-coverage">4 · Lab: replace one agent and inspect coverage</h2>
+<p>The <a href="../labs/20-29-resources/daemonset.yaml">fixture</a> is an unprivileged BusyBox process that demonstrates Node coverage, not real log collection. It needs no host networking or filesystem mount.</p>
+<p>Run from the repository root.</p>
+<pre><code class="language-bash">source labs/20-29-resources/env.sh
+k apply -f &quot;$COURSE_LAB/namespace.yaml&quot;
+k apply -f &quot;$COURSE_LAB/daemonset.yaml&quot;
+k -n resources-lab rollout status daemonset/node-observer --timeout=120s
+k -n resources-lab get daemonset node-observer
+k -n resources-lab get pods -l app=node-observer -o wide
+</code></pre>
+<p>Inspect the coverage counters:</p>
+<pre><code class="language-bash">k -n resources-lab get daemonset node-observer -o jsonpath=&#39;{.status.desiredNumberScheduled}{&quot; desired\n&quot;}{.status.currentNumberScheduled}{&quot; current\n&quot;}{.status.numberReady}{&quot; ready\n&quot;}{.status.numberAvailable}{&quot; available\n&quot;}&#39;
+LAB_AGENT=&quot;$(course_resource_pod node-observer)&quot;
+k -n resources-lab exec &quot;$LAB_AGENT&quot; -- printenv NODE_NAME
+OLD_UID=&quot;$(k -n resources-lab get pod &quot;$LAB_AGENT&quot; -o jsonpath=&#39;{.metadata.uid}&#39;)&quot;
+k -n resources-lab delete pod &quot;$LAB_AGENT&quot;
+LAB_AGENT=&quot;$(course_replacement_pod node-observer &quot;$OLD_UID&quot;)&quot;
+k -n resources-lab get pod &quot;$LAB_AGENT&quot; -o wide
+echo &quot;old=$OLD_UID new=$(k -n resources-lab get pod &quot;$LAB_AGENT&quot; -o jsonpath=&#39;{.metadata.uid}&#39;)&quot;
+</code></pre>
+<p>The controller creates another Pod for that Node. The new UID distinguishes replacement from a container restart. The Pod name can change; this is not StatefulSet member identity. Adding/removing Nodes is not exercised here. In a suitable multi-node experiment, a newly eligible Node should cause desired coverage to expand; inspect resources and placement if actual readiness lags.</p>
+<h2 id="5--change-permissions-and-operational-cost">5 · Change, permissions, and operational cost</h2>
+<p>DaemonSet update strategies include RollingUpdate and OnDelete. RollingUpdate manages template changes according to its update settings; OnDelete leaves existing Pods until they are deleted. An infrastructure-agent rollout can affect observability, networking, or storage on many machines, so its disruption behavior belongs in the platform change plan. [S1]</p>
+<p>Budget the fleet-wide cost. A 100m CPU request across 100 eligible Nodes accounts for 10 CPU units of agent requests before application workloads. Memory and other overhead multiply too. Several individually small agents can materially reduce allocatable application capacity.</p>
+<p>Some real Node agents need powerful access, but those permissions follow from the specific function, not from the DaemonSet kind itself. Grant only required privileges and mounts. A sleeping teaching agent does not need the privilege model of a production network/storage plugin.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Remaining problem</th>
+<th>Related mechanism</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Agent follows eligible Nodes</td>
+<td>Agent on a failed host may stop reporting</td>
+<td>External health detection and durable telemetry</td>
+</tr>
+<tr>
+<td>Controller restores deleted Pod</td>
+<td>Agent readiness can still fail</td>
+<td>Resource budgeting, rollout checks, and diagnostics</td>
+</tr>
+<tr>
+<td>Node-local observation</td>
+<td>Application-level outcome remains unknown</td>
+<td>Service-level logs, metrics, probes, and synthetic checks</td>
+</tr>
+<tr>
+<td>Fleet-wide deployment</td>
+<td>Bad rollout can affect many Nodes</td>
+<td>Controlled updates, compatibility testing, and recovery</td>
+</tr>
+</tbody></table>
+<p>Separate <strong>coverage</strong>, <strong>readiness</strong>, and <strong>useful output</strong>: a Ready collector may still fail to deliver logs, and a Node-local monitor cannot report its own host&#39;s disappearance.</p>
+<h2 id="6--predict-before-checking">6 · Predict before checking</h2>
+<ol>
+<li>Which controller expresses three HTTP replicas on one Node: Deployment or DaemonSet?</li>
+<li>If a new Node becomes eligible, what should the DaemonSet controller do?</li>
+<li>Does the DaemonSet kind imply privileged host access?</li>
+<li>Does a Ready log agent prove logs reached the destination?</li>
+</ol>
+<details>
+<summary>Check your reasoning</summary>
+
+<ol>
+<li>Deployment. DaemonSet follows eligible Nodes rather than an arbitrary replica count.</li>
+<li>Create the intended local agent Pod, subject to actual scheduling/startup progress.</li>
+<li>No. Permissions must follow the agent&#39;s needs.</li>
+<li>No. Verify useful output across the collection pipeline.</li>
+</ol>
+</details>
+
+<h2 id="expected-result">Expected result</h2>
+<p><code>desiredNumberScheduled</code>, <code>numberReady</code>, and <code>numberAvailable</code> are all <code>1</code> on the single eligible Node; deleting the agent yields a Ready replacement with a different UID. No privileged access or host mounts are used. Node addition/removal and real telemetry collection are not tested. <a href="../labs/20-29-resources/verification.json">Recorded checks</a></p>
+<h2 id="official-sources">Official sources</h2>
+<ul>
+<li><strong>[S1]</strong> <a href="https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/">DaemonSet</a> — membership, placement, generated affinity/tolerations, status, and update strategies.</li>
+<li><strong>[S2]</strong> <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/">Taints and tolerations</a> — eligibility and residence effects.</li>
+</ul>
+<p><strong>Next:</strong> <a href="0030-rolling-updates.html">Rolling updates</a> — revisit safe change with readiness, spare capacity, configuration compatibility, and recovery.</p>
+<aside class="independent"><h3>Explain it without the diagram</h3><p>Reconstruct the four snapshots using the concrete values above. Then change one assumption from the lesson and predict the first state that would differ.</p><p><strong>Evidence to produce:</strong> name the actor, the API field or runtime evidence you would inspect, the expected observation, and one alternative explanation. Use the existing prediction exercise below to check your reasoning.</p><details><summary>A hint, before the answer</summary><p>Capacity is feasible per-Node placement; persistence and repetition require application contracts.</p></details></aside><p class="import-note">Imported source and inherited citations: <a href="../RESOURCES.md">provenance and verification limits</a>. Lab commands run from the <code>kubernetes/</code> course directory.</p></main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0028-cronjobs.html" rel="prev">← Previous: CronJobs: calendar intent, lateness, and overlap</a><a href="0030-rolling-updates.html" rel="next">Next: Rolling updates: availability through change →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body></html>
