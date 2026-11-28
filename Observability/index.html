@@ -30,7 +30,7 @@
 <header class="lesson-header">
   <p class="eyebrow">Quality, delivery, and operations</p>
   <h1>Reliability, Observability &amp; Operating at Scale</h1>
-  <div class="meta"><span>16 lessons · 17 reference sheets · 1 runnable lab</span><span class="dot">•</span><span>Grounded in the Google SRE books, OpenTelemetry &amp; Prometheus</span></div>
+  <div class="meta"><span>24 lessons · 25 reference sheets · 2 runnable labs</span><span class="dot">•</span><span>Grounded in the Google SRE books, OpenTelemetry &amp; Prometheus</span></div>
 </header>
 
 <p class="mission-tie">
@@ -102,6 +102,23 @@
 <hr>
 
 <div class="course-sec">
+  <h2>Part VII · The Kubernetes telemetry pipeline <span style="font-weight:400;color:var(--muted);font-size:.8em">(Senior → Staff)</span></h2>
+  <p class="arc">Spring Boot on Kubernetes &rarr; OpenTelemetry &rarr; Collector &rarr; Prometheus, Loki, Tempo &rarr; Grafana, in four stages: <strong>Instrument (inside the pod)</strong> &rarr; <strong>Collect &amp; enrich</strong> &rarr; <strong>Store by signal shape</strong> &rarr; <strong>Correlate &amp; visualize (Grafana)</strong>, with an interactive pipeline explorer in every lesson.</p>
+  <ol class="lessons" start="17">
+    <li><a href="lessons/0017-k8s-telemetry-pipeline-mental-model.html">The pipeline mental model</a><br><span class="desc">One trace ID, three records; what each tier knows and does.</span></li>
+    <li><strong>Stage 1 · Instrument (inside the pod)</strong> &mdash; <a href="lessons/0018-instrumenting-spring-boot-otel.html">Instrumenting Spring Boot with OpenTelemetry</a><br><span class="desc">Agent vs starters; how the agent works; full example service.</span></li>
+    <li><strong>Stage 1 · Instrument</strong> &mdash; <a href="lessons/0019-context-propagation-traceparent.html">Context propagation &amp; traceparent</a><br><span class="desc">Inject/extract, async boundaries, baggage, broken traces.</span></li>
+    <li><strong>Stage 1 · Instrument</strong> &mdash; <a href="lessons/0020-how-logs-leave-the-pod.html">How logs leave the pod</a><br><span class="desc">CRI files, filelog, rotation loss, stdout vs OTLP.</span></li>
+    <li><strong>Stage 2 · Collect &amp; enrich</strong> &mdash; <a href="lessons/0021-otel-collector-pipeline.html">The Collector: agent and gateway tiers</a><br><span class="desc">k8sattributes, load-balancing by trace ID, tail sampling, queues.</span></li>
+    <li><strong>Stage 3 · Store by signal shape</strong> &mdash; <a href="lessons/0022-store-by-signal-shape.html">Prometheus, Loki and Tempo</a><br><span class="desc">What each store indexes, OTLP translation, labels vs structured metadata, queries per store.</span></li>
+    <li><strong>Stage 4 · Correlate &amp; visualize</strong> &mdash; <a href="lessons/0023-correlate-visualize-grafana.html">Grafana dashboards, links and alerts</a><br><span class="desc">Data-source links, RED dashboard as code, SLO burn-rate alert, the incident loop.</span></li>
+    <li><a href="lessons/0024-staff-observability-platform.html">Observability as a platform</a> <strong>· staff</strong><br><span class="desc">Platform SLOs, self-monitoring, cost, tenancy, rollout, governance.</span></li>
+  </ol>
+</div>
+
+<hr>
+
+<div class="course-sec">
   <h2>Reference cheat sheets</h2>
   <ul class="refs">
     <li><a href="reference/0001-sli-slo-error-budget-cheatsheet.html">01 · SLI · SLO · error budget</a></li>
@@ -121,6 +138,14 @@
     <li><a href="reference/0015-toil-and-simplicity.html">15 · Toil &amp; simplicity</a></li>
     <li><a href="reference/0016-nalsd-reliable-design-checklist.html">16 · NALSD &amp; reliable-design checklist</a></li>
     <li><a href="reference/0017-chaos-engineering-gameday.html">17 · Chaos engineering / GameDay</a></li>
+    <li><a href="reference/0018-k8s-pipeline-map.html">18 · Kubernetes pipeline map</a></li>
+    <li><a href="reference/0019-spring-boot-otel-instrumentation.html">19 · Spring Boot + OpenTelemetry</a></li>
+    <li><a href="reference/0020-context-propagation.html">20 · Context propagation</a></li>
+    <li><a href="reference/0021-k8s-log-path.html">21 · How logs leave the pod</a></li>
+    <li><a href="reference/0022-otel-collector-k8s.html">22 · Collector on Kubernetes</a></li>
+    <li><a href="reference/0023-store-by-signal-shape.html">23 · Store by signal shape</a></li>
+    <li><a href="reference/0024-correlate-visualize-grafana.html">24 · Correlate &amp; visualize (Grafana)</a></li>
+    <li><a href="reference/0025-staff-observability-platform.html">25 · Observability as a platform</a></li>
   </ul>
 </div>
 
@@ -128,6 +153,7 @@
   <h2>Hands-on &amp; workspace</h2>
   <p class="docs">
     <a href="assets/lab/README.md">Local observability lab (docker-compose)</a>
+    <a href="examples/k8s-observability/README.md">Spring Boot &rarr; OTel &rarr; LGTM example (Compose + Kubernetes)</a>
     <a href="MISSION.md">Mission</a>
     <a href="GLOSSARY.md">Glossary</a>
     <a href="RESOURCES.md">Resources</a>

@@ -55,6 +55,35 @@ All links verified live on **2026-07-24** (✅).
   The canonical definition + the four experiment steps + advanced principles. Use for: designing chaos
   experiments / GameDays to verify resilience (Lesson 16).
 
+### Kubernetes telemetry pipeline (Lessons 17–24)
+Primary sources cited by the four-stage lessons.
+- **Stage 1 · Instrument:** [OTel Java agent](https://opentelemetry.io/docs/zero-code/java/agent/) ·
+  [agent configuration](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) ·
+  [SDK environment variables](https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/) ·
+  [W3C Trace Context](https://www.w3.org/TR/trace-context/) ·
+  [HTTP metrics semconv](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/) ·
+  [Kubernetes logging architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
+- **Stage 2 · Collect & enrich:** [Collector deployment patterns](https://opentelemetry.io/docs/collector/deployment/) ·
+  [scaling](https://opentelemetry.io/docs/collector/scaling/) ·
+  [k8sattributes](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/k8sattributesprocessor) ·
+  [filelog receiver](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/filelogreceiver) ·
+  [tail sampling](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor) ·
+  [exporterhelper (queues)](https://github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/exporterhelper)
+- **Stage 3 · Store by signal shape:** [Prometheus OTLP guide](https://prometheus.io/docs/guides/opentelemetry/) ·
+  [Loki OTLP ingestion](https://grafana.com/docs/loki/latest/send-data/otel/) ·
+  [Loki labels](https://grafana.com/docs/loki/latest/get-started/labels/) ·
+  [TraceQL](https://grafana.com/docs/tempo/latest/traceql/)
+- **Stage 4 · Correlate & visualize:** Grafana data-source docs for
+  [Prometheus](https://grafana.com/docs/grafana/latest/datasources/prometheus/configure/),
+  [Tempo](https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/) and
+  [Loki](https://grafana.com/docs/grafana/latest/datasources/loki/configure-loki-data-source/) ·
+  [provisioning](https://grafana.com/docs/grafana/latest/administration/provisioning/) ·
+  [alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) ·
+  [rule unit tests](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) ·
+  [SRE Workbook — Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) ✅
+- **Runnable:** [`examples/k8s-observability/`](examples/k8s-observability/README.md) — the whole pipeline with
+  `podman compose` or on kind.
+
 ## Wisdom (Communities)
 - [r/sre](https://reddit.com/r/sre) — practitioner Q&A; incident and SLO war stories. Use for:
   reality-checking practices against how teams actually operate.

@@ -1,0 +1,89 @@
+# OpenTelemetry Collector — GATEWAY tier (N replicas behind a headless
+# Service). Teaching reference for Lessons 17–22.
+# Validated with otel/opentelemetry-collector-contrib:0.166.0 `validate`.
+#
+# Jobs of this tier:
+#   1. Make trace-wide decisions (tail sampling) — possible only because the
+#      agent tier routes every span of a trace to the same replica.
+#   2. Fan out by signal: metrics → Prometheus, logs → Loki, traces → Tempo.
+
+extensions:
+  # Disk-backed exporter queues: accepted data survives a gateway restart
+  # (bounded by queue_size and disk). Mount a PersistentVolume here.
+  file_storage/queue:
+    directory: /var/lib/otelcol/queue
+    create_directory: true
+  health_check:
+    endpoint: ${env:MY_POD_IP}:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: ${env:MY_POD_IP}:4317
+      http:
+        endpoint: ${env:MY_POD_IP}:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+  # Holds spans for decision_wait, then evaluates policies over the whole
+  # trace. A trace is kept if ANY policy says "sample".
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100000
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: keep-slow
+        type: latency
+        latency:
+          threshold_ms: 1500
+      - name: baseline-10-percent
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo.observability.svc.cluster.local:4317
+    tls:
+      insecure: true
+    sending_queue:
+      storage: file_storage/queue
+      batch: {}
+
+  # Loki 3.x native OTLP ingestion.
+  otlphttp/loki:
+    endpoint: http://loki.observability.svc.cluster.local:3100/otlp
+    sending_queue:
+      storage: file_storage/queue
+      batch: {}
+
+  # Prometheus 3.x OTLP receiver (start Prometheus with
+  # --web.enable-otlp-receiver and --enable-feature=exemplar-storage).
+  otlphttp/prometheus:
+    endpoint: http://prometheus.observability.svc.cluster.local:9090/api/v1/otlp
+    sending_queue:
+      batch: {}
+
+service:
+  extensions: [file_storage/queue, health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlphttp/prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlphttp/loki]

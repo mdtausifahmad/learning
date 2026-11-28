@@ -34,6 +34,10 @@
   15. NALSD: reasoning about reliability from concrete production numbers (Staff judgment)  ← **lesson 0015 · CORE ARC COMPLETE ✅**
   — Extensions (post-core, taught on request / in ZPD):
   16. Chaos engineering: verify resilience by experiment; GameDays  ← **lesson 0016**
+  17–24. **Part VII — the Kubernetes telemetry pipeline**, requested with "Observability V3.md" and
+     structured by its four stages: 17 map · 18–20 Stage 1 Instrument (agent, traceparent, log path) ·
+     21 Stage 2 Collect & enrich · 22 Stage 3 Store by signal shape · 23 Stage 4 Correlate & visualize
+     (Grafana links, dashboards as code, burn-rate alerts) · 24 operate it as a platform (Staff).
 - **Quiz rule enforced**: answer options kept ~equal length / word-count so formatting leaks no clues.
 - **Storage vs fluency**: re-surface SLO / error-budget vocab via spaced retrieval in later lessons;
   interleave resilience patterns once several are known.
@@ -51,3 +55,9 @@
 - **Shared course assets** — `course.css`, `quiz.js`, `anim.js`, `stepflow.js`, `mermaid.js` and `links.js`
   live in `../assets/course/` and are shared by every topic; `assets/theme.css` holds only this
   course's teal palette. `GUIDE.md` is the long-form markdown edition of all lessons.
+- **Part VII — four-stage pipeline:** lessons 17–24, reference sheets 18–25, GUIDE Part VIII and the
+  runnable `examples/k8s-observability/` (Spring Boot 4 + OTel agent → two-tier Collector → Prometheus/Loki/Tempo
+  → Grafana; podman compose and kind). Every lesson embeds `assets/pipeline-explorer.js` (8 stage-labelled steps)
+  and uses `assets/k8s-pipeline-sim.js` for simulators. Learner asked for staff depth, full code and
+  interactive diagrams; he is a visual learner (Mermaid in GUIDE, validated with `mmdc`).
+

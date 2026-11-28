@@ -1,0 +1,64 @@
+# Least privilege for the AGENT tier. Each rule names the component needing it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: otel-agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: otel-agent
+rules:
+  # k8sattributes: map a pod IP/UID to pod metadata, namespace and node.
+  - apiGroups: [""]
+    resources: [pods, namespaces, nodes]
+    verbs: [get, list, watch]
+  # k8sattributes: resolve pod → ReplicaSet → Deployment for k8s.deployment.name.
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: otel-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: otel-agent
+subjects:
+  - kind: ServiceAccount
+    name: otel-agent
+    namespace: observability
+---
+# load_balancing exporter, k8s resolver: watches the EndpointSlices of
+# otel-gateway-headless to learn the current gateway pod IPs. Namespaced Role:
+# it only needs the observability namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: otel-agent-gateway-discovery
+rules:
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: otel-agent-gateway-discovery
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: otel-agent-gateway-discovery
+subjects:
+  - kind: ServiceAccount
+    name: otel-agent
+    namespace: observability
+---
+# The gateway never talks to the Kubernetes API.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: otel-gateway
+automountServiceAccountToken: false

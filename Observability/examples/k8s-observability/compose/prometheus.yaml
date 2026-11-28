@@ -1,0 +1,30 @@
+global:
+  scrape_interval: 15s
+
+# Applies to metrics pushed to /api/v1/otlp/v1/metrics.
+otlp:
+  # OTLP resource attributes are NOT labels by default (they land in the
+  # target_info series). Promote the few you filter on in PromQL. Keep this
+  # list short: every promoted attribute multiplies series cardinality.
+  promote_resource_attributes:
+    - service.version
+    - deployment.environment.name
+    - k8s.namespace.name
+    - k8s.deployment.name
+    - k8s.pod.name
+
+storage:
+  tsdb:
+    # Pushed OTLP data can arrive late or out of order (batching, retries).
+    out_of_order_time_window: 30m
+  exemplars:
+    max_exemplars: 100000
+
+# SLO recording rules and burn-rate alerts (course lesson 23).
+rule_files:
+  - /etc/prometheus/rules/*.yaml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]

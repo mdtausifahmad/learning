@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 23 · Stage 4 — Correlate &amp; Visualize: Grafana Dashboards, Links and Alerts</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 23 · Pipeline stage 4 of 4</p>
+  <h1>Stage 4 &mdash; Correlate &amp; Visualize: Grafana Dashboards, Links and Alerts</h1>
+  <div class="meta">
+    <span>◷ ~35 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0022-store-by-signal-shape.html">Lesson 22</a>, <a href="0005-burn-rate-alerting.html">Lesson 5</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  Stage 3 left the data in three databases that do not know about each other. Stage 4 is where an engineer
+  actually meets it. Grafana stores no telemetry. It queries each backend in its own language, then uses
+  the shared <code>trace_id</code> to link them, so a responder can go from a metric spike to the exact trace and
+  the matching pod logs in three clicks. This lesson builds all of it as code from the example: the data
+  source links, a RED dashboard with exemplars, an SLO burn-rate alert, and the incident loop that joins
+  them. It also covers the places where that loop breaks.
+</p>
+
+<div class="px" data-px data-step="7"></div>
+
+<h2>1. Grafana is a query layer, not a store</h2>
+<p>
+  Each Grafana data source is a client for one backend: a URL, credentials and a query editor. A panel sends
+  PromQL to Prometheus, LogQL to Loki or TraceQL to Tempo, and renders whatever comes back. That has three
+  consequences that matter in production:
+</p>
+<ul>
+  <li><strong>Grafana cannot show what the store did not keep.</strong> A label that was never promoted, a log line dropped at the node, or a trace removed by tail sampling stays missing whatever the dashboard does.</li>
+  <li><strong>Every panel refresh is a backend query.</strong> A 40-panel dashboard refreshing every 10&nbsp;s for 50 viewers sends 200 queries per second. Dashboard design is capacity planning for the stores.</li>
+  <li><strong>Correlation is configuration.</strong> Links between signals are not discovered automatically. Someone has to declare, per data source, which field holds the trace ID and which other data source to open.</li>
+</ul>
+
+<table>
+  <thead><tr><th>Grafana feature</th><th>Backed by</th><th>Configured in the example</th></tr></thead>
+  <tbody>
+    <tr><td>Dashboards (RED panels)</td><td>PromQL against Prometheus</td><td><code>compose/grafana/dashboards/shop-red.json</code></td></tr>
+    <tr><td>Logs panel and Explore</td><td>LogQL against Loki</td><td>same dashboard, last panel</td></tr>
+    <tr><td>Trace view, service map</td><td>Tempo API; service graph metrics in Prometheus</td><td><code>serviceMap</code> in the Tempo data source</td></tr>
+    <tr><td>Metric &rarr; trace &rarr; logs links</td><td>Exemplars, span attributes, structured metadata</td><td><code>provisioning/datasources/datasources.yaml</code></td></tr>
+    <tr><td>Alerts</td><td>Prometheus rule evaluation</td><td><code>compose/rules/shop-slo.rules.yaml</code></td></tr>
+  </tbody>
+</table>
+
+<h2>2. Wiring the links: provisioned data sources</h2>
+<p>
+  Each data source is told which <em>other</em> data source to open and how to build the query from the
+  current value. Fixed UIDs let them refer to each other, and provisioning them from a file means every
+  environment gets identical links. From
+  <a href="../examples/k8s-observability/compose/grafana/provisioning/datasources/datasources.yaml">grafana/provisioning/datasources/datasources.yaml</a>:
+</p>
+<pre><code># Fixed UIDs let the three data sources reference each other.
+# `$$` escapes Grafana's own $VAR interpolation of provisioning files.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    url: http://prometheus:9090
+    jsonData:
+      # Metric → trace: exemplars carry a `trace_id` label.
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
+
+  - name: Tempo
+    type: tempo
+    uid: tempo
+    url: http://tempo:3200
+    jsonData:
+      # Trace → logs. trace_id is structured metadata, so use a label filter.
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        filterByTraceID: true
+        tags:
+          - key: service.name
+            value: service_name
+        customQuery: true
+        query: '{$${__tags}} | trace_id="$${__trace.traceId}"'
+      # Trace → metrics for the span's service.
+      tracesToMetrics:
+        datasourceUid: prometheus
+        tags:
+          - key: service.name
+            value: job
+        queries:
+          - name: p99 latency
+            query: histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{$$__tags}[1m])))
+      serviceMap:
+        datasourceUid: prometheus
+
+  - name: Loki
+    type: loki
+    uid: loki
+    url: http://loki:3100
+    jsonData:
+      # Logs → trace: turn the trace_id structured-metadata field into a link.
+      derivedFields:
+        - name: TraceID
+          matcherType: label
+          matcherRegex: trace_id
+          datasourceUid: tempo
+          url: '$${__value.raw}'
+          urlDisplayLabel: Open trace in Tempo</code></pre>
+
+<table>
+  <thead><tr><th>Direction</th><th>Setting</th><th>Field it reads</th><th>Requires upstream</th></tr></thead>
+  <tbody>
+    <tr><td>Metric &rarr; trace</td><td><code>exemplarTraceIdDestinations</code></td><td>exemplar label <code>trace_id</code></td><td>Agent emits exemplars; Prometheus runs with <code>exemplar-storage</code></td></tr>
+    <tr><td>Trace &rarr; logs</td><td><code>tracesToLogsV2</code></td><td>span&rsquo;s <code>service.name</code> + trace ID</td><td>Log records carry <code>trace_id</code> (Lesson&nbsp;18); <code>service_name</code> is a Loki label</td></tr>
+    <tr><td>Trace &rarr; metrics</td><td><code>tracesToMetrics</code></td><td>span&rsquo;s <code>service.name</code> &rarr; <code>job</code></td><td><code>job</code> derived from <code>service.name</code> on OTLP ingest</td></tr>
+    <tr><td>Log &rarr; trace</td><td><code>derivedFields</code></td><td>structured-metadata field <code>trace_id</code></td><td>Loki stores <code>trace_id</code> as structured metadata</td></tr>
+  </tbody>
+</table>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 200" role="img" aria-label="Grafana links: Prometheus exemplar to Tempo trace, Tempo span to Loki logs, Loki log line back to Tempo">
+  <defs><marker id="arw23c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="70" width="170" height="60" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="99" y="94" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Prometheus panel</text>
+    <text x="99" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">exemplar ◆ trace_id=4bf92f…</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="184" y1="100" x2="252" y2="100" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23c)"></line>
+    <text x="218" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="8" fill="#63625c">exemplarTraceId…</text>
+    <rect x="254" y="70" width="170" height="60" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="339" y="94" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Tempo trace view</text>
+    <text x="339" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#b23b3b">payment span ERROR</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <line x1="424" y1="100" x2="492" y2="100" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23c)"></line>
+    <text x="458" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="8" fill="#63625c">tracesToLogsV2</text>
+    <rect x="494" y="70" width="170" height="60" rx="8" fill="#eef3f8" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="579" y="94" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Loki lines</text>
+    <text x="579" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">| trace_id="4bf92f…"</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <path d="M579 130 C579 185 339 185 339 132" fill="none" stroke="#2e5a7a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arw23c)"></path>
+    <text x="459" y="178" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#2e5a7a">derivedFields: any log line → its trace</text>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>The latency panel queries Prometheus with exemplars enabled. Diamonds appear at the durations of individual sampled requests.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span><code>exemplarTraceIdDestinations</code> maps the exemplar label <code>trace_id</code> to the Tempo data source. Clicking a diamond opens the trace.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span><code>tracesToLogsV2</code> builds a LogQL query from the span&rsquo;s service and the trace ID, within &plusmn;5 minutes of the span.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>In the other direction, <code>derivedFields</code> turns any line&rsquo;s <code>trace_id</code> into a link, so an investigation that starts from logs reaches the trace too.</p>
+</div>
+</figure>
+
+<h2>3. The incident walk, and where it breaks</h2>
+<p>Walk an incident through the links. Then switch on the failure that sampling can cause:</p>
+<p>Walk an incident through the links. Then switch on the failure that sampling can cause:</p>
+
+<div class="sim" data-sim="correlate"></div>
+
+<div class="callout insight">
+  <span class="label">The dangling exemplar</span>
+  <p>Exemplars are attached in the JVM, before the gateway decides. With the policies in <a href="0021-otel-collector-pipeline.html">Lesson&nbsp;21</a>, error
+  and slow traces are always kept, so exemplars in the slow buckets resolve. Exemplars in fast buckets
+  point to traces that survive only at the baseline rate: 10% on Kubernetes, 25% in the compose stack. That is acceptable if engineers learn to click the slow
+  diamonds. Alternatives: raise the baseline rate, or sample consistently by trace ID at both ends so the
+  SDK only attaches exemplars to traces that will be kept (<a href="0024-staff-observability-platform.html">Lesson&nbsp;24</a>).</p>
+</div>
+
+<h2>4. Dashboards as code: the RED dashboard</h2>
+<p>
+  The example provisions one dashboard from JSON, so it is reviewed, versioned and identical everywhere.
+  The provider file tells Grafana where to load it:
+</p>
+<pre><code># compose/grafana/provisioning/dashboards/dashboards.yaml
+apiVersion: 1
+providers:
+  - name: shop
+    folder: Shop
+    type: file
+    disableDeletion: true          # UI edits cannot delete the source of truth
+    options:
+      path: /var/lib/grafana/dashboards</code></pre>
+
+<p>
+  The dashboard follows RED (Rate, Errors, Duration) per service, the request-driven view from
+  <a href="0007-four-golden-signals.html">Lesson&nbsp;7</a>, and ends with a logs panel so the
+  responder never leaves the page:
+</p>
+<table>
+  <thead><tr><th>Panel</th><th>Query (abridged)</th><th>Why it is there</th></tr></thead>
+  <tbody>
+    <tr><td>Request rate</td><td><code>sum by (job) (rate(…_count{job=~"$service"}[$__rate_interval]))</code></td><td>Is traffic normal? A drop to zero is an outage too.</td></tr>
+    <tr><td>Error ratio (5xx)</td><td>5xx rate &divide; total rate</td><td>The SLI the alert is built on (section&nbsp;5).</td></tr>
+    <tr><td>p99 / p50 latency</td><td><code>histogram_quantile(0.99, sum by (le, job) (rate(…_bucket[…])))</code></td><td>Exemplars enabled here: the entry point to traces.</td></tr>
+    <tr><td>Orders by outcome</td><td><code>sum by (outcome) (rate(shop_orders_total[…]))</code></td><td>A business signal: errors that matter to users.</td></tr>
+    <tr><td>Requests by route and status</td><td>rate by <code>http_route</code>, <code>http_response_status_code</code></td><td>Localises the failing endpoint.</td></tr>
+    <tr><td>Logs</td><td><code>{service_name=~"$service"} | detected_level=~"$level"</code></td><td>Same service filter; each line links to its trace.</td></tr>
+  </tbody>
+</table>
+
+<p>The exemplar switch lives on the query, not the data source. This is the p99 target from <code>shop-red.json</code>:</p>
+<pre><code>{
+  "refId": "A",
+  "datasource": { "type": "prometheus", "uid": "prometheus" },
+  "expr": "histogram_quantile(0.99, sum by (le, job) (rate(http_server_request_duration_seconds_bucket{job=~\"$service\", http_route=~\"/api/.*\"}[$__rate_interval])))",
+  "legendFormat": "p99 {{job}}",
+  "exemplar": true
+}</code></pre>
+<p>
+  And the <code>$service</code> variable, populated from the data rather than hard-coded, so a new service appears
+  without a dashboard change:
+</p>
+<pre><code>{
+  "name": "service",
+  "type": "query",
+  "datasource": { "type": "prometheus", "uid": "prometheus" },
+  "definition": "label_values(http_server_request_duration_seconds_count, job)",
+  "multi": true,
+  "includeAll": true,
+  "allValue": ".+"
+}</code></pre>
+
+<div class="callout insight">
+  <span class="label">Design rules that keep dashboards useful and cheap</span>
+  <ul>
+    <li><strong>Start from a question.</strong> The top row answers &ldquo;are users hurt?&rdquo;; lower rows answer &ldquo;where?&rdquo;. Panels that answer neither are clutter.</li>
+    <li><strong>Aggregate before you plot.</strong> <code>sum by (job)</code>, not one line per pod. Per-pod panels are slow, unreadable and change every deploy.</li>
+    <li><strong>Use <code>$__rate_interval</code>.</strong> It stays at least four scrape intervals wide when zoomed in, so <code>rate()</code> never sees a single sample.</li>
+    <li><strong>Link, do not duplicate.</strong> A logs panel filtered by the same variable beats a separate logs dashboard.</li>
+  </ul>
+</div>
+
+<h2>5. Alerting on the same data</h2>
+<p>
+  Dashboards are pull: someone has to look. Alerts are push, and the rule is that they fire on
+  <em>symptoms users feel</em>, measured as error-budget burn (<a href="0005-burn-rate-alerting.html">Lesson&nbsp;5</a>
+  derives the numbers). Here the SLI is the same OTel histogram the dashboard plots, so the alert and the panel share
+  one definition. Their current values can still differ, because the panel uses <code>$__rate_interval</code>
+  and the rules use fixed 5&nbsp;m&ndash;6&nbsp;h windows. From
+  <a href="../examples/k8s-observability/compose/rules/shop-slo.rules.yaml">compose/rules/shop-slo.rules.yaml</a>:
+</p>
+<pre><code># Checkout availability SLO: 99.9% of /api/* requests are not 5xx, over 30 days.
+groups:
+  - name: shop-slo-recording
+    interval: 30s
+    rules:
+      - record: job:slo_error:ratio_rate5m
+        expr: |
+          sum by (job) (rate(http_server_request_duration_seconds_count{http_route=~"/api/.*", http_response_status_code=~"5.."}[5m]))
+          /
+          sum by (job) (rate(http_server_request_duration_seconds_count{http_route=~"/api/.*"}[5m]))
+      # … the same for 30m, 1h and 6h windows
+
+  - name: shop-slo-alerts
+    rules:
+      - alert: CheckoutErrorBudgetFastBurn
+        expr: |
+          (job:slo_error:ratio_rate1h{job="checkout"} &gt; (14.4 * 0.001)
+            and job:slo_error:ratio_rate5m{job="checkout"} &gt; (14.4 * 0.001))
+          or
+          (job:slo_error:ratio_rate6h{job="checkout"} &gt; (6 * 0.001)
+            and job:slo_error:ratio_rate30m{job="checkout"} &gt; (6 * 0.001))
+        labels:
+          severity: page
+        annotations:
+          summary: "checkout is burning its 30-day error budget fast"
+          description: "5xx ratio {{ $value | humanizePercentage }} on /api/*. Open the dashboard, click a slow or failed exemplar, then follow trace → logs."
+          dashboard: "http://localhost:3000/d/shop-red?var-service=checkout"
+          runbook_url: "https://example.invalid/runbooks/checkout-error-budget"</code></pre>
+
+<p>
+  Prometheus loads every <code>*.yaml</code> in <code>compose/rules/</code> through <code>rule_files</code> in <code>prometheus.yaml</code>. The rules ship with a unit test, <code>rules/tests/shop-slo.rules.test.yaml</code>. It feeds synthetic counters to
+  <code>promtool</code> and asserts that a 2% error rate fires and a 0.05% error rate does not:
+</p>
+<pre><code>cd Observability/examples/k8s-observability/compose/rules
+podman run --rm --entrypoint promtool -v "$PWD:/rules:ro,Z" \
+  docker.io/prom/prometheus:v3.16.0 test rules /rules/tests/shop-slo.rules.test.yaml
+# Processing test file: /rules/tests/shop-slo.rules.test.yaml
+#   SUCCESS</code></pre>
+
+<table>
+  <thead><tr><th>Where rules run</th><th>Strengths</th><th>Costs</th></tr></thead>
+  <tbody>
+    <tr><td>Prometheus rules (this example), with Alertmanager to page</td><td>Rules as files, unit-testable with <code>promtool</code>, evaluated next to the data, keep working when Grafana is down</td><td>Metrics only; routing, silences and paging need Alertmanager, which the example does not run (alerts show as firing in Prometheus)</td></tr>
+    <tr><td>Grafana-managed alerting</td><td>One rule can query Prometheus, Loki or Tempo metrics; notification policies in the same UI</td><td>Grafana becomes part of the paging path, so its availability is now an alerting dependency</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warning">
+  <span class="label">The annotation is part of the alert</span>
+  <p>The <code>dashboard</code> and <code>runbook_url</code> annotations turn a page into the first click of the
+  investigation. An alert that says only &ldquo;HighErrorRate&rdquo; makes the on-call engineer rebuild the context
+  at 3&nbsp;a.m. Every paging alert should name the SLO, link the dashboard with its variables preset, and
+  link a runbook.</p>
+</div>
+
+<h2>6. The loop: alert &rarr; dashboard &rarr; exemplar &rarr; trace &rarr; logs</h2>
+<p>All four stages now meet in a single incident. Step through it:</p>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 700 230" role="img" aria-label="Incident loop: burn-rate alert pages, dashboard shows the spike, exemplar opens the trace, span opens the logs, root cause found">
+  <defs><marker id="arw23loop" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="10" y="20" width="150" height="62" rx="8" fill="#fbecec" stroke="#b23b3b" stroke-width="1.5"></rect>
+    <text x="85" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Alert fires</text>
+    <text x="85" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">1h burn 20× &gt; 14.4×</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="160" y1="51" x2="208" y2="51" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23loop)"></line>
+    <rect x="210" y="20" width="150" height="62" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="285" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">RED dashboard</text>
+    <text x="285" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">5xx on /api/checkout</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <line x1="360" y1="51" x2="408" y2="51" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23loop)"></line>
+    <rect x="410" y="20" width="150" height="62" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="485" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Tempo trace</text>
+    <text x="485" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#b23b3b">PSP call 2.1 s ERROR</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <path d="M485 82 L485 130" fill="none" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23loop)"></path>
+    <rect x="410" y="132" width="150" height="62" rx="8" fill="#eef3f8" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="485" y="156" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Loki lines</text>
+    <text x="485" y="174" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">PSP timeout after 2000 ms</text>
+  </g>
+  <g class="anim-el" data-step="5">
+    <line x1="410" y1="163" x2="362" y2="163" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23loop)"></line>
+    <rect x="210" y="132" width="150" height="62" rx="8" fill="#f2f1ec" stroke="#1a1a1a" stroke-width="1.5"></rect>
+    <text x="285" y="156" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Root cause</text>
+    <text x="285" y="174" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">PSP latency; timeout too low</text>
+    <path d="M210 163 C120 163 85 140 85 84" fill="none" stroke="#63625c" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arw23loop)"></path>
+    <text x="118" y="212" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">fix → burn rate falls → alert resolves</text>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>Prometheus updates the recording rules every 30&nbsp;s and evaluates the alert group at the default 1&nbsp;m interval. Both the 1&nbsp;h and 5&nbsp;m windows exceed 14.4&times;, so the alert fires with the dashboard link in its annotations; in production Alertmanager turns it into a page.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>The link opens the RED dashboard with <code>var-service=checkout</code>. The error-ratio panel shows the same spike because both read the same histogram, though its shorter window makes the number move faster.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>On the p99 panel, a diamond in the slow bucket is an exemplar. Its <code>trace_id</code> opens the Tempo waterfall, where the payment span to the PSP is red.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>&ldquo;Logs for this span&rdquo; runs <code>{service_name="payment"} | trace_id="…"</code> in Loki, showing the exact lines from that request on that pod.</p>
+  <p class="anim-cap" data-step="5"><span class="n">5</span>The cause is found without guessing which pod or time window to search. After the fix, the short window recovers first and the alert resolves.</p>
+</div>
+</figure>
+
+<div class="callout insight">
+  <span class="label">Staff lens: correlation is a contract across four teams</span>
+  <p>The loop above works only if the app team emits <code>trace_id</code> in logs (stage&nbsp;1), the platform
+  team keeps <code>service.name</code> consistent through the Collector (stage&nbsp;2), the storage owners keep
+  <code>trace_id</code> as structured metadata and exemplars enabled (stage&nbsp;3), and the Grafana owners keep
+  the data-source UIDs stable (stage&nbsp;4). Break any one and the links still render but lead nowhere.
+  Test it: a synthetic request with a known trace ID, checked end to end in CI or a canary
+  (<a href="0024-staff-observability-platform.html">Lesson&nbsp;24</a>).</p>
+</div>
+
+<h2>7. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">The p99 panel shows no diamonds, but Tempo has traces. Which change fixes it with the least effort?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Derived fields link logs to traces, not metrics to traces.">Add a derivedFields entry to the Loki data source</button></li>
+    <li><button data-correct="true" data-feedback="Right. Exemplars are requested per query target; check that one first.">Set &quot;exemplar&quot;: true on the panel's Prometheus query target</button></li>
+    <li><button data-correct="false" data-feedback="Promoting a resource attribute changes labels, not exemplars.">Promote trace_id as a resource attribute in Prometheus</button></li>
+    <li><button data-correct="false" data-feedback="Tempo's settings control trace → logs, not metric → trace.">Enable tracesToLogsV2 on the Tempo data source</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Check the chain in order: query target requests exemplars → Prometheus has exemplar-storage enabled → the agent emits exemplars → exemplarTraceIdDestinations maps trace_id to Tempo."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">Why does the page alert require <em>both</em> the 1&nbsp;h and the 5&nbsp;m burn rate to exceed 14.4&times;?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Prometheus evaluates both windows; the reason is about reset time.">Prometheus cannot evaluate a 1h window by itself</button></li>
+    <li><button data-correct="true" data-feedback="Yes. The long window proves significance; the short window proves it is still happening, so the alert clears soon after a fix.">The short window stops the alert firing long after the problem ended</button></li>
+    <li><button data-correct="false" data-feedback="It slightly reduces sensitivity; the goal is a fast reset, not more pages.">It doubles the number of pages so nothing is missed</button></li>
+    <li><button data-correct="false" data-feedback="Exemplars are unrelated to alert evaluation.">The 5m window is needed to attach exemplars to the alert</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Multiwindow alerts combine a long window (enough budget spent to matter) with a short window (still burning now). Lesson 5 derives the 14.4× and 6× thresholds."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">&ldquo;Logs for this span&rdquo; opens Loki with <code>|= "4bf92f…"</code> and finds nothing, yet the lines exist. Likely cause?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Sampling affects traces, not whether Loki stores the log lines.">Tail sampling deleted the matching log lines from Loki</button></li>
+    <li><button data-correct="false" data-feedback="The ID format is identical across signals.">The trace ID in logs is a different format from Tempo's</button></li>
+    <li><button data-correct="true" data-feedback="Correct. The line filter searches the body; the ID lives in structured metadata.">The ID is in structured metadata, so a line filter misses it</button></li>
+    <li><button data-correct="false" data-feedback="The time window is ±5 minutes, plenty for these logs.">Grafana's default time window excludes all log lines</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="With OTLP ingestion the body is just the message. Use a custom query with a label filter: | trace_id=&quot;${__trace.traceId}&quot;, as the provisioning above does."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it with the example</span>
+  <ul class="checklist">
+    <li>Open the <em>Shop RED</em> dashboard, click a slow diamond on the p99 panel and follow trace &rarr; logs. Time how many clicks it takes.</li>
+    <li>Click a fast-bucket diamond several times. How often is the trace missing? Compare with the compose baseline of 25% (Kubernetes uses 10%, Lesson&nbsp;21).</li>
+    <li>Run the load script. Payment fails 5% of requests by default (<code>PAYMENT_FAILURE_RATE=0.05</code>), so checkout returns about 5% 502s, a 50&times; burn. Watch <code>job:slo_error:ratio_rate5m</code> in Explore, then open Prometheus at <code>localhost:9090/alerts</code> and see <code>CheckoutErrorBudgetFastBurn</code> fire. Set the rate to <code>0.0005</code> in <code>compose.yaml</code>, restart payment, and check that the alert resolves.</li>
+    <li>Change the 0.05% test case in <code>rules/tests/shop-slo.rules.test.yaml</code> to 1% and predict whether it fires before you run <code>promtool</code>.</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>Grafana, data source configuration for <a href="https://grafana.com/docs/grafana/latest/datasources/tempo/configure-tempo-data-source/">Tempo</a> (traces to logs/metrics), <a href="https://grafana.com/docs/grafana/latest/datasources/prometheus/configure/">Prometheus</a> (exemplars), <a href="https://grafana.com/docs/grafana/latest/datasources/loki/configure-loki-data-source/">Loki</a> (derived fields).</li>
+    <li>Grafana, <a href="https://grafana.com/docs/grafana/latest/administration/provisioning/">Provision Grafana</a> (data sources and dashboard providers) and <a href="https://grafana.com/docs/grafana/latest/dashboards/variables/">variables</a>.</li>
+    <li>Prometheus, <a href="https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/">recording rules</a>, <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">alerting rules</a> and <a href="https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/">unit testing for rules</a>.</li>
+    <li>Google SRE Workbook, <a href="https://sre.google/workbook/alerting-on-slos/">Alerting on SLOs</a> (multiwindow, multi-burn-rate alerts).</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Grafana-managed or Prometheus alerts? How many
+  dashboards per service? Linking from a trace to a profile? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0024-correlate-visualize-grafana.html">Correlate and visualize sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0022-store-by-signal-shape.html" rel="prev">← Previous: Stage 3 — Store by Signal Shape: Prometheus, Loki and Tempo</a><a href="0024-staff-observability-platform.html" rel="next">Next: Running Observability as a Platform: Staff-Level Decisions →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

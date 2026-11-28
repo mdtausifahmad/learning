@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 22 · Stage 3 — Store by Signal Shape: Prometheus, Loki and Tempo</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 22 · Pipeline stage 3 of 4</p>
+  <h1>Stage 3 &mdash; Store by Signal Shape: Prometheus, Loki and Tempo</h1>
+  <div class="meta">
+    <span>◷ ~25 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0021-otel-collector-pipeline.html">Lesson 21</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  After stage 2 the gateway holds three streams of enriched OTLP data. Stage 3 fans them out to three
+  databases, each shaped for one kind of data: numeric time series, compressed log streams and trace span
+  trees. This lesson explains what each backend does with OTLP data on arrival, and which attributes become
+  indexes and which do not. That choice drives most storage cost and most &ldquo;why can&rsquo;t I
+  query this?&rdquo; surprises. Stage 4, <a href="0023-correlate-visualize-grafana.html">Correlate &amp;
+  Visualize</a>, depends on what each store can and cannot find.
+</p>
+
+<div class="px" data-px data-step="6"></div>
+
+<h2>1. Each store indexes something different</h2>
+<table>
+  <thead><tr><th></th><th>Prometheus</th><th>Loki</th><th>Tempo</th></tr></thead>
+  <tbody>
+    <tr><td>Unit stored</td><td>Sample (timestamp, float) per series</td><td>Compressed chunk of lines per stream</td><td>Trace (spans) in columnar blocks</td></tr>
+    <tr><td>Index</td><td>Every label pair &rarr; series (inverted index)</td><td>Only <strong>stream labels</strong></td><td>Trace ID (bloom filters) + columnar scan</td></tr>
+    <tr><td>Cost driver</td><td>Number of active series</td><td>Number of streams + bytes</td><td>Bytes of spans kept</td></tr>
+    <tr><td>OTLP endpoint</td><td><code>/api/v1/otlp/v1/metrics</code></td><td><code>/otlp/v1/logs</code></td><td>OTLP gRPC :4317 / HTTP :4318</td></tr>
+    <tr><td>Query language</td><td>PromQL</td><td>LogQL</td><td>TraceQL</td></tr>
+    <tr><td>Unbounded IDs</td><td><strong>Never</strong> as labels (exemplars only)</td><td>Structured metadata, not labels</td><td>Fine: span attributes</td></tr>
+  </tbody>
+</table>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 260" role="img" aria-label="One checkout request produces a metric point, a log line and a span; each store indexes a different part of its signal">
+  <defs><marker id="arw22" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="20" width="170" height="56" rx="8" fill="#f6f7f4" stroke="#63625c" stroke-width="1.5"></rect>
+    <text x="99" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">metric point</text>
+    <text x="99" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">histogram +1 · exemplar trace_id</text>
+    <rect x="14" y="100" width="170" height="56" rx="8" fill="#f6f7f4" stroke="#63625c" stroke-width="1.5"></rect>
+    <text x="99" y="124" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">log line</text>
+    <text x="99" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">service_name · level · trace_id</text>
+    <rect x="14" y="180" width="170" height="56" rx="8" fill="#f6f7f4" stroke="#63625c" stroke-width="1.5"></rect>
+    <text x="99" y="204" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">span</text>
+    <text x="99" y="222" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">trace_id · status · attributes</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="184" y1="48" x2="238" y2="48" stroke="#2e5a7a" stroke-width="1.5" marker-end="url(#arw22)"></line>
+    <rect x="240" y="20" width="170" height="56" rx="8" fill="#fff" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="325" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">Prometheus</text>
+    <text x="325" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">series = metric + labels</text>
+    <line x1="410" y1="48" x2="454" y2="48" stroke="#2e5a7a" stroke-width="1.5" marker-end="url(#arw22)"></line>
+    <rect x="456" y="20" width="210" height="56" rx="8" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1" stroke-dasharray="4 3"></rect>
+    <text x="561" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#1a1a1a">index: job, http_route, http_response_status_code</text>
+    <text x="561" y="62" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">exemplar: kept beside sample, not indexed</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <line x1="184" y1="128" x2="238" y2="128" stroke="#14807a" stroke-width="1.5" marker-end="url(#arw22)"></line>
+    <rect x="240" y="100" width="170" height="56" rx="8" fill="#fff" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="325" y="124" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">Loki</text>
+    <text x="325" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">stream = stream labels</text>
+    <line x1="410" y1="128" x2="454" y2="128" stroke="#14807a" stroke-width="1.5" marker-end="url(#arw22)"></line>
+    <rect x="456" y="100" width="210" height="56" rx="8" fill="#f6f7f4" stroke="#14807a" stroke-width="1" stroke-dasharray="4 3"></rect>
+    <text x="561" y="124" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#1a1a1a">index: service_name, k8s_namespace_name</text>
+    <text x="561" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">trace_id: structured metadata</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <line x1="184" y1="208" x2="238" y2="208" stroke="#c98a1a" stroke-width="1.5" marker-end="url(#arw22)"></line>
+    <rect x="240" y="180" width="170" height="56" rx="8" fill="#fff" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="325" y="204" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#1a1a1a">Tempo</text>
+    <text x="325" y="222" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">trace = all its spans</text>
+    <line x1="410" y1="208" x2="454" y2="208" stroke="#c98a1a" stroke-width="1.5" marker-end="url(#arw22)"></line>
+    <rect x="456" y="180" width="210" height="56" rx="8" fill="#f6f7f4" stroke="#c98a1a" stroke-width="1" stroke-dasharray="4 3"></rect>
+    <text x="561" y="204" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#1a1a1a">index: trace ID (bloom filter)</text>
+    <text x="561" y="222" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">attributes: Parquet columns, scanned</text>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>One failing checkout request leaves the gateway as three signals that all carry the same <code>trace_id</code>: a histogram observation (with that ID as an exemplar), a JSON log line and a span.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span><strong>Prometheus</strong> adds the observation to the series named by metric + labels. Every label pair is indexed, so a new label value means a new series. The exemplar is stored beside the sample for linking, never as a label.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span><strong>Loki</strong> indexes only the stream labels (such as <code>service_name</code>, <code>k8s_namespace_name</code>). The line goes into a compressed chunk; <code>trace_id</code> is kept as structured metadata, filterable after the stream is chosen.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span><strong>Tempo</strong> stores the whole trace in a columnar block. A trace ID lookup uses bloom filters and is cheap; a search on an attribute scans columns, so its cost grows with the time range.</p>
+</div>
+</figure>
+
+<h2>2. Prometheus: what happens to an OTLP metric</h2>
+<p>
+  The Collector&rsquo;s <code>otlphttp/prometheus</code> exporter POSTs to Prometheus, which must be started with
+  <code>--web.enable-otlp-receiver</code>. On arrival Prometheus translates names and attributes:
+</p>
+<ul>
+  <li><code>http.server.request.duration</code> (unit <code>s</code>, histogram) &rarr;
+    <code>http_server_request_duration_seconds_bucket</code>, <code>_sum</code>, <code>_count</code>. Dots become
+    underscores, the unit becomes a suffix, counters get <code>_total</code>
+    (<code>shop.orders</code> &rarr; <code>shop_orders_total</code>).</li>
+  <li><code>service.name</code> &rarr; <code>job</code> (combined with <code>service.namespace</code>), <code>service.instance.id</code>
+    &rarr; <code>instance</code>.</li>
+  <li><strong>Other resource attributes are not labels.</strong> They are written once to a
+    <code>target_info</code> series. You promote only those you filter on.</li>
+  <li>Exemplars on histogram points are kept if <code>--enable-feature=exemplar-storage</code> is on, in a fixed-size
+    in-memory circular buffer (<code>max_exemplars</code>).</li>
+</ul>
+<p>From <a href="../examples/k8s-observability/compose/prometheus.yaml">compose/prometheus.yaml</a>:</p>
+<pre><code>otlp:
+  # OTLP resource attributes are NOT labels by default (they land in the
+  # target_info series). Promote the few you filter on in PromQL. Keep this
+  # list short: every promoted attribute multiplies series cardinality.
+  promote_resource_attributes:
+    - service.version
+    - deployment.environment.name
+    - k8s.namespace.name
+    - k8s.deployment.name
+    - k8s.pod.name
+
+storage:
+  tsdb:
+    # Pushed OTLP data can arrive late or out of order (batching, retries).
+    out_of_order_time_window: 30m
+  exemplars:
+    max_exemplars: 100000</code></pre>
+
+<div class="callout warning">
+  <span class="label">Cardinality arithmetic</span>
+  <p>The HTTP duration histogram has about 15 buckets. With 20 routes &times; 4 methods &times; 6 status codes &times;
+  30 pods, that is <code>15 &times; 20 &times; 4 &times; 6 &times; 30 = 216,000</code> series for one metric. Promoting
+  <code>k8s.pod.name</code> multiplies by pod count <em>and</em> creates new series on every rollout. It is useful in
+  a small example; at scale, prefer <code>k8s.deployment.name</code> and join pod details from
+  <code>target_info</code> when needed.</p>
+</div>
+
+<h2>3. Loki: labels versus structured metadata</h2>
+<p>
+  Loki&rsquo;s OTLP endpoint maps a default set of <strong>resource</strong> attributes (such as
+  <code>service.name</code>, <code>k8s.namespace.name</code>, <code>k8s.deployment.name</code>, and also
+  <code>k8s.pod.name</code> and <code>service.instance.id</code>) to stream labels, with dots replaced by underscores.
+  Everything else, including <code>trace_id</code>, <code>span_id</code> and log attributes, becomes
+  <strong>structured metadata</strong>: stored with each line, filterable, but not indexed. The pod name is a
+  default label even though it churns on every rollout; on large clusters, demote it with
+  <code>limits_config.otlp_config.resource_attributes.attributes_config</code> and
+  <code>action: structured_metadata</code>. The example keeps Loki&rsquo;s defaults. A stream is one unique label set; each stream has its own chunks, so the number of streams is
+  what you pay for in memory and small objects. Estimate the upper bound:
+</p>
+
+<div class="sim" data-sim="lokistreams"></div>
+
+<p>From <a href="../examples/k8s-observability/compose/loki.yaml">compose/loki.yaml</a>:</p>
+<pre><code>limits_config:
+  # Required for OTLP ingestion: trace_id, span_id and non-label attributes
+  # are stored as structured metadata (queryable, but not indexed).
+  allow_structured_metadata: true
+  volume_enabled: true
+  retention_period: 24h</code></pre>
+
+<h2>4. Tempo: storing whole traces cheaply</h2>
+<p>
+  Tempo receives OTLP spans, groups them by trace ID in ingesters, and flushes blocks to object storage in
+  a columnar (Parquet) format. A lookup by trace ID checks bloom filters per block and reads only the
+  matching block. A TraceQL search such as <code>{ resource.service.name = "payment" &amp;&amp; status = error }</code>
+  scans the relevant columns. There is no index of every attribute, which is why Tempo is cheap to store
+  and relatively expensive to search broadly. Its optional metrics-generator derives RED metrics and a
+  service graph from spans and remote-writes them to Prometheus.
+</p>
+
+
+<h2>5. Query each store in its own language</h2>
+<p>
+  Each store answers a different shape of question. PromQL aggregates numbers over label sets. LogQL selects
+  streams by label and then filters lines. TraceQL matches spans inside traces. These queries run against
+  the example and are the raw material Grafana combines in stage&nbsp;4:
+</p>
+<pre><code># PromQL: p99 latency by route, from the OTel semantic-convention histogram
+histogram_quantile(0.99,
+  sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket{job="checkout"}[5m])))
+
+# PromQL: error ratio (5xx) for checkout
+sum(rate(http_server_request_duration_seconds_count{job="checkout", http_response_status_code=~"5.."}[5m]))
+/ sum(rate(http_server_request_duration_seconds_count{job="checkout"}[5m]))
+
+# PromQL: business metric from CheckoutService
+sum by (outcome) (rate(shop_orders_total[5m]))
+
+# LogQL: errors from checkout, then all lines of one trace
+{service_name="checkout"} | detected_level="error"
+{service_name=~"checkout|payment"} | trace_id="4bf92f3577b34da6a3ce929d0e0e4736"
+
+# TraceQL: failed payments, slow checkouts, one order
+{ resource.service.name = "payment" &amp;&amp; status = error }
+{ resource.service.name = "checkout" &amp;&amp; span.http.route = "/api/checkout" &amp;&amp; duration &gt; 1.5s }
+{ span.order.id = "7c1e5a2e-…" }</code></pre>
+
+<div class="callout warning">
+  <span class="label">The same question costs differently</span>
+  <p>&ldquo;What happened to order 7c1e5a2e?&rdquo; is cheap in Tempo, which scans one span column. It is moderate
+  in Loki once you narrow to a stream first (<code>{service_name="checkout"}</code>). It is impossible in Prometheus
+  unless <code>order.id</code> is a label, and that label would create a series per order. Put each identifier
+  in the store whose index model tolerates it.</p>
+</div>
+
+<h2>6. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">Why is <code>trace_id</code> structured metadata in Loki rather than a stream label?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Right. A label per trace would create a stream per request.">A unique label per request would explode the stream count</button></li>
+    <li><button data-correct="false" data-feedback="Labels can hold hex strings; the issue is cardinality.">Loki labels cannot contain hexadecimal characters</button></li>
+    <li><button data-correct="false" data-feedback="Structured metadata is filterable: | trace_id=&quot;…&quot;.">Structured metadata cannot be used in queries at all</button></li>
+    <li><button data-correct="false" data-feedback="Tempo does not dictate Loki's storage.">Tempo requires the trace ID to remain unindexed</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Loki indexes only labels; each label set is a stream with its own chunks. High-cardinality values belong in structured metadata, filtered after stream selection."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">A PromQL filter on <code>k8s_cluster_name</code> returns nothing, though the Collector adds <code>k8s.cluster.name</code>. Why?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Dots are translated, not rejected.">Prometheus rejects attribute names containing dots</button></li>
+    <li><button data-correct="true" data-feedback="Yes. Unpromoted resource attributes go to target_info only.">It is a resource attribute that was not promoted to a label</button></li>
+    <li><button data-correct="false" data-feedback="Exemplar storage does not affect labels.">Exemplar storage strips resource attributes from series</button></li>
+    <li><button data-correct="false" data-feedback="Label names are not hashed.">Prometheus hashes long attribute names into short labels</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Either add it to otlp.promote_resource_attributes, or join with target_info in PromQL. Promote sparingly; each promoted attribute multiplies series."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">Opening a trace by ID is instant, but <code>{ span.order.id = "7c1e5a2e-…" }</code> over 7 days is slow. Why?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Tempo does not build an index of every attribute.">Tempo indexes order.id but the index is cold</button></li>
+    <li><button data-correct="true" data-feedback="Right. An ID lookup checks bloom filters; an attribute search scans a column across every block in range.">ID lookup uses bloom filters; attribute search scans columns in every block</button></li>
+    <li><button data-correct="false" data-feedback="TraceQL runs inside Tempo, not in Prometheus.">TraceQL is first translated into PromQL and run in Prometheus</button></li>
+    <li><button data-correct="false" data-feedback="Sampling reduces stored data, which makes searches faster, not slower.">Tail sampling forces Tempo to rebuild each trace on read</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Tempo trades search speed for cheap storage. Narrow the time range and add resource attributes such as service.name so fewer blocks and columns are scanned."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it with the example</span>
+  <ul class="checklist">
+    <li>Run <code>count(target_info)</code> and inspect which resource attributes were not promoted.</li>
+    <li>In Explore &rarr; Loki, run <code>{service_name="checkout"}</code> and expand a line. Which fields are labels and which are structured metadata?</li>
+    <li>Run each cookbook query. Then try to answer &ldquo;which orders failed?&rdquo; in all three stores and note which one makes it easy.</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>Prometheus, <a href="https://prometheus.io/docs/guides/opentelemetry/">Using Prometheus as your OpenTelemetry backend</a> and <a href="https://prometheus.io/docs/prometheus/latest/feature_flags/">feature flags</a> (exemplar storage).</li>
+    <li>Grafana Loki, <a href="https://grafana.com/docs/loki/latest/send-data/otel/">Ingesting logs to Loki using OpenTelemetry Collector</a> and <a href="https://grafana.com/docs/loki/latest/get-started/labels/">labels</a>.</li>
+    <li>Grafana Tempo, <a href="https://grafana.com/docs/tempo/latest/traceql/">TraceQL</a>.</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Mimir versus plain Prometheus? Retention
+  tiers? Designing a label policy? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0023-store-by-signal-shape.html">Store by signal shape sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0021-otel-collector-pipeline.html" rel="prev">← Previous: The OpenTelemetry Collector Pipeline on Kubernetes</a><a href="0023-correlate-visualize-grafana.html" rel="next">Next: Stage 4 — Correlate &amp; Visualize: Grafana Dashboards, Links and Alerts →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

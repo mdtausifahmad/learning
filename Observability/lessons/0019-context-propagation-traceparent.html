@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 19 · Context Propagation: How One Trace ID Crosses Every Boundary</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 19 · Pipeline stage 1 of 4 · Instrument</p>
+  <h1>Context Propagation: How One Trace ID Crosses Every Boundary</h1>
+  <div class="meta">
+    <span>◷ ~22 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Senior → Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: <a href="0018-instrumenting-spring-boot-otel.html">Lesson 18</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  A trace is only as good as its weakest boundary. Every time work moves to another thread, process,
+  queue or proxy, the trace ID must be copied explicitly; otherwise the trace splits into fragments that
+  nobody can join. This lesson explains the W3C format byte by byte, the two places context lives
+  (thread-local memory and wire headers), and the boundaries that break it in real Spring systems.
+</p>
+
+<div class="px" data-px data-step="3"></div>
+
+<h2>1. Context lives in two places</h2>
+<p>
+  <strong>Inside a process</strong>, the current span is held in a <code>Context</code> object stored in a
+  thread-local. <code>Span.current()</code> reads it; <code>span.makeCurrent()</code> writes it and returns a
+  <code>Scope</code> that restores the previous value when closed. <strong>Between processes</strong>, context
+  must be serialised into the message: an HTTP header, a Kafka record header, a gRPC metadata entry. A
+  <span class="term">propagator</span> does the conversion in both directions:
+</p>
+<ul>
+  <li><strong>inject</strong>: read the current context, write <code>traceparent</code> (and
+    <code>tracestate</code>, <code>baggage</code>) into the outgoing carrier.</li>
+  <li><strong>extract</strong>: read those headers from an incoming carrier and create a remote parent
+    context, so the new SERVER span becomes its child.</li>
+</ul>
+
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 220" role="img" aria-label="Checkout injects a traceparent header, the network carries it, payment extracts it and creates a child span with the same trace ID">
+  <defs><marker id="arw19" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="30" width="190" height="150" rx="10" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="109" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">checkout JVM</text>
+    <rect x="30" y="66" width="158" height="38" rx="6" fill="#e9f2ef" stroke="#14807a"></rect>
+    <text x="109" y="83" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1a1a1a">ThreadLocal Context</text>
+    <text x="109" y="97" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">span 00f067aa… of trace 4bf92f…</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <rect x="30" y="120" width="158" height="44" rx="6" fill="#fbf4e6" stroke="#c98a1a"></rect>
+    <text x="109" y="138" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1a1a1a">CLIENT span b7ad6b71…</text>
+    <text x="109" y="153" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">propagator.inject(headers)</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <line x1="204" y1="142" x2="470" y2="142" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw19)"></line>
+    <rect x="222" y="98" width="232" height="34" rx="6" fill="#fff" stroke="#63625c" stroke-dasharray="4 3"></rect>
+    <text x="338" y="112" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#1a1a1a">traceparent: 00-4bf92f…4736-</text>
+    <text x="338" y="125" text-anchor="middle" font-family="ui-monospace, monospace" font-size="8.5" fill="#1a1a1a">b7ad6b7169203331-01</text>
+  </g>
+  <g class="anim-el" data-step="4">
+    <rect x="474" y="30" width="190" height="150" rx="10" fill="#f6f7f4" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="569" y="52" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">payment JVM</text>
+    <rect x="490" y="120" width="158" height="44" rx="6" fill="#eef3f8" stroke="#2e5a7a"></rect>
+    <text x="569" y="138" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1a1a1a">propagator.extract()</text>
+    <text x="569" y="153" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">remote parent = b7ad6b71…</text>
+  </g>
+  <g class="anim-el" data-step="5">
+    <rect x="490" y="66" width="158" height="38" rx="6" fill="#e9f2ef" stroke="#14807a"></rect>
+    <text x="569" y="83" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#1a1a1a">SERVER span e457b5a2…</text>
+    <text x="569" y="97" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">same trace 4bf92f…</text>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>While checkout handles the request, its SERVER span is current in the thread-local context.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>The instrumented HTTP client starts a CLIENT span (a child) and calls <code>inject</code>, which writes the CLIENT span&rsquo;s IDs, not the SERVER span&rsquo;s, into the request headers.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>The header is plain text: version, trace ID, <em>parent</em> span ID, flags. Proxies forward it unchanged unless they are configured to strip unknown headers.</p>
+  <p class="anim-cap" data-step="4"><span class="n">4</span>Payment&rsquo;s servlet instrumentation calls <code>extract</code>. A valid header yields a remote span context; an invalid one is ignored and a <strong>new trace</strong> starts.</p>
+  <p class="anim-cap" data-step="5"><span class="n">5</span>The new SERVER span has a fresh span ID, the same trace ID, and its parent set to the CLIENT span. Tempo stitches the tree from these parent pointers.</p>
+</div>
+</figure>
+
+<h2>2. The traceparent header, field by field</h2>
+<p>
+  <code>00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01</code> is four lowercase-hex fields separated by
+  dashes: version (1 byte), trace ID (16 bytes), parent ID (8 bytes), flags (1 byte). Edit the header
+  below and watch which rule fails:
+</p>
+
+<div class="sim" data-sim="traceparent"></div>
+
+<table>
+  <thead><tr><th>Rule</th><th>Why it exists</th></tr></thead>
+  <tbody>
+    <tr><td>Version <code>00</code> is exactly 55 characters; <code>ff</code> is invalid</td><td>Fixed size makes parsing cheap and safe in proxies.</td></tr>
+    <tr><td>Higher versions: at least 55 chars, and char 55 must be <code>-</code> if longer</td><td>Forward compatibility: an old parser reads the first four fields of a future version.</td></tr>
+    <tr><td>Lowercase hex only; all-zero trace or parent ID invalid</td><td>Zero is the &ldquo;no ID&rdquo; sentinel. Uppercase would make IDs non-canonical for lookup.</td></tr>
+    <tr><td>Flag bit 0 = <strong>sampled</strong></td><td>Tells downstream services the upstream decided to record. <code>parentbased_*</code> samplers obey it.</td></tr>
+    <tr><td>Flag bit 1 = <strong>random</strong> (Trace Context Level 2)</td><td>Promises the trace ID&rsquo;s rightmost 7 bytes are random, so consistent probability sampling can use them.</td></tr>
+    <tr><td>Invalid header &rarr; ignore it, start a new trace, do not parse <code>tracestate</code></td><td>Never trust malformed input from the edge.</td></tr>
+  </tbody>
+</table>
+
+<h3>Why 128 bits?</h3>
+<p>
+  Trace IDs are random, so two can collide by chance. The birthday bound gives the probability for
+  <em>n</em> IDs drawn from 2<sup>b</sup> values: <code>p &asymp; 1 &minus; e<sup>&minus;n(n&minus;1)/2<sup>b+1</sup></sup></code>.
+  Try a busy system:
+</p>
+
+<div class="sim" data-sim="collision"></div>
+
+<p>
+  At 64 bits, collisions become realistic for a trace store holding billions of traces; at 128 bits they
+  are negligible for any plausible retention. Span IDs stay 64-bit because they only need to be unique
+  <em>within</em> one trace.
+</p>
+
+<h2>3. Break the chain: watch the trace fragment</h2>
+<p>
+  Select a hop where the header is lost. Each lost header starts a new trace at that hop, so Tempo shows
+  two or more disconnected traces and the error in payment never appears in checkout&rsquo;s trace:
+</p>
+
+<div class="sim" data-sim="propagation"></div>
+
+<h2>4. The boundaries that break context</h2>
+<table>
+  <thead><tr><th>Boundary</th><th>What breaks</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td>Thread pools, <code>@Async</code>, <code>CompletableFuture</code></td><td>The thread-local is not copied to the worker thread.</td><td>Agent wraps <code>Executor</code>/<code>ForkJoinPool</code> tasks. With starters: <code>ContextPropagatingTaskDecorator</code> or <code>spring.task.execution.propagate-context</code>, or <code>Context.current().wrap(executor)</code>.</td></tr>
+    <tr><td><code>new Thread(...)</code>, custom schedulers</td><td>No wrapper hook exists.</td><td>Capture <code>Context.current()</code> and call <code>context.wrap(runnable)</code>.</td></tr>
+    <tr><td>Kafka / RabbitMQ</td><td>Context must travel in message headers; batch consumers have many parents.</td><td>Agent injects/extracts record headers. Consumer spans <strong>link</strong> to producer spans rather than becoming children in batch mode.</td></tr>
+    <tr><td>Ingress / API gateway / mesh</td><td>Some proxies strip unknown headers or start their own trace with B3 headers.</td><td>Allow-list <code>traceparent</code>, <code>tracestate</code>, <code>baggage</code>; align propagators (<code>OTEL_PROPAGATORS=tracecontext,baggage</code>, add <code>b3multi</code> during migrations).</td></tr>
+    <tr><td>Reactive (WebFlux, Reactor)</td><td>Work hops threads per operator.</td><td>Agent instruments Reactor; with Micrometer use <code>Hooks.enableAutomaticContextPropagation()</code>.</td></tr>
+    <tr><td>Third-party SaaS callbacks</td><td>They never echo your header.</td><td>Store the trace ID with the request; add a span <strong>link</strong> when the callback arrives.</td></tr>
+  </tbody>
+</table>
+
+<h3>4.1 The example&rsquo;s <code>@Async</code> case</h3>
+<p>From <a href="../examples/k8s-observability/app/src/main/java/dev/learning/shop/checkout/AuditService.java">AuditService.java</a>:</p>
+<pre><code>@Service
+@Profile("checkout")
+public class AuditService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuditService.class);
+
+    /**
+     * Runs on a Spring task-executor thread, not the request thread. Trace
+     * context lives in a ThreadLocal, so it would normally be lost here. The
+     * agent wraps tasks submitted to executors and restores the submitting
+     * thread's context, so this log line carries the request's trace_id.
+     */
+    @Async
+    public void record(String orderId, String outcome) {
+        log.info("audit recorded orderId={} outcome={}", orderId, outcome);
+    }
+}</code></pre>
+
+<h3>4.2 Manual propagation when nothing instruments the boundary</h3>
+<pre><code>import io.opentelemetry.api.GlobalOpenTelemetry;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.propagation.TextMapGetter;
+import io.opentelemetry.context.propagation.TextMapSetter;
+
+// Thread you create yourself
+Runnable task = Context.current().wrap(() -&gt; log.info("still in the trace"));
+new Thread(task).start();
+
+// A custom transport whose headers are a Map&lt;String, String&gt;
+TextMapSetter&lt;Map&lt;String, String&gt;&gt; setter = Map::put;
+Map&lt;String, String&gt; headers = new HashMap&lt;&gt;();
+GlobalOpenTelemetry.getPropagators().getTextMapPropagator()
+        .inject(Context.current(), headers, setter);
+transport.send(payload, headers);
+
+// Receiving side
+TextMapGetter&lt;Map&lt;String, String&gt;&gt; getter = new TextMapGetter&lt;&gt;() {
+    public Iterable&lt;String&gt; keys(Map&lt;String, String&gt; c) { return c.keySet(); }
+    public String get(Map&lt;String, String&gt; c, String key) { return c == null ? null : c.get(key); }
+};
+Context parent = GlobalOpenTelemetry.getPropagators().getTextMapPropagator()
+        .extract(Context.root(), headers, getter);
+Span span = tracer.spanBuilder("transport.receive")
+        .setParent(parent).setSpanKind(SpanKind.CONSUMER).startSpan();
+try (Scope ignored = span.makeCurrent()) {
+    handle(payload);
+} finally {
+    span.end();
+}</code></pre>
+
+<div class="callout insight">
+  <span class="label">Always close the scope</span>
+  <p><code>makeCurrent()</code> mutates a thread-local on a pooled thread. Forget to close the
+  <code>Scope</code> and the next, unrelated request on that thread inherits your span: logs from two users
+  share a trace ID. The try-with-resources form above is not style, it is correctness.</p>
+</div>
+
+<h2>5. Baggage and tracestate: what else rides along</h2>
+<ul>
+  <li><strong><code>baggage</code></strong> carries application key-values (<code>tenant.id=acme</code>) to every
+    downstream service. It is <em>not</em> automatically added to spans or logs; you copy it explicitly, for
+    example with the Collector-free <code>BaggageSpanProcessor</code> or a log MDC hook. It is visible to every
+    downstream hop, including third parties: never put secrets or personal data in it.</li>
+  <li><strong><code>tracestate</code></strong> carries vendor-specific values (for example consistent-sampling
+    threshold <code>ot=th:…</code>). Keep it short; the spec allows up to 32 entries and implementations may
+    truncate.</li>
+</ul>
+
+<h2>6. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">The edge proxy uppercases header values, so payment receives <code>00-4BF92F…-01</code>. What does payment do?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="The spec does not ask parsers to normalise case; uppercase fails validation.">Lowercases it and continues the existing trace</button></li>
+    <li><button data-correct="true" data-feedback="Right. Invalid header: ignored, a new trace begins, the call graph splits at that hop.">Treats it as invalid and starts a new trace</button></li>
+    <li><button data-correct="false" data-feedback="Instrumentation never fails the user request because of tracing headers.">Rejects the HTTP request with 400 Bad Request</button></li>
+    <li><button data-correct="false" data-feedback="tracestate is not parsed when traceparent is invalid.">Recovers the trace ID from the tracestate header</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="W3C Trace Context requires lowercase hex. Invalid traceparent means start fresh; tracestate is ignored too. Symptom: two half-traces instead of one."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">Logs from two unrelated users share a trace ID on a Tomcat worker thread. Most likely cause?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="true" data-feedback="Yes. The context leaked to the next request on the pooled thread.">A manual <code>makeCurrent()</code> whose Scope was never closed</button></li>
+    <li><button data-correct="false" data-feedback="At 128 bits, a random collision between two concurrent requests is effectively impossible.">A 128-bit trace ID collision between two random IDs</button></li>
+    <li><button data-correct="false" data-feedback="Baggage does not set trace IDs.">Baggage copied the first user's trace ID to the second</button></li>
+    <li><button data-correct="false" data-feedback="Tail sampling does not change trace IDs in application logs.">Tail sampling merged the two traces in the gateway</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Thread-local state on pooled threads must be restored. Always use try-with-resources around Scope."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">A batch Kafka consumer processes 50 records from 50 different traces. How should its span relate to them?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="A span has exactly one parent; picking one hides the other 49.">Make it a child of the first record's producer span</button></li>
+    <li><button data-correct="false" data-feedback="That loses all causal links to the producers.">Start a new trace and ignore the record headers</button></li>
+    <li><button data-correct="true" data-feedback="Correct. Links express many-to-one causality without forcing one parent.">Start one span with <strong>links</strong> to all 50 producer contexts</button></li>
+    <li><button data-correct="false" data-feedback="Spans cannot be shared across traces.">Add the consumer span to all 50 traces at once</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Parent-child is one-to-one. Span links model fan-in (batches) and asynchronous follow-ups (callbacks)."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Try it with the example</span>
+  <ul class="checklist">
+    <li>Send a request with your own header: <code>curl -H 'traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' -XPOST localhost:8080/api/checkout -H 'content-type: application/json' -d '{"customerId":"c1","items":2,"amountCents":4200}'</code>, then search that trace ID in Tempo.</li>
+    <li>Repeat with uppercase hex and confirm a new trace ID appears instead.</li>
+    <li>In Loki, confirm the <code>audit recorded</code> line (async thread) carries the same <code>trace_id</code> as <code>checkout started</code>.</li>
+  </ul>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>W3C, <a href="https://www.w3.org/TR/trace-context/">Trace Context</a> and <a href="https://www.w3.org/TR/trace-context-2/">Trace Context Level 2</a> (random flag).</li>
+    <li>W3C, <a href="https://www.w3.org/TR/baggage/">Baggage</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/specs/otel/context/api-propagators/">Propagators API</a> and <a href="https://opentelemetry.io/docs/languages/java/api/#context-api">Java Context API</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/">Messaging spans</a> (links for batch consumers).</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Migrating from B3 headers? Unsure how links
+  render in Tempo? Ask.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0020-context-propagation.html">Context propagation sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0018-instrumenting-spring-boot-otel.html" rel="prev">← Previous: Instrumenting Spring Boot with OpenTelemetry</a><a href="0020-how-logs-leave-the-pod.html" rel="next">Next: How Logs Leave the Pod →</a></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

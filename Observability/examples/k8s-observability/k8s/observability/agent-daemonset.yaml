@@ -1,0 +1,112 @@
+# AGENT tier: one Collector per node. The name `otel-agent` matters: the
+# filelog `exclude` in config/collector-agent.yaml skips this DaemonSet's own
+# log files (observability_otel-agent*) to avoid a feedback loop.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: otel-agent
+  labels:
+    app.kubernetes.io/name: otel-agent
+    app.kubernetes.io/component: collector-agent
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: otel-agent
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: otel-agent
+        app.kubernetes.io/component: collector-agent
+    spec:
+      serviceAccountName: otel-agent
+      # Run on every node, including tainted ones, or that node's pods lose
+      # their telemetry and their logs.
+      tolerations:
+        - operator: Exists
+      priorityClassName: system-node-critical
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: otel-collector
+          image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
+          args: ["--config=/conf/collector-agent.yaml"]
+          env:
+            # Receivers and health_check bind to the pod IP (not 0.0.0.0).
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # k8sattributes watches only pods on this node (filter.node_from_env_var).
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            # Soft Go heap target ≈ 80 % of limits.memory: the runtime GCs
+            # harder before the container is OOMKilled.
+            - name: GOMEMLIMIT
+              value: 400MiB
+          ports:
+            # hostPort exposes OTLP on <node IP>:4317/4318 so application pods
+            # can reach the Collector on THEIR node (see shop/*.yaml).
+            - name: otlp-grpc
+              containerPort: 4317
+              hostPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              hostPort: 4318
+              protocol: TCP
+            - name: health
+              containerPort: 13133
+          readinessProbe:
+            httpGet:
+              path: /
+              port: health
+          livenessProbe:
+            httpGet:
+              path: /
+              port: health
+            periodSeconds: 20
+          # memory_limiter uses limit_percentage, which is a percentage of
+          # THIS limit. Without a limit it has nothing to measure against.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            # Reading /var/log/pods needs root: kubelet writes the files 0640
+            # root:root. Everything else is locked down.
+            runAsUser: 0
+            runAsNonRoot: false
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /conf
+              readOnly: true
+            - name: varlogpods
+              mountPath: /var/log/pods
+              readOnly: true
+            # file_storage/checkpoints: filelog offsets survive Collector
+            # restarts because they live on the node, not in the pod.
+            - name: otelcol-state
+              mountPath: /var/lib/otelcol
+      volumes:
+        - name: config
+          configMap:
+            name: otel-agent-config
+        - name: varlogpods
+          hostPath:
+            path: /var/log/pods
+            type: Directory
+        - name: otelcol-state
+          hostPath:
+            path: /var/lib/otelcol
+            type: DirectoryOrCreate

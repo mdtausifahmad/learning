@@ -1,0 +1,143 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment
+  labels:
+    app.kubernetes.io/name: payment
+    app.kubernetes.io/part-of: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payment
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: payment
+        app.kubernetes.io/part-of: shop
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        # The container name doubles as the log stream's service name: filelog
+        # logs carry no service.name resource, so Loki falls back to
+        # k8s.container.name when it derives the service_name label.
+        - name: payment
+          # Built from app/Containerfile; the OTel Java agent is baked in.
+          image: localhost/shop:1.0.0
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: otel-common
+          env:
+            # --- Downward API: facts only the kubelet knows. Declared first
+            # so the $(VAR) references below can expand them.
+            - name: K8S_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: K8S_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: K8S_POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            # --- Where to send OTLP: the agent Collector on THIS node, via the
+            # DaemonSet's hostPort. Chosen over a Service with
+            # internalTrafficPolicy: Local because it needs no extra object
+            # and works on every CNI with the portmap plugin. Costs: hostPort
+            # occupies 4317/4318 on every node, some CNIs (or NetworkPolicy
+            # setups) block or SNAT pod→hostPort traffic, and during an agent
+            # restart there is no fallback endpoint (the Java agent retries,
+            # then drops). With internalTrafficPolicy: Local you get a stable
+            # DNS name instead of an IP, but the same "no local endpoint →
+            # dropped" behaviour.
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://$(NODE_IP):4318
+            - name: OTEL_SERVICE_NAME
+              value: payment
+            # k8s.pod.ip lets k8sattributes match the pod even if the
+            # connection's source IP was rewritten on the way to the hostPort
+            # (its first pod_association rule reads this attribute).
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: >-
+                service.version=1.0.0,deployment.environment.name=prod,k8s.pod.ip=$(K8S_POD_IP),k8s.pod.name=$(K8S_POD_NAME),k8s.pod.uid=$(K8S_POD_UID),k8s.namespace.name=$(K8S_NAMESPACE)
+            - name: SPRING_PROFILES_ACTIVE
+              value: payment
+            - name: PAYMENT_FAILURE_RATE
+              value: "0.05"
+            - name: PAYMENT_SLOW_RATE
+              value: "0.05"
+          ports:
+            - name: http
+              containerPort: 8080
+          # The agent adds a few seconds to JVM start; startupProbe keeps
+          # liveness from killing the pod while it boots.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+          lifecycle:
+            # Give endpoints time to drop this pod before Tomcat stops
+            # (sleep action: Kubernetes >= 1.30).
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # Tomcat and the agent need a writable temp directory.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment
+  labels:
+    app.kubernetes.io/name: payment
+spec:
+  selector:
+    app.kubernetes.io/name: payment
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

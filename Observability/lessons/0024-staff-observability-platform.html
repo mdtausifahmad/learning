@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 24 · Running Observability as a Platform: Staff-Level Decisions</title>
+<link rel="stylesheet" href="../../assets/course/course.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../../assets/course/links.js" defer></script>
+<script src="../../assets/course/quiz.js" defer></script>
+<script src="../../assets/course/anim.js" defer></script>
+<script src="../assets/pipeline-explorer.js" defer></script>
+<script src="../assets/k8s-pipeline-sim.js" defer></script>
+<link rel="stylesheet" href="../../assets/navigation.css">
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../../index.html#quality-delivery-operations">Quality, delivery, and operations</a> <span aria-hidden="true">›</span> <a href="../index.html">Reliability &amp; Observability</a> <span aria-hidden="true">›</span> <a href="index.html">Lessons</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a></div></details></nav>
+<!-- page-navigation:end -->
+<main id="main" tabindex="-1">
+<header class="lesson-header">
+  <p class="eyebrow">Reliability &amp; SRE · Lesson 24 · Beyond the four stages</p>
+  <h1>Running Observability as a Platform: Staff-Level Decisions</h1>
+  <div class="meta">
+    <span>◷ ~35 min read</span>
+    <span class="dot">•</span>
+    <span>Level: Staff</span>
+    <span class="dot">•</span>
+    <span>Prereq: Lessons <a href="0017-k8s-telemetry-pipeline-mental-model.html">17</a>&ndash;<a href="0023-correlate-visualize-grafana.html">23</a></span>
+  </div>
+</header>
+
+<p class="mission-tie">
+  A senior engineer can make the pipeline work. A staff engineer is accountable for it working for
+  forty teams, within a budget, through backend outages and version upgrades, for years. That changes the
+  questions: who are the customers, what does the platform promise, how do you know it is keeping that
+  promise, what does each signal cost and who pays, and which decisions are hard to reverse.
+</p>
+
+<div class="px" data-px data-step="8"></div>
+
+<h2>1. The pipeline is a product with an SLO</h2>
+<p>
+  Product teams experience the platform through three questions: <em>is my data there, is it recent, and can I
+  find it?</em> Turn each into a measurable platform SLI:
+</p>
+<table>
+  <thead><tr><th>Promise</th><th>SLI</th><th>How to measure</th></tr></thead>
+  <tbody>
+    <tr><td>Completeness</td><td>Accepted &divide; received at each tier</td><td><code>otelcol_receiver_accepted_*</code> vs <code>otelcol_exporter_sent_*</code>, <code>enqueue_failed_*</code></td></tr>
+    <tr><td>Freshness</td><td>Time from emit to queryable</td><td>A synthetic canary emits a span/log/metric every 30 s with a timestamp; a prober queries each backend and records lag</td></tr>
+    <tr><td>Query availability</td><td>Successful Grafana/backend queries</td><td>Backend request metrics (status, latency) for query paths</td></tr>
+    <tr><td>Correlation</td><td>Fraction of slow exemplars whose trace resolves</td><td>Prober samples exemplars from the slow buckets and looks them up in Tempo</td></tr>
+  </tbody>
+</table>
+<p>
+  The canary matters because internal counters cannot detect silent loss <em>before</em> the Collector, for example an SDK
+  dropping spans in a full in-process queue, or a pod that never exports. Only an end-to-end probe proves the whole path.
+</p>
+
+<h2>2. The pipeline watching itself</h2>
+<p>
+  The Collector exports its own metrics. Scrape them with a <strong>separate</strong> path: if the pipeline is down,
+  telemetry about the pipeline must not depend on the pipeline. This validated fragment enables them:
+</p>
+<pre><code>service:
+  telemetry:
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: ${env:MY_POD_IP}
+                port: 8888   # scraped by a meta-monitoring Prometheus</code></pre>
+
+<div class="sim" data-sim="selfmon"></div>
+
+<p>Alerting rules for the meta-monitoring Prometheus. Each one encodes a failure from Lessons 20&ndash;22:</p>
+<pre><code>groups:
+  - name: otel-collector
+    rules:
+      - alert: OtelExporterDroppingData
+        expr: sum by (exporter, pod) (rate(otelcol_exporter_enqueue_failed_spans[5m])
+              + rate(otelcol_exporter_enqueue_failed_log_records[5m])
+              + rate(otelcol_exporter_enqueue_failed_metric_points[5m])) &gt; 0
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.exporter }} queue full on {{ $labels.pod }}: data is being dropped"
+
+      - alert: OtelExporterQueueFilling
+        expr: max by (exporter, pod) (otelcol_exporter_queue_size / otelcol_exporter_queue_capacity) &gt; 0.8
+        for: 10m
+        labels: {severity: ticket}
+
+      - alert: OtelReceiverRefusing
+        expr: sum by (pod) (rate(otelcol_receiver_refused_spans[5m])) &gt; 0
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: "memory_limiter is refusing data on {{ $labels.pod }}"
+
+      - alert: OtelTailSamplingEvictingEarly
+        expr: sum(rate(otelcol_processor_tail_sampling_sampling_trace_dropped_too_early[5m])) &gt; 0
+        for: 15m
+        labels: {severity: ticket}
+
+      - alert: OtelCanaryStale
+        expr: time() - max(canary_last_seen_timestamp_seconds) &gt; 300
+        labels: {severity: page}</code></pre>
+<p>
+  <code>canary_last_seen_timestamp_seconds</code> is published by your own prober, not by the Collector. Name and
+  build it to fit your platform.
+</p>
+
+<h2>3. Cost: which signal actually dominates?</h2>
+<p>
+  Each signal has a different growth law, which is why &ldquo;sample more aggressively&rdquo; is often the wrong fix:
+</p>
+
+<div class="sim" data-sim="budget"></div>
+
+<table>
+  <thead><tr><th>Signal</th><th>Grows with</th><th>Levers, cheapest first</th></tr></thead>
+  <tbody>
+    <tr><td>Metrics</td><td>Pods &times; label combinations (not traffic)</td><td>Label allow-lists; drop unused histograms; fewer buckets; aggregate in the Collector; stop promoting pod-level resource attributes</td></tr>
+    <tr><td>Logs</td><td>Traffic &times; lines per request</td><td>Level by environment; remove per-request INFO lines that duplicate spans; drop health checks in the <code>filter</code> processor; shorter retention for debug streams</td></tr>
+    <tr><td>Traces</td><td>Traffic &times; spans &times; sampling rate</td><td>Tail sampling policies; drop noisy internal spans; limit attribute sizes</td></tr>
+  </tbody>
+</table>
+
+<div class="callout insight">
+  <span class="label">Showback before chargeback</span>
+  <p>Attribute volume to teams using <code>service.name</code> or namespace from the backends&rsquo; own usage
+  metrics, then publish a weekly report. Visibility alone changes behaviour. Chargeback (real budget transfers)
+  adds friction and is worth it only once teams can act on the numbers. Enforce hard limits per tenant in the
+  backends (Loki/Tempo/Mimir per-tenant limits) so that one team&rsquo;s bug cannot exhaust shared capacity.</p>
+</div>
+
+<h2>4. Sampling without losing accurate metrics</h2>
+<p>
+  Lesson 23 showed that sampled traces make exemplars dangle and that RED dashboards must come from metrics, not
+  sampled spans. If you want RED metrics derived from spans (for example, for a service graph across languages), generate them
+  <strong>before</strong> sampling. The <code>spanmetrics</code> connector sees 100% of spans in a gateway pipeline and then
+  hands them to the sampled pipeline:
+</p>
+<pre><code>connectors:
+  forward/sample: {}
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s]
+    dimensions:
+      - name: http.route          # keep dimensions bounded
+    exemplars:
+      enabled: true
+
+service:
+  pipelines:
+    traces/in:                    # every span
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [spanmetrics, forward/sample]
+    traces/sampled:               # only kept traces reach Tempo
+      receivers: [forward/sample]
+      processors: [tail_sampling]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp, spanmetrics]
+      processors: [memory_limiter]
+      exporters: [otlphttp/prometheus]</code></pre>
+<p>
+  Trade-off: the gateway now does more work per span, and exemplars from <code>spanmetrics</code> have the same
+  dangling problem. Because the load-balancing tier routes by trace ID, every gateway sees complete traces, so the
+  metrics stay correct per replica.
+</p>
+<table>
+  <thead><tr><th>Strategy</th><th>Decides</th><th>Cost to run</th><th>Keeps interesting traces?</th><th>Typical use</th></tr></thead>
+  <tbody>
+    <tr><td>Head (SDK ratio, parent-based)</td><td>At the root, before work</td><td>Lowest; drops data in the app</td><td>Only by chance</td><td>Very high traffic, uniform workloads</td></tr>
+    <tr><td>Tail (gateway)</td><td>After the trace completes</td><td>Memory &asymp; rate &times; decision_wait; trace-aware routing</td><td>Yes: errors, latency, attributes</td><td>Most product services</td></tr>
+    <tr><td>Head + tail</td><td>Both</td><td>Lower tail load</td><td>Errors only within the head sample</td><td>Large estates; cap ingest cost first</td></tr>
+  </tbody>
+</table>
+
+<h2>5. Failure domains, multi-cluster and tenancy</h2>
+<figure class="anim" data-anim>
+<div class="anim-stage">
+<svg viewBox="0 0 680 230" role="img" aria-label="Two clusters, each with agents and gateways, sending to a shared regional backend with tenants, plus an independent meta-monitoring stack">
+  <defs><marker id="arw23" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#63625c"></path></marker></defs>
+  <g class="anim-el" data-step="1">
+    <rect x="14" y="14" width="200" height="90" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="114" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Cluster A</text>
+    <text x="114" y="56" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#63625c">agents → gateways</text>
+    <text x="114" y="74" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">tail sampling stays in-cluster</text>
+    <text x="114" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">disk queue: survives backend outage</text>
+    <rect x="14" y="124" width="200" height="90" rx="8" fill="#e9f2ef" stroke="#14807a" stroke-width="1.5"></rect>
+    <text x="114" y="144" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Cluster B</text>
+    <text x="114" y="166" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#63625c">agents → gateways</text>
+    <text x="114" y="184" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">k8s.cluster.name added here</text>
+  </g>
+  <g class="anim-el" data-step="2">
+    <line x1="214" y1="59" x2="300" y2="100" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23)"></line>
+    <line x1="214" y1="169" x2="300" y2="130" stroke="#63625c" stroke-width="1.5" marker-end="url(#arw23)"></line>
+    <rect x="302" y="64" width="190" height="100" rx="8" fill="#eef3f8" stroke="#2e5a7a" stroke-width="1.5"></rect>
+    <text x="397" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Regional backends</text>
+    <text x="397" y="106" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">Mimir · Loki · Tempo (scalable)</text>
+    <text x="397" y="124" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">tenant = X-Scope-OrgID</text>
+    <text x="397" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">per-tenant limits &amp; retention</text>
+  </g>
+  <g class="anim-el" data-step="3">
+    <rect x="520" y="64" width="146" height="100" rx="8" fill="#fbf4e6" stroke="#c98a1a" stroke-width="1.5"></rect>
+    <text x="593" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a">Meta-monitoring</text>
+    <text x="593" y="106" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">separate Prometheus</text>
+    <text x="593" y="124" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">scrapes :8888 directly</text>
+    <text x="593" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" fill="#63625c">own alert route</text>
+    <path d="M593 64 C593 20 300 10 214 40" fill="none" stroke="#c98a1a" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arw23)"></path>
+  </g>
+</svg>
+</div>
+<div class="anim-caps">
+  <p class="anim-cap" data-step="1"><span class="n">1</span>Keep agents and gateways per cluster. Tail sampling and load-balancing stay local, so a network partition between regions does not split traces, and each gateway&rsquo;s disk queue buffers through backend outages.</p>
+  <p class="anim-cap" data-step="2"><span class="n">2</span>Backends are shared at regional scale and multi-tenant. The gateway sets the tenant header per team or environment; limits and retention apply per tenant. Prometheus itself is single-tenant, which is one reason large estates move to Mimir (or Thanos) for metrics.</p>
+  <p class="anim-cap" data-step="3"><span class="n">3</span>Meta-monitoring is a different failure domain. It scrapes the Collectors and backends directly and alerts through a separate route. It must not depend on the system it monitors.</p>
+</div>
+</figure>
+
+<h2>6. Rollout: baked-in agent or Operator injection?</h2>
+<p>
+  Lesson 18 baked the agent into the image. The OpenTelemetry Operator offers the alternative: an
+  <code>Instrumentation</code> resource plus a pod annotation, and a mutating webhook adds an init container that copies the
+  agent and sets <code>JAVA_TOOL_OPTIONS</code> and <code>OTEL_*</code> variables.
+</p>
+<pre><code>apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: java
+  namespace: shop
+spec:
+  exporter:
+    endpoint: http://$(OTEL_NODE_IP):4318   # the Operator injects OTEL_NODE_IP
+  propagators: [tracecontext, baggage]
+  sampler:
+    type: parentbased_always_on
+---
+# In the Deployment's pod template:
+metadata:
+  annotations:
+    instrumentation.opentelemetry.io/inject-java: "true"</code></pre>
+<table>
+  <thead><tr><th></th><th>Baked into image</th><th>Operator injection</th></tr></thead>
+  <tbody>
+    <tr><td>Who upgrades the agent</td><td>Each team, by rebuilding</td><td>The platform team, by changing one CR (applies on pod restart)</td></tr>
+    <tr><td>Reproducibility</td><td>Image digest pins everything</td><td>Same image can run different agent versions over time</td></tr>
+    <tr><td>Blast radius of a bad agent</td><td>One service at a time</td><td>Every annotated workload at its next restart</td></tr>
+    <tr><td>Extra moving parts</td><td>None</td><td>Webhook availability affects pod creation</td></tr>
+    <tr><td>Fits when</td><td>Few teams, strong CI ownership</td><td>Many teams, central platform, staged rollouts per namespace</td></tr>
+  </tbody>
+</table>
+<p>
+  Either way, upgrade like any other dependency: canary namespace first, compare the RED metrics and span counts before and after,
+  read the agent&rsquo;s release notes for semantic-convention changes (metric names in dashboards and alerts may change), then widen.
+</p>
+
+<h2>7. Governance: the attribute contract</h2>
+<p>
+  Correlation only works if every service agrees on names. Write the contract down and enforce it in the pipeline:
+</p>
+<ul>
+  <li><strong>Required resource attributes</strong>: <code>service.name</code>, <code>service.version</code>,
+    <code>deployment.environment.name</code>, plus the team or owner key you use for routing and showback.</li>
+  <li><strong>Prefer semantic conventions</strong> to custom names (<code>http.route</code>, not <code>endpoint</code>). Custom
+    attributes get a namespace (<code>shop.order.id</code>).</li>
+  <li><strong>Forbidden</strong>: personal data, secrets and tokens in attributes, baggage or log bodies. Redact in the gateway
+    (<code>transform</code>/<code>attributes</code> processors) as a safety net, not as the primary control.</li>
+  <li><strong>Enforce</strong>: the gateway drops or tags data missing required attributes. CI checks instrumentation against a
+    schema; OpenTelemetry Weaver is the project&rsquo;s tool for defining and checking semantic-convention registries.</li>
+</ul>
+
+<h2>8. Build, buy or both</h2>
+<table>
+  <thead><tr><th>Question</th><th>Favours self-hosted LGTM</th><th>Favours a vendor</th></tr></thead>
+  <tbody>
+    <tr><td>Volume and cost curve</td><td>High, predictable volume; object storage is cheap</td><td>Low/medium volume, where staff time costs more than the bill</td></tr>
+    <tr><td>Team capacity</td><td>A platform team that can run stateful distributed systems on call</td><td>No appetite to operate Loki/Tempo/Mimir upgrades and incidents</td></tr>
+    <tr><td>Data residency</td><td>Strict in-region or on-prem requirements</td><td>Vendor offers the required regions and contracts</td></tr>
+    <tr><td>Lock-in</td><td colspan="2">OTLP plus the Collector keeps the <em>instrumentation</em> portable either way. Switching cost then lives in dashboards, alerts and query languages, so budget for that.</td></tr>
+  </tbody>
+</table>
+
+<h2>9. Check your understanding</h2>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 1 of 3</p>
+  <p class="quiz-q">Every <code>otelcol_*</code> dashboard is green, yet a team says their spans are missing. What can see this?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="It measures the Collector after data arrives; it cannot count what never arrived.">otelcol_receiver_accepted_spans on the agent tier</button></li>
+    <li><button data-correct="true" data-feedback="Yes. Only an end-to-end probe covers the SDK and the hop into the agent.">An end-to-end canary that emits and then queries its own data</button></li>
+    <li><button data-correct="false" data-feedback="The exporter queue is downstream of where the loss happened.">otelcol_exporter_queue_size on the gateway tier</button></li>
+    <li><button data-correct="false" data-feedback="Tail-sampling metrics cover decisions inside the gateway only.">The tail-sampling dropped-too-early counter</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Internal counters prove what each component did with data it received. Loss in the SDK queue, a wrong endpoint or a NetworkPolicy blocking :4318 is invisible to them. Pair them with SDK-side metrics where available and a synthetic canary."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 2 of 3</p>
+  <p class="quiz-q">Finance asks for a 40% cut in telemetry cost. Trace volume is 200 GB/day; logs are 400 GB/day; metrics are stable. First move?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="Even halving traces saves only 100 of 600 GB, and loses debugging value.">Halve the tail-sampling baseline rate across all services</button></li>
+    <li><button data-correct="true" data-feedback="Right. Logs dominate; per-request lines duplicating spans are the cheapest cut.">Remove per-request log lines that duplicate span data</button></li>
+    <li><button data-correct="false" data-feedback="Series count does not move GB/day of logs and traces here.">Reduce the number of Prometheus histogram buckets</button></li>
+    <li><button data-correct="false" data-feedback="This changes where the cost sits, not how much data there is.">Move all three signals to a single vendor backend</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Measure before choosing a lever. A cut must come from the dominant signal, and the best cut removes redundant data (INFO lines that restate what spans already record) before useful data."></div>
+</div>
+
+<div class="quiz" data-quiz>
+  <p class="quiz-kicker">Retrieval practice · 3 of 3</p>
+  <p class="quiz-q">Why keep tail-sampling gateways inside each cluster rather than one global gateway pool?</p>
+  <ul class="quiz-options">
+    <li><button data-correct="false" data-feedback="It supports gRPC across networks fine.">The load-balancing exporter cannot send data across clusters</button></li>
+    <li><button data-correct="false" data-feedback="Both tiers can add any attribute.">Only in-cluster gateways can add the k8s.cluster.name attribute</button></li>
+    <li><button data-correct="true" data-feedback="Yes. Local decisions keep failures and costs inside the cluster.">Cross-region links would carry unsampled data and couple failure domains</button></li>
+    <li><button data-correct="false" data-feedback="Tempo accepts traces from anywhere.">Tempo rejects traces sampled outside the originating cluster</button></li>
+  </ul>
+  <div class="quiz-explain" hidden data-base="Sampling locally means only kept traces cross regions (cheaper egress), and a cross-region partition degrades into buffered queues instead of split traces. A trace that spans clusters is the exception you design for explicitly."></div>
+</div>
+
+<div class="callout tryit">
+  <span class="label">Write a decision record</span>
+  <p>Your company has 6 clusters in 2 regions, 45 teams, about 30,000 req/s at peak and a 2-person platform team.
+  Write a one-page ADR for the telemetry platform. Use the template, then defend each line to a peer.</p>
+<pre><code># ADR-0xx: Telemetry pipeline and backends
+Status: proposed
+Context:    traffic, teams, regions, residency, current tools, budget
+Decision:   agent  — baked-in | Operator injection, and why
+            tiers  — agent DaemonSet + gateway per cluster? sampling policy?
+            stores — self-hosted (which) | vendor | hybrid
+            tenancy and limits — tenant key, per-tenant quotas, retention
+Platform SLOs: completeness, freshness, correlation, with targets
+Consequences: what gets cheaper, what gets harder, the on-call load
+Reversibility: what is one-way (query language, data retention) vs two-way (OTLP endpoints)
+Rejected alternatives: at least two, with the reason</code></pre>
+</div>
+
+<div class="primary-source">
+  <strong>Primary sources</strong>
+  <ul>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/collector/internal-telemetry/">Collector internal telemetry</a> and <a href="https://opentelemetry.io/docs/collector/scaling/">Scaling the Collector</a>.</li>
+    <li>Collector contrib, <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/spanmetricsconnector">spanmetrics connector</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/platforms/kubernetes/operator/automatic/">Injecting auto-instrumentation with the Operator</a>.</li>
+    <li>OpenTelemetry, <a href="https://opentelemetry.io/docs/concepts/sampling/">Sampling concepts</a>.</li>
+    <li>OpenTelemetry, <a href="https://github.com/open-telemetry/weaver">Weaver</a>.</li>
+    <li>Grafana Loki, <a href="https://grafana.com/docs/loki/latest/operations/multi-tenancy/">multi-tenancy</a>.</li>
+  </ul>
+</div>
+
+<div class="followup">
+  <strong>I&rsquo;m your teacher &mdash; ask me anything.</strong> Bring your ADR draft and I&rsquo;ll argue the
+  opposite side of each decision.
+</div>
+
+<aside class="related-reading" aria-label="Related reading"><a href="../reference/0025-staff-observability-platform.html">Observability platform sheet &rarr;</a></aside>
+</main>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-pager"><a href="0023-correlate-visualize-grafana.html" rel="prev">← Previous: Stage 4 — Correlate &amp; Visualize: Grafana Dashboards, Links and Alerts</a><span>End of this section</span></div><div class="page-navigation-sections"><a href="index.html">Lessons</a><a href="../reference/index.html">Reference sheets</a><a href="../materials.html">Guides and resources</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
+</body>
+</html>

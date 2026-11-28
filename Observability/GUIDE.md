@@ -15,6 +15,7 @@ This is the full-course edition of the interactive course. It teaches the Google
 | V | [Change & scale (Staff+)](#part-v--change--scale-staff) | Ship through canaries and flags; budget toil; design a reliable system with real numbers |
 | VI | [Verifying reliability](#part-vi--verifying-reliability) | Run chaos experiments and GameDays that turn hope into evidence |
 | VII | [Staff-level judgement](#part-vii--staff-level-judgement) | Make the trade-offs, review designs, roll SLOs out across an org |
+| VIII | [The Kubernetes telemetry pipeline](#part-viii--the-kubernetes-telemetry-pipeline-from-instrument-to-correlate--visualize) | Trace one request from Instrument (inside the pod) through Collect & enrich, Store by signal shape, to Correlate & visualize in Grafana |
 | — | [Capstone](#capstone-project) · [Lab](#hands-on-lab) · [Self-assessment](#self-assessment-checklist) · [Resources](#resources) · [Study plan](#study-plan-8-weeks) | Prove it end to end |
 
 ```mermaid
@@ -25,6 +26,7 @@ flowchart LR
     P4 --> P5["Part V<br/>Delivery, toil,<br/>NALSD"]
     P5 --> P6["Part VI<br/>Chaos<br/>engineering"]
     P6 --> P7["Part VII<br/>Staff judgement"]
+    P7 --> P8["Part VIII<br/>K8s pipeline:<br/>instrument → Grafana"]
     style P7 fill:#f9d71c,stroke:#333
 ```
 
@@ -1442,6 +1444,294 @@ Error budget: <n> requests / ~40 min per 4 weeks · Policy: <link>
 Alerting: multiwindow burn rate (14.4x/1h, 6x/6h page; 1x/3d ticket) · Dashboard: <link>
 Exclusions and known gaps: <synthetics, bots, client 4xx; low-traffic endpoints>
 ```
+
+---
+
+# Part VIII — The Kubernetes telemetry pipeline: from Instrument to Correlate & Visualize
+
+Part II wired one app to one Collector on a laptop. In production, telemetry crosses **four stages** before an engineer sees it, and every stage can lose, duplicate or mislabel data. This part follows one checkout request through all four, using the runnable example in [`examples/k8s-observability/`](examples/k8s-observability/README.md). That example is a Spring Boot 4 checkout and payment service with the OpenTelemetry Java agent, a two-tier Collector, Prometheus, Loki, Tempo and Grafana. It runs with `podman compose` or on a kind cluster.
+
+```mermaid
+flowchart LR
+    subgraph S1["Stage 1 · Instrument (inside the pod)"]
+        APP["Spring Boot +<br/>OTel Java agent"]
+        FILE["stdout →<br/>/var/log/pods"]
+    end
+    subgraph S2["Stage 2 · Collect & enrich"]
+        AG["Collector agent<br/>DaemonSet"]
+        GW["Collector gateway<br/>Deployment"]
+    end
+    subgraph S3["Stage 3 · Store by signal shape"]
+        PR[("Prometheus<br/>metrics")]
+        LO[("Loki<br/>logs")]
+        TE[("Tempo<br/>traces")]
+    end
+    subgraph S4["Stage 4 · Correlate & visualize"]
+        GR["Grafana<br/>dashboards · links · alerts"]
+    end
+    APP -- "OTLP :4318<br/>metrics + traces" --> AG
+    APP -- "JSON lines<br/>with trace_id" --> FILE
+    FILE -- "filelog" --> AG
+    AG -- "OTLP, routed<br/>by trace_id" --> GW
+    GW --> PR & LO & TE
+    PR -- PromQL --> GR
+    LO -- LogQL --> GR
+    TE -- TraceQL --> GR
+```
+
+| Stage | Question it answers | Chapter | Lessons |
+|---|---|---|---|
+| 1. Instrument (inside the pod) | What does the app emit, and how is one `trace_id` stamped on all three signals? | [8.1](#81-stage-1--instrument-inside-the-pod) | [18](lessons/0018-instrumenting-spring-boot-otel.html), [19](lessons/0019-context-propagation-traceparent.html), [20](lessons/0020-how-logs-leave-the-pod.html) |
+| 2. Collect & enrich (OTel Collector) | How does telemetry get Kubernetes identity, survive backpressure and get sampled? | [8.2](#82-stage-2--collect--enrich-otel-collector) | [21](lessons/0021-otel-collector-pipeline.html) |
+| 3. Store by signal shape | What does each backend index, and what does that cost? | [8.3](#83-stage-3--store-by-signal-shape) | [22](lessons/0022-store-by-signal-shape.html) |
+| 4. Correlate & visualize (Grafana) | How does a responder get from an alert to the exact trace and log line? | [8.4](#84-stage-4--correlate--visualize-grafana) | [23](lessons/0023-correlate-visualize-grafana.html) |
+| Beyond the stages | How do you run this as a platform for many teams? | [8.5](#85-running-the-pipeline-as-a-platform-staff) | [24](lessons/0024-staff-observability-platform.html) |
+
+▶ Start with the map: [Lesson 17 · The Kubernetes telemetry pipeline mental model](lessons/0017-k8s-telemetry-pipeline-mental-model.html). Its interactive pipeline explorer appears in every lesson of this part, with one walkthrough step per stage. Cheat sheet: [Kubernetes pipeline map](reference/0018-k8s-pipeline-map.html).
+
+## 8.1 Stage 1 — Instrument (inside the pod)
+
+**What happens.** The OTel Java agent is attached with `-javaagent` in the image (or injected by the OpenTelemetry Operator). At class load it rewrites Spring MVC, `RestClient`, JDBC and executor classes so that each inbound request starts a **server span**, each outbound call starts a **client span**, and the HTTP server histogram `http.server.request.duration` is recorded with the span's ID as an **exemplar**. The agent also puts `trace_id` and `span_id` into the logging MDC, so every log line written during the request carries the same key.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant CO as checkout (agent)
+    participant PA as payment (agent)
+    participant OUT as stdout / OTLP
+    C->>CO: POST /api/checkout
+    Note over CO: server span starts<br/>trace_id=4bf92f… put in MDC
+    CO->>OUT: log "pricing cart" {trace_id}
+    CO->>PA: POST /api/payments<br/>traceparent: 00-4bf92f…-<span>-01
+    Note over PA: extract traceparent<br/>child server span, same trace_id
+    PA-->>CO: 500 (injected failure)
+    PA->>OUT: log ERROR "PSP timeout" {trace_id}
+    CO-->>C: 502
+    Note over CO: span status=ERROR<br/>histogram +1 with exemplar trace_id
+    CO->>OUT: spans + metrics over OTLP :4318
+```
+
+The essential configuration is environment variables on the Deployment (abridged from [`k8s/shop/checkout.yaml`](examples/k8s-observability/k8s/shop/checkout.yaml); `OTEL_LOGS_EXPORTER=none` comes from the `configMapGenerator` in [`k8s/shop/kustomization.yaml`](examples/k8s-observability/k8s/shop/kustomization.yaml)):
+
+```yaml
+env:
+  - name: K8S_POD_IP                         # Downward API: facts only the kubelet knows
+    valueFrom: { fieldRef: { fieldPath: status.podIP } }
+  - name: NODE_IP                            # the agent DaemonSet listens on the node (hostPort)
+    valueFrom: { fieldRef: { fieldPath: status.hostIP } }
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: http://$(NODE_IP):4318
+  - name: OTEL_SERVICE_NAME
+    value: checkout
+  - name: OTEL_RESOURCE_ATTRIBUTES           # lets k8sattributes match even if the source IP was rewritten
+    value: service.version=1.0.0,k8s.pod.ip=$(K8S_POD_IP),...
+# from the kustomize ConfigMap:
+#   OTEL_LOGS_EXPORTER=none                  # logs leave via stdout, not OTLP
+```
+
+The agent's default sampler (`parentbased_always_on`) keeps every span, which is what tail sampling in stage 2 needs. The compose stack has no node log files, so there it sets `OTEL_LOGS_EXPORTER=otlp` instead.
+
+**Propagation.** Across services, context travels in the W3C `traceparent` header: `00-<32-hex trace id>-<16-hex parent span id>-<flags>`. The agent injects it on outbound calls and extracts it on inbound ones. Inside one JVM, context lives in a `ThreadLocal`. It survives `@Async` and instrumented executors because the agent wraps the submitted `Runnable`, but a hand-built `new Thread()` or an unsupported client breaks the trace into two.
+
+**How logs leave the pod.** Two paths exist, and you should pick exactly one:
+
+```mermaid
+flowchart TB
+    L["log.info() → JSON line<br/>with trace_id, span_id"] --> SO["stdout"]
+    SO --> CRI["container runtime writes<br/>/var/log/pods/…/0.log<br/>(rotated at 10 Mi × 5)"]
+    CRI --> FL["Collector agent filelog receiver<br/>container parser → json → trace_parser"]
+    L -. "alternative: OTEL_LOGS_EXPORTER=otlp" .-> OT["OTLP push from the SDK"]
+    OT -.-> AG2["Collector agent"]
+    FL --> AG["Collector agent"]
+```
+
+| | stdout → node file → `filelog` | OTLP from the SDK |
+|---|---|---|
+| Works for every container (including third-party) | Yes | Only instrumented JVMs |
+| Survives a Collector outage | Yes, until the file rotates away | Only while the SDK's in-memory queue lasts |
+| Loses lines when | Rotation outruns the reader; pod deleted before the read | Pod killed with a full buffer |
+| `kubectl logs` still works | Yes | Only if you also write stdout, and then you pay twice |
+
+**Costs and failure modes.** The agent adds startup time and some CPU and allocation overhead. Every new library version can change span names, and an uninstrumented client silently breaks propagation. Choosing a head sampler below 100% here would make tail sampling in stage 2 blind to the traces it never sees.
+
+▶ Interactive lessons: [18 · Instrumenting Spring Boot](lessons/0018-instrumenting-spring-boot-otel.html) · [19 · Context propagation](lessons/0019-context-propagation-traceparent.html) · [20 · How logs leave the pod](lessons/0020-how-logs-leave-the-pod.html) · Cheat sheets: [Spring Boot + OTel](reference/0019-spring-boot-otel-instrumentation.html) · [Context propagation](reference/0020-context-propagation.html) · [Log path](reference/0021-k8s-log-path.html)
+
+**Check yourself**
+
+<details><summary>Checkout's spans and payment's spans appear as two separate traces. Name the most likely cause.</summary>The `traceparent` header was not sent or not extracted: an uninstrumented HTTP client, a proxy that strips headers, or work handed to a raw thread so the context was lost before the call. Check whether payment's server span has a parent span ID.</details>
+
+<details><summary>Why set `OTEL_LOGS_EXPORTER=none` when logs are collected from stdout?</summary>Agent 2.x exports logs over OTLP by default. With the filelog path also running, every line would arrive twice, with different attributes, and be stored and billed twice.</details>
+
+## 8.2 Stage 2 — Collect & enrich (OTel Collector)
+
+Two Collector tiers exist because each **knows something the other cannot**. The **agent** (DaemonSet) runs on the node, so it can read `/var/log/pods` and match an incoming connection's pod IP to pod metadata. The **gateway** (Deployment) receives every span of a trace, because the agent routes by trace ID, so it can make a sampling decision on the whole trace.
+
+```mermaid
+flowchart LR
+    subgraph Agent["Agent · DaemonSet (per node)"]
+        R1["otlp + filelog<br/>receivers"] --> ML1["memory_limiter"] --> K8["k8sattributes<br/>pod IP → pod, ns,<br/>deployment, node"] --> LB["load_balancing exporter<br/>routing_key: traceID"]
+    end
+    subgraph Gateway["Gateway · Deployment (N replicas)"]
+        R2["otlp receiver"] --> ML2["memory_limiter"] --> TS["tail_sampling<br/>errors · slow ≥ 1.5 s · 10 % baseline"] --> EX["exporters with<br/>sending_queue"]
+    end
+    LB -- "headless Service<br/>k8s resolver" --> R2
+    EX --> P[("Prometheus")] & L[("Loki")] & T[("Tempo")]
+```
+
+The key pieces of the configs (full files in [`assets/k8s/collector-agent.yaml`](assets/k8s/collector-agent.yaml) and [`collector-gateway.yaml`](assets/k8s/collector-gateway.yaml), validated with `otelcol-contrib validate`):
+
+```yaml
+# agent
+processors:
+  memory_limiter: { check_interval: 1s, limit_percentage: 80, spike_limit_percentage: 20 }
+  k8sattributes:
+    filter: { node_from_env_var: K8S_NODE_NAME }   # watch only this node's pods
+    pod_association:
+      - sources: [{ from: resource_attribute, name: k8s.pod.ip }]
+      - sources: [{ from: resource_attribute, name: k8s.pod.uid }]
+      - sources: [{ from: connection }]             # pod IP of the OTLP sender
+    extract:
+      metadata: [k8s.namespace.name, k8s.pod.name, k8s.pod.uid, k8s.node.name, k8s.deployment.name, container.image.name]
+exporters:
+  load_balancing:
+    routing_key: traceID
+    resolver:
+      k8s: { service: otel-gateway-headless.observability }
+
+# gateway
+processors:
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 100000
+    policies:
+      - { name: keep-errors, type: status_code, status_code: { status_codes: [ERROR] } }
+      - { name: keep-slow,   type: latency,     latency: { threshold_ms: 1500 } }
+      - { name: baseline-10-percent, type: probabilistic, probabilistic: { sampling_percentage: 10 } }
+```
+
+**Why it was designed this way.** Enrichment needs the node's view of pod IPs; sampling needs the whole trace. Putting both in one tier would force either a single global sampler, which is a bottleneck and a single point of failure, or per-node sampling of partial traces, which gives wrong decisions. Backpressure is handled at each hop: `memory_limiter` refuses data before the process runs out of memory, and `sending_queue` absorbs a backend outage. In the Kubernetes gateway the Tempo and Loki queues are on disk (`file_storage`) and survive a restart until the volume fills; the Prometheus queue and every queue in the compose stack are in memory and are lost with the process.
+
+**Costs and failure modes.** Tail sampling holds every span in memory for `decision_wait` seconds. When a gateway replica is added or removed, the resolver remaps trace IDs and a few traces split across replicas. A missing RBAC rule for `k8sattributes` produces telemetry without pod names rather than an error.
+
+▶ Interactive lesson: [21 · The Collector: agent and gateway tiers](lessons/0021-otel-collector-pipeline.html) · Cheat sheet: [Collector on Kubernetes](reference/0022-otel-collector-k8s.html)
+
+**Check yourself**
+
+<details><summary>Why must the agent route spans by trace ID instead of round-robin to the gateways?</summary>Tail sampling decides per trace. With round-robin, the spans of one trace land on several replicas, and each replica sees a fragment: one may keep the error span while another drops its siblings, producing broken traces.</details>
+
+<details><summary>Spans arrive in Tempo without `k8s.pod.name`. What do you check first?</summary>The agent's ServiceAccount permissions (get, watch and list on pods, namespaces and replicasets), then `pod_association`: if traffic reaches the agent through a Service or a proxy, the connection IP is not the pod's IP.</details>
+
+## 8.3 Stage 3 — Store by signal shape
+
+Each backend is built around what it **indexes**, and that decides both cost and which questions are cheap:
+
+```mermaid
+flowchart TB
+    subgraph Prom["Prometheus · metrics"]
+        PI["Inverted index on EVERY label pair<br/>→ series"] --> PC["Cost ∝ active series"]
+    end
+    subgraph Loki["Loki · logs"]
+        LI["Index on STREAM labels only"] --> LC["Cost ∝ streams + bytes<br/>trace_id = structured metadata"]
+    end
+    subgraph Tempo["Tempo · traces"]
+        TI["Trace ID bloom filters<br/>+ Parquet columns"] --> TC["Cost ∝ span bytes<br/>attribute search = column scan"]
+    end
+```
+
+| | Prometheus | Loki | Tempo |
+|---|---|---|---|
+| OTLP endpoint | `/api/v1/otlp/v1/metrics` (`--web.enable-otlp-receiver`) | `/otlp/v1/logs` | OTLP gRPC :4317 / HTTP :4318 |
+| Unbounded IDs (order, trace) | Never as labels; exemplars only | Structured metadata | Span attributes |
+| Query language | PromQL | LogQL | TraceQL |
+
+**Prometheus translation.** OTLP `http.server.request.duration` (seconds, histogram) becomes `http_server_request_duration_seconds_bucket`, `_sum` and `_count`. `service.name` becomes `job`. Other resource attributes go to the `target_info` series unless listed in `otlp.promote_resource_attributes`, and every promoted attribute multiplies the series count. Exemplars need `--enable-feature=exemplar-storage`.
+
+```promql
+# p99 by route for checkout
+histogram_quantile(0.99, sum by (le, http_route) (rate(http_server_request_duration_seconds_bucket{job="checkout"}[5m])))
+```
+
+```logql
+{service_name="checkout"} | detected_level="error"
+{service_name=~"checkout|payment"} | trace_id="4bf92f3577b34da6a3ce929d0e0e4736"
+```
+
+```traceql
+{ resource.service.name = "payment" && status = error }
+{ span.order.id = "7c1e5a2e-…" }
+```
+
+**Costs and failure modes.** A pod-name label on a high-churn Deployment creates new series on every rollout. A `trace_id` stream label in Loki creates a stream per request, which overwhelms ingestion. A broad TraceQL search over days scans every block in range.
+
+▶ Interactive lesson: [22 · Stage 3 — Store by signal shape](lessons/0022-store-by-signal-shape.html) · Cheat sheet: [Store by signal shape](reference/0023-store-by-signal-shape.html)
+
+**Check yourself**
+
+<details><summary>A PromQL filter on `k8s_node_name` returns nothing although `k8sattributes` adds `k8s.node.name`. Why?</summary>It is a resource attribute that Prometheus was not told to promote (the example promotes only namespace, deployment, pod, version and environment), so it exists only on `target_info`. Promote it in `otlp.promote_resource_attributes` or join with `target_info`.</details>
+
+## 8.4 Stage 4 — Correlate & visualize (Grafana)
+
+Grafana stores nothing. It queries each store in its own language and turns the shared `trace_id` into links. Correlation is **configuration**, provisioned from [`datasources.yaml`](examples/k8s-observability/compose/grafana/provisioning/datasources/datasources.yaml):
+
+| Link | Data source setting | Reads |
+|---|---|---|
+| Metric → trace | Prometheus `exemplarTraceIdDestinations` | exemplar label `trace_id` |
+| Trace → logs | Tempo `tracesToLogsV2` with `query: '{${__tags}} \| trace_id="${__trace.traceId}"'` | span `service.name` + trace ID |
+| Trace → metrics | Tempo `tracesToMetrics` | `service.name` → `job` |
+| Log → trace | Loki `derivedFields` with `matcherType: label` | structured metadata `trace_id` |
+
+**Dashboards as code.** The example provisions a RED dashboard ([`shop-red.json`](examples/k8s-observability/compose/grafana/dashboards/shop-red.json)): request rate, 5xx ratio, p99/p50 latency with `"exemplar": true` on the query target, a business counter, requests by route and status, and a logs panel filtered by the same `$service` variable. Aggregate with `sum by (job)` rather than per pod, and use `$__rate_interval`.
+
+**Alerting on the same data.** [`compose/rules/shop-slo.rules.yaml`](examples/k8s-observability/compose/rules/shop-slo.rules.yaml) records the 5xx ratio over four windows and fires on the multiwindow burn rates from §1.5, for a 99.9% SLO. The example has no Alertmanager, so the alert shows as firing in Prometheus; routing it to a pager is Alertmanager's job.
+
+```yaml
+- alert: CheckoutErrorBudgetFastBurn
+  expr: |
+    (job:slo_error:ratio_rate1h{job="checkout"} > (14.4 * 0.001)
+      and job:slo_error:ratio_rate5m{job="checkout"} > (14.4 * 0.001))
+    or
+    (job:slo_error:ratio_rate6h{job="checkout"} > (6 * 0.001)
+      and job:slo_error:ratio_rate30m{job="checkout"} > (6 * 0.001))
+  labels: { severity: page }
+  annotations:
+    dashboard: "http://localhost:3000/d/shop-red?var-service=checkout"
+    runbook_url: "https://example.invalid/runbooks/checkout-error-budget"
+```
+
+The rules are unit-tested with `promtool test rules` (`rules/tests/shop-slo.rules.test.yaml`): a 2% error rate fires and a 0.05% rate does not. The dashboard and the alert share the SLI definition but not the window (`$__rate_interval` versus fixed 5m–6h windows), so their current values can differ.
+
+```mermaid
+flowchart LR
+    A["Burn-rate alert fires<br/>with dashboard link"] --> D["RED dashboard<br/>5xx on /api/checkout"]
+    D -- "click slow exemplar ◆" --> T["Tempo trace<br/>payment span ERROR"]
+    T -- "Logs for this span" --> L["Loki lines<br/>PSP timeout after 2000 ms"]
+    L --> RC["Root cause"]
+    RC -- "fix → burn falls" --> A
+    T -. "trace dropped by<br/>tail sampling" .-> X["trace not found"]
+    style X fill:#fbecec,stroke:#b23b3b
+```
+
+**Where it breaks.** Exemplars are attached in the JVM, before the gateway's tail-sampling decision. Exemplars in slow or error buckets resolve, because those traces are always kept, but fast-bucket exemplars resolve only as often as the baseline keeps a trace: 10% on Kubernetes, 25% in the compose stack. A Loki line filter (`|= "4bf92f…"`) misses IDs that live in structured metadata. Changing a data-source UID silently breaks every link that refers to it.
+
+▶ Interactive lesson: [23 · Stage 4 — Correlate & visualize](lessons/0023-correlate-visualize-grafana.html) · Cheat sheet: [Correlate & visualize (Grafana)](reference/0024-correlate-visualize-grafana.html)
+
+**Check yourself**
+
+<details><summary>The p99 panel shows no exemplar diamonds, but Tempo has traces. Walk the chain.</summary>Query target has `"exemplar": true` → Prometheus runs with `exemplar-storage` → the agent emits exemplars (it does for the HTTP server histogram) → `exemplarTraceIdDestinations` maps `trace_id` to the Tempo UID.</details>
+
+<details><summary>Why does the page require both the 1 h and the 5 m window to exceed 14.4×?</summary>The long window shows enough budget was spent to matter; the short window shows it is still burning, so the alert resolves soon after a fix instead of an hour later.</details>
+
+## 8.5 Running the pipeline as a platform (Staff)
+
+Once many teams depend on the pipeline, it is a production system with its own SLOs, budget and owners:
+
+- **Platform SLIs:** export success, `otelcol_receiver_refused_*`, `otelcol_exporter_send_failed_*`, queue fill ratio, and end-to-end freshness measured by a synthetic canary whose trace is searched for in Tempo.
+- **Cost model:** spans per request × requests × bytes × the fraction kept; log lines × bytes; active series. Show each team its own share.
+- **Sampling strategy:** derive RED metrics from spans (`spanmetrics` connector) *before* tail sampling, so dashboards stay exact while traces are sampled.
+- **Ownership:** the Operator's `Instrumentation` CR lets the platform team roll out agent upgrades; a semantic-convention contract keeps `service.name` and `trace_id` consistent so correlation keeps working.
+
+▶ Interactive lesson: [24 · Observability as a platform](lessons/0024-staff-observability-platform.html) · Cheat sheet: [Observability as a platform](reference/0025-staff-observability-platform.html)
 
 ---
 
