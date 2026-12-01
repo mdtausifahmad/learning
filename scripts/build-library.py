@@ -37,12 +37,12 @@ def check_target(item):
         assert (ROOT / item['md']).exists(), f'Missing fallback: {item["md"]}'
 
 
-def replace_region(file, content):
+def replace_region(file, content, start=START, end=END):
     text = file.read_text()
-    assert text.count(START) == text.count(END) == 1, f'Expected one directory region in {file}'
-    before, rest = text.split(START)
-    _, after = rest.split(END)
-    file.write_text(before + START + '\n' + content + '\n' + END + after)
+    assert text.count(start) == text.count(end) == 1, f'Expected one directory region in {file}'
+    before, rest = text.split(start)
+    _, after = rest.split(end)
+    file.write_text(before + start + '\n' + content + '\n' + end + after)
 
 
 areas = json.loads((ROOT / 'assets/library-areas.json').read_text())
@@ -50,16 +50,21 @@ assert len(areas) == 10, 'Keep the agreed ten broad areas; add topics inside the
 ids = [identifier for area in areas for identifier in [area['id'], *area['aliases']]]
 assert len(ids) == len(set(ids)), 'Duplicate area/alias anchor.'
 primary_urls = [item['url'] for area in areas for item in area['entries']]
-assert len(primary_urls) == len(set(primary_urls)), 'Give each course or path one primary home.'
+assert len(primary_urls) == len(set(primary_urls)), 'Give each course, path or book one primary home.'
+books = [(area, item) for area in areas for item in area['entries'] if item.get('kind') == 'book']
 for area in areas:
     for item in [*area['entries'], *area['related']]:
         check_target(item)
+        if item.get('kind') == 'book':
+            assert item.get('author'), f'Book author required: {item["url"]}'
+            path = Path(item['url'])
+            assert path.parent == Path('books') and path.suffix == '.html' and path.name != 'index.html', f'Use books/<book-slug>.html: {item["url"]}'
         for child in item.get('links', []):
             check_target(child)
 
 output = ['<section id="topics" aria-labelledby="topics-heading">',
           '<h2 id="topics-heading">Browse by area</h2>',
-          '<p>These ten areas organize the library as it grows. Choose any area; numbering is for navigation, not study order. Topic lists describe each area’s scope; linked courses and lessons are the material available today.</p>',
+          '<p>These ten areas organize the library as it grows. Choose any area; numbering is for navigation, not study order. Topic lists describe each area’s scope; linked courses, lessons and book companions are the material available today.</p>',
           '<nav class="topic-nav" aria-label="Ten learning areas"><ol class="area-directory">']
 for area in areas:
     output.append(f'<li><a href="#{esc(area["id"])}">{esc(area["title"])}</a></li>')
@@ -75,6 +80,8 @@ for number, area in enumerate(areas, 1):
         output.append('<p class="coverage-note">No dedicated course yet. Start with the related lessons below.</p>')
     for item in area['entries']:
         output.append(f'<article class="library-entry"><h4>{link(item)}</h4><p>{esc(item["description"])}</p>')
+        if item.get('author'):
+            output.append(f'<p class="meta">By {esc(item["author"])}</p>')
         if item.get('meta'):
             output.append(f'<p class="meta">{esc(item["meta"])}</p>')
         if item.get('links'):
@@ -90,20 +97,31 @@ for number, area in enumerate(areas, 1):
 output.append('</section>')
 
 table = ['## Browse by area', '',
-         'The ten areas below are the library’s permanent broad classification. Courses have one primary home; focused lessons are cross-linked where they help. Areas without a dedicated course still show relevant existing material.', '',
+         'The ten areas below are the library’s permanent broad classification. Courses and book companions have one primary home; related material is cross-linked where it helps. Areas without a dedicated course still show relevant existing material.', '',
          '| Area | What belongs here | Available learning |', '|---|---|---|']
 for number, area in enumerate(areas, 1):
     primary = '; '.join(markdown_link(item) for item in area['entries'])
     related = '; '.join(markdown_link(item) for item in area['related'])
     learning = primary
     if related:
-        learning += ('<br>Related lessons: ' if learning else 'No dedicated course yet. Related: ') + related
+        learning += ('<br>Related learning: ' if learning else 'No dedicated course yet. Related: ') + related
     table.append(f'| {number}. {area["title"]} | {area["description"]} | {learning} |')
 table += ['', 'Example topics for all ten areas are listed on the [library home page](index.html#topics). Those scope lists include future additions; links identify available material.']
 
 replace_region(ROOT / 'index.html', '\n'.join(output))
 replace_region(ROOT / 'README.md', '\n'.join(table))
-print(f'Built {len(areas)} areas, {len(primary_urls)} primary course/path entries and {sum(len(a["related"]) for a in areas)} related-learning links.')
+shelf = []
+for area, book in books:
+    local_book = {**book, 'url': Path(book['url']).relative_to('books').as_posix()}
+    subject = {'title': area['title'], 'url': '../index.html#' + area['id']}
+    shelf.append(f'<article class="library-entry"><h3>{link(local_book)}</h3>')
+    shelf.append(f'<p class="meta">By {esc(book["author"])}</p>')
+    shelf.append(f'<p>{esc(book["description"])}</p>')
+    if book.get('meta'):
+        shelf.append(f'<p class="meta">{esc(book["meta"])}</p>')
+    shelf.append(f'<p>Primary subject: {link(subject)}.</p></article>')
+replace_region(ROOT / 'books/index.html', '\n'.join(shelf), '<!-- bookshelf:start -->', '<!-- bookshelf:end -->')
+print(f'Built {len(areas)} areas, {len(primary_urls)} primary entries, {len(books)} book companions and {sum(len(a["related"]) for a in areas)} related-learning links.')
 
 # Refresh cross-course navigation after updating the catalog.
 import runpy

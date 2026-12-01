@@ -5,7 +5,7 @@ Read this before adding, moving or cross-listing topics in the library. The user
 ## Classification rules
 
 - Keep the ten broad areas stable while adding topics beneath them. Their numbering is a navigation aid, not a prerequisite order.
-- Give each course one primary home according to its main learning outcome. For a course spanning several areas, describe that breadth and surface relevant lessons in other areas through `related` links.
+- Give each course or book companion one primary home according to its main learning outcome. For material spanning several areas, describe that breadth and surface relevant material in other areas through `related` links.
 - Keep one authoritative copy of each lesson. A cross-listing points to the existing URL; it does not create a duplicate course or move its source files.
 - Keep subjects separate from learning paths. Interview preparation, designing systems, and Senior → Staff → Principal are goal-based routes through material. New learning paths can connect several areas.
 - Topic scope and delivered coverage are different. `topics` lists what belongs in an area, including future additions; `entries` and `related` link only to material that exists. An area without a dedicated course must say so, even when related lessons are available.
@@ -21,3 +21,14 @@ Read this before adding, moving or cross-listing topics in the library. The user
 6. Check the generated navigation, links, coverage labels and layout. Preserve each `library-areas:start` / `library-areas:end` marker pair. Edit the catalog rather than the generated regions; the rest of each page remains editable normally.
 
 The catalog is consumed at authoring time. The delivered directory is static HTML and works without fetching JSON or running a client-side application.
+
+## Book companions
+
+The [Bookshelf](../books/index.html) is a separate way to browse by book, not an eleventh learning area. Keep each self-contained companion in `books/<book-slug>.html`. Preserve its teaching content, interactions, source attribution and verification limits; do not turn an imported companion into a multi-page course or imply it replaces the original book.
+
+1. Add the HTML file and give it one primary entry in `assets/library-areas.json` with `"kind": "book"`, `title`, `author`, `url` and `description`. Optional `meta` describes the delivered companion, not the learner's progress.
+2. Cross-link it through `related` entries in other relevant areas without copying the HTML.
+3. Run `python3 scripts/build-library.py`. It rebuilds the subject directory and the marked `bookshelf:start` / `bookshelf:end` listing in `books/index.html`, then refreshes navigation.
+4. Run `python3 scripts/check-navigation.py` and check the companion's interactions, local links and narrow-screen layout.
+
+Book navigation links to the library, its primary subject and the bookshelf. Books do not get course-material indexes or an artificial previous/next reading order. Shared navigation adds local stylesheet and link-handling assets; keep the companion's own teaching assets inline or local so it remains usable offline within the library.

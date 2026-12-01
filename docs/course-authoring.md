@@ -2,6 +2,8 @@
 
 Read this when adding a learning topic, creating a course, or extending an existing course. Follow the requested scope without adding an approval gate for routine curriculum or implementation decisions.
 
+For an imported, standalone book companion, follow [the bookshelf integration steps](library-areas.md#book-companions) instead of creating the full course scaffold below. Preserve the supplied HTML and its provenance; integrate and verify it without claiming to have re-authored or independently checked the book.
+
 ## 1. Establish the learning contract
 
 Read the root README and the target course's existing metadata. For a new course, inspect the maps and one representative lesson in both `event-sourcing/` and `async-messaging/`; copy their depth and teaching process rather than their subject-specific assumptions.

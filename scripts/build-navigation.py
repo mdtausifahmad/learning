@@ -110,9 +110,11 @@ def reading_structure(text, source, data):
 
 def build():
     areas = json.loads((ROOT / 'assets/library-areas.json').read_text())
-    courses = {str(Path(e['url']).parent): (area, e) for area in areas for e in area['entries']}
+    courses = {str(Path(e['url']).parent): (area, e) for area in areas for e in area['entries'] if e.get('kind') != 'book'}
+    books = [(area, e) for area in areas for e in area['entries'] if e.get('kind') == 'book']
     home = item('index.html', 'Library home')
     all_areas = item('index.html#topics', 'All learning areas')
+    bookshelf = item('books/index.html', 'Bookshelf')
     metadata = {}
     groups = []
     index_count = 0
@@ -157,6 +159,13 @@ def build():
                 metadata[f] = {'title': title(ROOT / f), 'parents': parents + [index], 'sections': sections,
                                'previous': item(files[i-1]) if i else None,
                                'next': item(files[i+1]) if i+1 < len(files) else None}
+    metadata[bookshelf['url']] = {'title': 'Bookshelf', 'parents': [home], 'sections': [all_areas]}
+    for area, book in books:
+        metadata[book['url']] = {
+            'title': book['title'],
+            'parents': [home, item('index.html#' + area['id'], area['title']), bookshelf],
+            'sections': [bookshelf],
+        }
     for p in sorted(ROOT.rglob('*')):
         if p.suffix not in ('.html', '.md') or any(x.startswith('.') or x in ('_layouts', '_includes', '_site', 'node_modules', 'build') for x in p.relative_to(ROOT).parts): continue
         key = p.relative_to(ROOT).as_posix()
@@ -172,9 +181,11 @@ def build():
             data['sections'] = [item('coding-interview/foundations.html', 'Foundations'),
                                 item('coding-interview/practice.html', 'Mixed practice'),
                                 *data['sections'], item('coding-interview/research.html', 'Sources')]
-        elif len(data['parents']) == 1:
+        elif len(data['parents']) == 1 and source != bookshelf['url']:
             data['sections'] = [all_areas, item('index.html#learning-paths', 'Learning paths'),
                                 item('career-path/index.html', 'Career development')]
+            if source == home['url']:
+                data['sections'].append(bookshelf)
         path = ROOT / source
         if path.suffix != '.html': continue
         text = path.read_text()

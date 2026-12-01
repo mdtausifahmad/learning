@@ -103,6 +103,17 @@ for group in groups:
         for entry in [*data['parents'], *data['sections']]:
             if not (ROOT / urlsplit(entry['url']).path).exists(): errors.append(f'{key}: missing Markdown parent')
 if any(n != 1 for n in seen.values()): errors.append('A page appears in multiple sequences')
+areas = json.loads((ROOT / 'assets/library-areas.json').read_text())
+for area in areas:
+    for entry in area['entries']:
+        if entry.get('kind') != 'book': continue
+        key = entry['url']
+        data = metadata.get(key, {})
+        parents = {parent['url'] for parent in data.get('parents', [])}
+        if not {'index.html', 'index.html#' + area['id'], 'books/index.html'} <= parents:
+            errors.append(f'{key}: book companion lacks library, primary area or bookshelf parent')
+        if key in seen or data.get('previous') or data.get('next'):
+            errors.append(f'{key}: independent books must not form a course sequence')
 for key in metadata:
     if not (ROOT / key).exists(): errors.append(f'Stale metadata: {key}')
 for p in ROOT.glob('[0-9][0-9]-*.md'):
