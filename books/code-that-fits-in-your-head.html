@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="artifact-type" content="narrative">
 <meta name="design-style" content="briefing">
-<meta name="description" content="An independent, offline visual learning companion with 28 interactive lessons, a chapter map, and practice exercises for Code That Fits in Your Head.">
+<meta name="description" content="An offline visual learning companion with 28 interactive lessons, 32 reference diagrams, an expandable mind map, and practice exercises for Code That Fits in Your Head.">
 <title>Code That Fits in Your Head — Visual Learning Studio</title>
 <style>
 :root {
@@ -137,6 +137,7 @@ body > .page-navigation {
   margin-inline: auto;
   padding-inline: var(--space-lg);
 }
+.mindmap-focus > .page-navigation { display: none; }
 
 /* Focus styles */
 :focus-visible {
@@ -971,6 +972,71 @@ fieldset.lab-control { border: 0; padding: 0; margin: 0; max-width: none; }
 .reading-lesson .dossier-bar { border: 0; padding: 0; }
 .reading-lesson .minimap-toggle { display: inline-flex; justify-self: start; }
 .reading-lesson .minimap:not(.expanded) { display: none; }
+.mindmap-view .standfirst, .mindmap-view .nav-strip, .gallery-view .standfirst, .gallery-view .nav-strip { display: none; }
+.mindmap-view .brand-title, .gallery-view .brand-title { font-size: clamp(1.6rem,2.5vw,2.1rem); }
+.mindmap-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0; border-block: 1px solid var(--outline-variant); }
+.mindmap-entry h2 { margin: 0 0 6px; font-family: var(--font-headline); font-size: 1.65rem; }
+.mindmap-entry p { margin: 0; color: var(--on-surface-variant); max-width: 65ch; }
+.mm-shell { background: var(--surface-container-low); border: var(--card-border); }
+.mm-heading { padding: 24px 24px 16px; }
+.mm-heading h2 { margin: 0 0 8px; font: 600 clamp(1.6rem,3vw,2rem)/1.2 var(--font-headline); }
+.mm-heading p { max-width: 83ch; margin: 0; color: var(--on-surface-variant); font-size: .9375rem; }
+.mm-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 16px 24px; border-block: 1px solid var(--outline-variant); }
+.mm-zoom-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.mm-zoom-tools output { font: .875rem var(--font-label); min-width: 4ch; text-align: center; }
+.mm-help { padding: 10px 24px; font-size: .8125rem; color: var(--on-surface-variant); margin: 0; }
+.mm-viewport { height: min(74vh,760px); min-height: 390px; overflow: auto; overscroll-behavior: contain; background: var(--background); cursor: grab; border-block: 1px solid var(--outline-variant); }
+.mm-viewport:focus-visible { outline-offset: -4px; }
+.mm-viewport.is-panning { cursor: grabbing; user-select: none; }
+.mm-spacer { position: relative; overflow: clip; contain: layout paint; }
+.mm-world { position: absolute; transform-origin: 0 0; }
+.mm-world ul { list-style: none; padding: 0; margin: 0; }
+.mm-connectors { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.mm-node { position: absolute; margin: 0; border: 1.5px solid var(--branch-color,var(--secondary)); border-radius: 6px; background: white; color: var(--on-surface); padding: 12px 16px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 5px; line-height: 1.25; box-shadow: 0 2px 3px rgba(23,24,26,.03); }
+button.mm-node { cursor: pointer; }
+button.mm-node:hover { background: var(--branch-soft,var(--theme-1-soft)); }
+.mm-node:focus-visible { outline: 4px solid var(--on-surface); outline-offset: 4px; }
+.mm-node strong { font-family: var(--font-body); font-size: 16px; font-weight: 650; }
+.mm-node small { color: var(--branch-color,var(--secondary)); font-size: 12px; }
+.mm-node .mm-node-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mm-node .mm-toggle { font-size: 22px; font-weight: 400; flex-shrink: 0; }
+.mm-root { background: var(--on-surface); color: var(--background); border-color: var(--on-surface); text-align: center; }
+.mm-root strong { font-family: var(--font-headline); font-size: 23px; font-weight: 600; }
+.mm-root small { color: var(--background); font-size: 12px; }
+button.mm-root:hover { background: var(--secondary); color: white; }
+.mm-theme { background: var(--branch-soft); }
+.mm-theme strong { font-size: 18px; }
+.mm-concept { padding: 8px 14px; }
+.mm-concept strong { font-size: 15.5px; }
+.mm-node[aria-current=true] { outline: 3px solid var(--branch-color,var(--secondary)); outline-offset: 3px; }
+.mm-leaf { background: var(--branch-soft); border-width: 1px; box-shadow: none; }
+.mm-leaf strong { color: var(--branch-color); font-size: 13px; }
+.mm-leaf span { font-size: 15px; }
+.mm-status { padding: 12px 24px; margin: 0; color: var(--on-surface-variant); font-size: .8125rem; border-bottom: 1px solid var(--outline-variant); }
+.mm-inspector { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 20px 24px; }
+.mm-inspector > div { flex: 1 1 450px; }
+.mm-inspector h3 { margin: 0 0 6px; font: 600 1.3rem/1.3 var(--font-headline); }
+.mm-inspector p { margin: 0; max-width: 85ch; font-size: .9375rem; color: var(--on-surface-variant); }
+.mm-outline { padding: 8px 24px 20px; border-top: 1px solid var(--outline-variant); }
+.mm-outline > details > details { margin-left: 12px; }
+.mm-outline .mm-outline-concept { margin: 4px 0 8px 16px; padding-left: 16px; border-left: 1px solid var(--outline-variant); }
+.mm-outline li { margin-bottom: 6px; }
+.mm-shell.is-focused { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; overflow-y: auto; }
+.mm-shell.is-focused .mm-viewport { flex: 1 1 auto; height: auto; min-height: 180px; }
+.mm-shell.is-focused .mm-inspector { flex-shrink: 0; max-height: 180px; overflow-y: auto; }
+.mm-shell.is-focused .mm-outline { display: none; }
+.mindmap-focus .app-shell > :not(main), .mindmap-focus .skip-link { display: none; }
+@media (max-width: 760px) {
+  .mm-heading, .mm-toolbar, .mm-inspector { padding: 16px; }
+  .mm-help, .mm-status { padding: 10px 16px; }
+  .mm-heading h2 { font-size: 1.5rem; }
+  .mm-zoom-tools { margin-left: 0; flex-basis: 100%; }
+  .mm-viewport { height: 65vh; min-height: 360px; }
+  .mm-shell.is-focused .mm-heading p, .mm-shell.is-focused .mm-help { display: none; }
+  .mm-shell.is-focused .mm-inspector { max-height: 155px; padding: 12px 16px; gap: 8px; }
+  .mm-shell.is-focused .mm-inspector p { display: none; }
+  .mm-outline { padding: 8px 16px 16px; }
+}
 @media (max-width: 900px) {
   .concept-layout { grid-template-columns: 1fr; }
 }
@@ -998,6 +1064,65 @@ fieldset.lab-control { border: 0; padding: 0; margin: 0; max-width: none; }
   .concept-card, .visual-lab, .quiz-panel { border: none; padding: 16px 0; break-inside: avoid; }
   svg { max-height: 300px !important; }
   body { font-size: 11pt; }
+  .mm-toolbar, .mm-help, .mm-viewport, .mm-inspector, .mm-status { display: none !important; }
+  .mm-outline { display: block !important; }
+}
+.diagram-gallery {
+  --tag-warm: var(--theme-3-soft);
+  --tag-pine: var(--theme-2-soft);
+  --tag-red: var(--error-soft);
+}
+.gallery-heading h2 { font-family: var(--font-headline); font-size: var(--headline-size); line-height: 1.15; margin: 0 0 12px; }
+.gallery-heading p { max-width: 72ch; margin: 0 0 16px; }
+.gallery-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; padding: 20px 0; border-block: var(--card-border); margin: 24px 0 12px; }
+.gallery-filters label { display: grid; gap: 6px; flex: 1 1 160px; font-size: .875rem; font-weight: 600; }
+.gallery-filters label:first-child { flex: 2 1 260px; }
+.gallery-filters select { min-height: 44px; }
+.gallery-count { color: var(--on-surface-variant); font-size: .9375rem; }
+.gallery-chapter { margin-top: 40px; }
+.gallery-chapter-header { border-top: var(--section-rule); padding-top: 20px; margin-bottom: 20px; }
+.gallery-chapter-header h3 { font-family: var(--font-headline); font-size: 1.5rem; margin: 0 0 8px; }
+.gallery-chapter-header > p { max-width: 72ch; color: var(--on-surface-variant); }
+.gallery-lessons, .gallery-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.gallery-lessons { align-items: center; margin-top: 16px; font-size: .875rem; }
+.gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.gallery-card { min-width: 0; margin: 0; padding-bottom: 24px; border-bottom: var(--card-border); }
+.gallery-card.is-expanded { grid-column: 1 / -1; }
+.gallery-card.is-expanded .gallery-diagram svg { min-width: 800px; }
+.gallery-card h4 { font-family: var(--font-headline); font-size: 1.25rem; line-height: 1.3; margin: 8px 0 16px; }
+.gallery-ref { font-size: .75rem; color: var(--on-surface-variant); margin: 0; overflow-wrap: anywhere; }
+.gallery-diagram { overflow-x: auto; overscroll-behavior-x: contain; border: var(--card-border); background: var(--surface-container-low); }
+.gallery-diagram svg { display: block; width: 100%; min-width: 500px; height: auto; max-width: none; }
+.gallery-controls { padding: 12px 0; }
+.gallery-controls:empty { display: none; }
+.gallery-size-button { margin-top: 12px; }
+.gallery-options { margin: 0; padding: 0; border: 0; }
+.gallery-options legend { margin-bottom: 8px; font-size: .875rem; font-weight: 600; }
+.gallery-options button { min-height: 44px; }
+.gallery-options button[aria-pressed="true"] { background: var(--secondary); color: var(--on-primary); border-color: var(--secondary); }
+.gallery-sliders { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.gallery-sliders label { display: grid; gap: 8px; font-size: .8125rem; }
+.gallery-sliders input { width: 100%; min-height: 32px; accent-color: var(--secondary); }
+.gallery-caption { font-size: .9375rem; line-height: 1.65; }
+.gallery-takeaway { margin: 12px 0 0; padding: 12px 0 0; border-top: var(--card-border); font-size: .9375rem; }
+.gallery-note { font-size: .875rem; color: var(--on-surface-variant); background: var(--surface-container); padding: 12px 16px; }
+.gallery-empty { padding: 32px 0; }
+.lesson-diagrams { margin-top: 24px; }
+@media (max-width: 1100px) {
+  .gallery-grid { grid-template-columns: minmax(0,1fr); }
+  .gallery-diagram svg { max-width: 900px; margin-inline: auto; }
+}
+@media (max-width: 640px) {
+  .gallery-filters { padding-block: 16px; gap: 12px; }
+  .gallery-filters label { flex-basis: 100%; }
+  .gallery-sliders { grid-template-columns: 1fr; gap: 12px; }
+}
+@media print {
+  .gallery-filters, .gallery-controls, .gallery-lessons, .lesson-diagrams, .gallery-size-button { display: none; }
+  .gallery-grid { display: block; }
+  .gallery-card { break-inside: avoid; margin-bottom: 24px; }
+  .gallery-diagram { overflow: visible; }
+  .gallery-diagram svg, .gallery-card.is-expanded .gallery-diagram svg { min-width: 0; max-width: 100%; }
 }
 </style>
 <link rel="stylesheet" href="../assets/navigation.css">
@@ -1043,6 +1168,8 @@ fieldset.lab-control { border: 0; padding: 0; margin: 0; max-width: none; }
       <div id="search-results" class="search-results" hidden></div>
     </div>
     <button class="btn" type="button" onclick="showCoverage()">Chapter &amp; practice map</button>
+    <button class="btn btn-gold" id="btn-mindmap" type="button" onclick="openMindMap()">Mind map</button>
+    <button class="btn" id="btn-diagrams" type="button" onclick="openDiagramGallery()">All diagrams</button>
     <button class="btn" type="button" onclick="window.print()">Print current lesson</button>
   </div>
   <p id="storage-status" class="storage-note" role="status">Progress saves in this browser. No account or internet required.</p>
@@ -1064,7 +1191,7 @@ fieldset.lab-control { border: 0; padding: 0; margin: 0; max-width: none; }
   <main id="main-stage" tabindex="-1"></main>
 
   <footer class="source-footer">
-    <p>Independent learning companion to <em>Code That Fits in Your Head</em> by Mark Seemann (Addison-Wesley; published 2021, copyright 2022). Illustrations and interactive examples are original teaching aids, not reproductions of book figures.</p>
+    <p>Independent learning companion to <em>Code That Fits in Your Head</em> by Mark Seemann (Addison-Wesley; published 2021, copyright 2022). Illustrations are teaching aids, including those from your supplied reference gallery, not verified reproductions of the book’s figures.</p>
     <p>Coverage checked against the <a href="https://www.informit.com/store/code-that-fits-in-your-head-heuristics-for-software-engineering-9780137464401" target="_blank" rel="noopener noreferrer">publisher’s table of contents and Appendix A</a> and public excerpts. The full book was not supplied, so this is not a page-by-page completeness certification. All simulations run locally.</p>
   </footer>
 </div>
@@ -1751,7 +1878,7 @@ const GLOSSARY = [
 
 // Mutable Application State
 let appState = {
-  level: 0, // 0 = Global, 1 = Theme, 2 = Concept
+  level: 0, // 0 = Global, 1 = Theme, 2 = Concept, 3 = Mind map
   activeThemeId: `t1`,
   activeConceptId: `c1`,
   mode: `guided`, // 'guided' | 'free'
@@ -1793,7 +1920,7 @@ async function loadPersistedState() {
     const ids = new Set(CONCEPTS.map(c => c.id));
     if (Array.isArray(saved.visited)) appState.visited = [...new Set(saved.visited.filter(id => ids.has(id)))];
     if (saved.mode === 'guided' || saved.mode === 'free') appState.mode = saved.mode;
-    if ([0,1,2].includes(saved.level)) appState.level = saved.level;
+    if ([0,1,2,3,4].includes(saved.level)) appState.level = saved.level;
     if (THEMES.some(t => t.id === saved.activeThemeId)) appState.activeThemeId = saved.activeThemeId;
     if (ids.has(saved.activeConceptId)) appState.activeConceptId = saved.activeConceptId;
     if (saved.quizSolved && typeof saved.quizSolved === 'object') {
@@ -1805,6 +1932,12 @@ async function loadPersistedState() {
       }
     }
     if (appState.level === 2) appState.activeThemeId = CONCEPTS.find(c => c.id === appState.activeConceptId).themeId;
+    if (saved.mindMap && typeof saved.mindMap === 'object') {
+      if (typeof saved.mindMap.rootOpen === 'boolean') mindMapState.rootOpen = saved.mindMap.rootOpen;
+      if (Array.isArray(saved.mindMap.themes)) mindMapState.themes = new Set(saved.mindMap.themes.filter(id => THEMES.some(t => t.id === id)));
+      if (Array.isArray(saved.mindMap.details)) mindMapState.details = new Set(saved.mindMap.details.filter(id => ids.has(id)));
+      if (saved.mindMap.selected === 'book' || ids.has(saved.mindMap.selected) || THEMES.some(t => t.id === saved.mindMap.selected)) mindMapState.selected = saved.mindMap.selected;
+    }
   } catch (e) {
     reportStorageError(e);
   }
@@ -1818,7 +1951,13 @@ async function savePersistedState() {
         activeConceptId: appState.activeConceptId,
         mode: appState.mode,
         visited: appState.visited,
-        quizSolved: appState.quizSolved
+        quizSolved: appState.quizSolved,
+        mindMap: {
+          rootOpen: mindMapState.rootOpen,
+          themes: [...mindMapState.themes],
+          details: [...mindMapState.details],
+          selected: mindMapState.selected
+        }
       }));
   } catch (e) {
     reportStorageError(e);
@@ -2778,6 +2917,1473 @@ function renderReviewQueue() {
 function renderChecklistPipeline() {
   return labSvg('Four engineering safeguards','Select checklist items to activate each safeguard in this exercise.', ['Version control','Automated build','Strict warnings','Static analysis'].map((name,i)=>svgNode(12+i*188,35,172,80,name,baselineChecks.has(i)?'Selected ✓':'Not selected',baselineChecks.has(i)?'good':'normal')).join(''),145);
 }
+const diagramReference = (() => {
+    var batState = 'system1'; // 'system1' | 'system2'
+    var tppStep = 2;
+    var hexMode = 'before'; // 'before' | 'after' | 'zoom'
+    var stranglerStage = 1; // 1 | 2 | 3
+    var bisectStep = 0; // 0..4
+    var strideKey = 'S';
+    var boxLines = 24;
+    var boxCols = 80;
+    var boxCC = 7;
+
+    // =========================================================================
+    // CHAPTERS & FIGURES DATA (ALL 16 CHAPTERS)
+    // =========================================================================
+    var CHAPTERS = [
+      {
+        num: 1,
+        part: `Part I · Acceleration`,
+        title: `Art or Science?`,
+        pages: `pp. 3–14`,
+        thesis: `How we think about software shapes how we work. Physical house-building metaphors fail; software needs teachable engineering heuristics.`
+      },
+      {
+        num: 2,
+        part: `Part I · Acceleration`,
+        title: `Checklists`,
+        pages: `pp. 15–32`,
+        thesis: `The problem isn't ignorance—it's forgetfulness under cognitive load. Checklists automate discipline from commit one.`
+      },
+      {
+        num: 3,
+        part: `Part I · Acceleration`,
+        title: `Tackling Complexity`,
+        pages: `pp. 33–47`,
+        thesis: `Code is read far more than it is written, and human short-term working memory holds roughly seven chunks—orders of magnitude less than RAM.`
+      },
+      {
+        num: 4,
+        part: `Part I · Acceleration`,
+        title: `Vertical Slice`,
+        pages: `pp. 49–85`,
+        thesis: `Skip horizontal database-first layers. Build a thin, working Walking Skeleton from HTTP ingress to database persistence.`
+      },
+      {
+        num: 5,
+        part: `Part I · Acceleration`,
+        title: `Encapsulation`,
+        pages: `pp. 87–109`,
+        thesis: `Protect domain invariants so invalid states cannot persist, keeping edits small and transitions between working states brief.`
+      },
+      {
+        num: 6,
+        part: `Part I · Acceleration`,
+        title: `Triangulation`,
+        pages: `pp. 111–128`,
+        thesis: `Play the Devil's Advocate against your own test suite: write the simplest wrong implementation to force tests that triangulate real rules.`
+      },
+      {
+        num: 7,
+        part: `Part I · Acceleration`,
+        title: `Decomposition`,
+        pages: `pp. 129–154`,
+        thesis: `Stop code rot early using explicit thresholds (≤7 cyclomatic complexity, 80×24 box), Hex Flowers, and self-similar Fractal Architecture.`
+      },
+      {
+        num: 8,
+        part: `Part I · Acceleration`,
+        title: `API Design`,
+        pages: `pp. 155–176`,
+        thesis: `Design mistake-proof (poka-yoke) APIs with clear affordances, Command Query Separation, and compile-time guidance over comments.`
+      },
+      {
+        num: 9,
+        part: `Part I · Acceleration`,
+        title: `Teamwork`,
+        pages: `pp. 177–199`,
+        thesis: `Sustain shared mental models through disciplined 50/72 Git commits, Continuous Integration, collective code ownership, and low review latency.`
+      },
+      {
+        num: 10,
+        part: `Part II · Sustainability`,
+        title: `Augmenting Code`,
+        pages: `pp. 203–221`,
+        thesis: `Evolve production systems safely without big-bang rewrites using Feature Flags, the Strangler Fig pattern, and Semantic Versioning.`
+      },
+      {
+        num: 11,
+        part: `Part II · Sustainability`,
+        title: `Editing Unit Tests`,
+        pages: `pp. 223–234`,
+        thesis: `Never refactor production code and unit test assertions simultaneously—keep one side anchored as your safety net, and always see tests fail.`
+      },
+      {
+        num: 12,
+        part: `Part II · Sustainability`,
+        title: `Troubleshooting`,
+        pages: `pp. 235–256`,
+        thesis: `Apply the scientific method, rubber ducking, regression test reproduction, and O(log₂ N) Git bisection to isolate defects methodically.`
+      },
+      {
+        num: 13,
+        part: `Part II · Sustainability`,
+        title: `Separation of Concerns`,
+        pages: `pp. 257–274`,
+        thesis: `Prefer sequential composition and referentially transparent functions that collapse complexity into a single chunk, isolating I/O and Decorators.`
+      },
+      {
+        num: 14,
+        part: `Part II · Sustainability`,
+        title: `Rhythm`,
+        pages: `pp. 275–285`,
+        thesis: `Sustainable engineering runs on deliberate cadence: 25-minute time-boxes with real breaks, regular dependency updates, and Conway's Law awareness.`
+      },
+      {
+        num: 15,
+        part: `Part II · Sustainability`,
+        title: `The Usual Suspects`,
+        pages: `pp. 287–308`,
+        thesis: `Guard against misleading metrics (map vs. terrain), systematically threat-model with STRIDE, and leverage property-based and behavioural analysis.`
+      },
+      {
+        num: 16,
+        part: `Part II · Sustainability`,
+        title: `Tour`,
+        pages: `pp. 309–327`,
+        thesis: `Navigate completed systems from Main outward: every method fits in a Hex Flower and package boundaries enforce an acyclic architecture.`
+      }
+    ];
+
+    var FIGURES = [
+      // ==================== CHAPTER 1 ====================
+      {
+        id: `ch1-metaphors`,
+        chapter: 1,
+        ref: `Ch. 1.1 – 1.3 · pp. 4–12`,
+        category: `process`,
+        tagLabel: `Metaphor Model`,
+        title: `House-Building vs. Gardening vs. Engineering Heuristics`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 205" role="img" aria-label="Comparison of House-Building, Gardening, and Engineering Heuristics">
+            <rect x="8" y="10" width="140" height="182" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="78" y="30" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-4)">1. BUILDING A HOUSE</text>
+            <rect x="34" y="138" width="88" height="22" fill="var(--data-context)" stroke="var(--outline)"/>
+            <text x="78" y="153" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Foundation (DB)</text>
+            <rect x="34" y="110" width="88" height="24" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <text x="78" y="126" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Walls (Logic)</text>
+            <polygon points="28,110 78,74 128,110" fill="var(--data-4)" opacity="0.85" stroke="var(--outline)"/>
+            <text x="78" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-primary)">Roof (UI)</text>
+            <text x="78" y="178" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Rigid phases · "Done" trap</text>
+
+            <rect x="160" y="10" width="140" height="182" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="230" y="30" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-3)">2. GROWING A GARDEN</text>
+            <circle cx="230" cy="100" r="34" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="2"/>
+            <path d="M230 144 L230 88 M230 112 L212 96 M230 104 L248 90" stroke="var(--data-3)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <line x1="196" y1="144" x2="264" y2="144" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="230" y="164" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Prune &amp; Weed Debt</text>
+            <text x="230" y="178" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Misses active authoring</text>
+
+            <rect x="312" y="10" width="140" height="182" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="382" y="30" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">3. HEURISTICS</text>
+            <rect x="330" y="52" width="104" height="26" rx="2" fill="var(--primary-container)"/>
+            <text x="382" y="69" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-primary-container)">Teachable Rules</text>
+            <rect x="330" y="88" width="104" height="26" rx="2" fill="var(--surface-container)" stroke="var(--data-1)"/>
+            <text x="382" y="105" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Cognitive Bounds</text>
+            <rect x="330" y="124" width="104" height="26" rx="2" fill="var(--surface-container)" stroke="var(--data-1)"/>
+            <text x="382" y="141" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Continuous Delivery</text>
+            <text x="382" y="178" text-anchor="middle" font-family="var(--font-body)" font-size="10" font-weight="600" fill="var(--secondary)">Sustainable software</text>
+          </svg>`;
+        },
+        caption: `Comparing three mental models of software: house-building forces rigid sequential phases and premature database foundations; gardening highlights pruning technical debt; engineering heuristics provide teachable structure.`,
+        heuristic: `Only unsuccessful software ends; successful software endures. Start with working slices—metaphorically, you can build the roof before the foundation.`
+      },
+      {
+        id: `ch1-fig1-1`,
+        chapter: 1,
+        ref: `Figure 1.1 · p. 9`,
+        category: `cognitive`,
+        tagLabel: `Figure 1.1`,
+        title: `Bright Light & Dark Shadows of Pure Craftsmanship`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 180" role="img" aria-label="Figure 1.1: The brighter the light you shine on an object, the darker the shadows seem">
+            <circle cx="72" cy="56" r="22" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <line x1="96" y1="64" x2="210" y2="108" stroke="var(--data-2)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <line x1="92" y1="74" x2="210" y2="145" stroke="var(--data-2)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <line x1="96" y1="50" x2="245" y2="70" stroke="var(--data-2)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <text x="72" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">CRAFT METAPHOR</text>
+
+            <rect x="208" y="68" width="56" height="76" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="2"/>
+            <text x="236" y="110" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">SKILL</text>
+
+            <polygon points="264,68 430,108 430,158 264,144" fill="var(--on-surface)" opacity="0.88"/>
+            <text x="348" y="122" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">DARK SHADOW</text>
+            <text x="348" y="138" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--primary-container)">Doesn't scale · No shared method</text>
+          </svg>`;
+        },
+        caption: `Figure 1.1: Shining a bright light on Software Craftsmanship illuminates personal skill and journeyman years, but casts a dark shadow: it treats programming as unscalable intuition rather than teachable methodology.`,
+        heuristic: `Treat heuristics as teachable rules of thumb. Experience alone requires years of apprenticeship; heuristics turn personal skill into an engineering discipline.`
+      },
+
+      // ==================== CHAPTER 2 ====================
+      {
+        id: `ch2-bootstrap`,
+        chapter: 2,
+        ref: `Ch. 2.2 · App. A.5 · pp. 17–29, 331`,
+        category: `process`,
+        tagLabel: `Checklist`,
+        title: `3-Step Bootstrap Checklist for a New Code Base`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 190" role="img" aria-label="Three-step bootstrap checklist: Use Git, Automate the Build, Turn On All Error Messages">
+            <rect x="16" y="20" width="128" height="148" rx="4" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+            <rect x="16" y="20" width="128" height="28" fill="var(--secondary)"/>
+            <text x="80" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">STEP 01 · GIT</text>
+            <circle cx="80" cy="82" r="18" fill="var(--tag-warm)" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <text x="80" y="86" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--on-surface)">init</text>
+            <text x="80" y="122" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">Use Git First</text>
+            <text x="80" y="138" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Commit schema &amp; code</text>
+            <text x="80" y="152" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">before features</text>
+
+            <line x1="146" y1="94" x2="159" y2="94" stroke="var(--outline)" stroke-width="2"/>
+            <polygon points="157,89 165,94 157,99" fill="var(--outline)"/>
+
+            <rect x="166" y="20" width="128" height="148" rx="4" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+            <rect x="166" y="20" width="128" height="28" fill="var(--secondary)"/>
+            <text x="230" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">STEP 02 · CI</text>
+            <circle cx="230" cy="82" r="18" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="230" y="86" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--on-surface)">build</text>
+            <text x="230" y="122" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">Automate Build</text>
+            <text x="230" y="138" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Single-command script</text>
+            <text x="230" y="152" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">+ deployment pipeline</text>
+
+            <line x1="296" y1="94" x2="309" y2="94" stroke="var(--outline)" stroke-width="2"/>
+            <polygon points="307,89 315,94 307,99" fill="var(--outline)"/>
+
+            <rect x="316" y="20" width="128" height="148" rx="4" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+            <rect x="316" y="20" width="128" height="28" fill="var(--data-4)"/>
+            <text x="380" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">STEP 03 · STRICT</text>
+            <circle cx="380" cy="82" r="18" fill="var(--tag-red)" stroke="var(--data-4)" stroke-width="1.5"/>
+            <text x="380" y="86" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--error)">!err</text>
+            <text x="380" y="122" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">All Errors On</text>
+            <text x="380" y="138" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Warnings as errors</text>
+            <text x="380" y="152" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">+ strict linters</text>
+          </svg>`;
+        },
+        caption: `The Day-One New Code Base Checklist: set up version control, automate the build pipeline, and enable maximum compiler/linter strictness while the codebase has zero legacy debt.`,
+        heuristic: `Checklist for a New Code Base (A.5): Turn on warnings-as-errors and static analysers on day one when fixing them is free; retrofitting existing code requires gradual strangler adoption.`
+      },
+      {
+        id: `ch2-checklists-mode`,
+        chapter: 2,
+        ref: `Ch. 2.1 · pp. 15–18`,
+        category: `cognitive`,
+        tagLabel: `Memory Aid`,
+        title: `Do-Confirm vs. Read-Do Checklists`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 165" role="img" aria-label="Do-Confirm versus Read-Do checklists as aids to memory">
+            <rect x="16" y="18" width="204" height="128" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="30" y="42" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--secondary)">READ-DO CHECKLIST</text>
+            <text x="30" y="64" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">1. Read item aloud</text>
+            <text x="30" y="84" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">2. Execute step immediately</text>
+            <text x="30" y="104" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">3. Verify before moving on</text>
+            <text x="30" y="130" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Best for: New Repo Setup</text>
+
+            <rect x="240" y="18" width="204" height="128" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="254" y="42" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">DO-CONFIRM CHECKLIST</text>
+            <text x="254" y="64" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">1. Perform work from flow</text>
+            <text x="254" y="84" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">2. Pause at checkpoint</text>
+            <text x="254" y="104" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">3. Confirm zero omissions</text>
+            <text x="254" y="130" font-family="var(--font-label)" font-size="10" fill="var(--tertiary)">Best for: PRs &amp; Code Reviews</text>
+          </svg>`;
+        },
+        caption: `Drawing from Atul Gawande's Checklist Manifesto: human brains skip "routine" steps under pressure. Read-Do guides unfamiliar tasks step-by-step; Do-Confirm catches omissions before shipping.`,
+        heuristic: `The problem isn't that you don't know how to do a thing; it's that you forget to do it when your working memory is saturated.`
+      },
+
+      // ==================== CHAPTER 3 ====================
+      {
+        id: `ch3-bat-ball`,
+        chapter: 3,
+        ref: `Ch. 3.2.3 – 3.2.4 · pp. 33, 42–43`,
+        category: `cognitive`,
+        tagLabel: `Interactive Puzzle`,
+        title: `The Baseball Bat-and-Ball Puzzle & Kahneman System 1 vs. 2`,
+        interactive: `bat`,
+        svg: function() {
+          var isS2 = batState === 'system2';
+          return `<svg viewBox="0 0 460 190" role="img" aria-label="Bat and Ball cognitive trap illustrating System 1 WYSIATI versus System 2 deliberate arithmetic">
+            <rect x="14" y="14" width="206" height="162" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="28" y="36" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--secondary)">THE PUZZLE</text>
+            <text x="28" y="60" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">Bat + Ball = $1.10</text>
+            <text x="28" y="80" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">The bat costs $1.00 MORE</text>
+            <text x="28" y="96" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">than the ball.</text>
+            <text x="28" y="124" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--tertiary)">How much does the ball cost?</text>
+            <text x="28" y="156" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">WYSIATI: System 1 jumps first</text>
+
+            <rect x="236" y="14" width="210" height="162" rx="4" fill="var(--surface-container-low)" stroke="${isS2 ? 'var(--data-3)' : 'var(--data-4)'}" stroke-width="2"/>
+            <text x="250" y="36" font-family="var(--font-label)" font-size="11" font-weight="600" fill="${isS2 ? 'var(--data-3)' : 'var(--data-4)'}">${isS2 ? 'SYSTEM 2 · DELIBERATE' : 'SYSTEM 1 · AUTOMATIC'}</text>
+            <text x="250" y="68" font-family="var(--font-headline)" font-size="24" font-weight="600" fill="var(--on-surface)">Ball = ${isS2 ? '$0.05' : '$0.10'}</text>
+            <text x="250" y="96" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">Bat  = ${isS2 ? '$1.05' : '$1.10 (if +$1.00)'}</text>
+            <text x="250" y="116" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">Sum  = ${isS2 ? '$1.10 (Exact!)' : '$1.20 (Wrong!)'}</text>
+            <rect x="250" y="134" width="180" height="28" rx="3" fill="${isS2 ? 'var(--tag-pine)' : 'var(--tag-red)'}"/>
+            <text x="340" y="152" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="${isS2 ? 'var(--positive)' : 'var(--error)'}">${isS2 ? 'Diff: $1.05 - $0.05 = $1.00' : 'Trap: $1.00 - $0.10 = $0.90'}</text>
+          </svg>`;
+        },
+        caption: `System 1 operates automatically as a "machine for jumping to conclusions" based purely on activated ideas (What You See Is All There Is). Hidden global variables deceive System 1 just like the $0.10 intuition trap.`,
+        heuristic: `Keep System 1 from going off the rails: eliminate hidden side effects and global state so everything needed to understand a block of code is visible and activated.`
+      },
+      {
+        id: `ch3-seven-chunks`,
+        chapter: 3,
+        ref: `Ch. 3.2.1 · 3.3.2 · pp. 38–39, 45–46`,
+        category: `cognitive`,
+        tagLabel: `Core Thesis`,
+        title: `The 7-Chunk Working Memory Ceiling (Brain vs. RAM)`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Comparison of Computer RAM holding millions of objects versus Human Working Memory holding seven chunks">
+            <rect x="14" y="16" width="180" height="152" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="104" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">COMPUTER RAM</text>
+            <text x="104" y="88" text-anchor="middle" font-family="var(--font-headline)" font-size="26" font-weight="600" fill="var(--secondary)">10⁶+</text>
+            <text x="104" y="112" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Millions of variables &amp;</text>
+            <text x="104" y="128" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">branches without fatigue</text>
+            <text x="104" y="152" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Never complains about sprawl</text>
+
+            <text x="214" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--tertiary)">VS</text>
+
+            <rect x="234" y="16" width="212" height="152" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="340" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">HUMAN WORKING MEMORY</text>
+            <g transform="translate(254, 54)">
+              <rect x="0" y="0" width="22" height="32" rx="2" fill="var(--primary-container)" stroke="var(--outline)"/>
+              <rect x="26" y="0" width="22" height="32" rx="2" fill="var(--primary-container)" stroke="var(--outline)"/>
+              <rect x="52" y="0" width="22" height="32" rx="2" fill="var(--primary-container)" stroke="var(--outline)"/>
+              <rect x="78" y="0" width="22" height="32" rx="2" fill="var(--primary-container)" stroke="var(--outline)"/>
+              <rect x="104" y="0" width="22" height="32" rx="2" fill="var(--surface-container)" stroke="var(--outline)"/>
+              <rect x="130" y="0" width="22" height="32" rx="2" fill="var(--surface-container)" stroke="var(--outline)"/>
+              <rect x="156" y="0" width="22" height="32" rx="2" fill="var(--surface-container)" stroke="var(--outline)"/>
+              <text x="11" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600">1</text>
+              <text x="37" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600">2</text>
+              <text x="63" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600">3</text>
+              <text x="89" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600">4</text>
+              <text x="115" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11">5</text>
+              <text x="141" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11">6</text>
+              <text x="167" y="21" text-anchor="middle" font-family="var(--font-label)" font-size="11">7</text>
+            </g>
+            <text x="340" y="114" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">4–7 Chunks Maximum</text>
+            <text x="340" y="132" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Code is read far more than written</text>
+            <text x="340" y="152" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--data-4)">>7 chunks -> cognitive overflow</text>
+          </svg>`;
+        },
+        caption: `When reading source code, your brain runs an emulator of the language in short-term memory. While computers track millions of objects in RAM, human working memory holds roughly four to seven chunks.`,
+        heuristic: `Humane code fits in your head: keep dependencies, branches (cyclomatic complexity), and active variables at or below seven per block.`
+      },
+
+      // ==================== CHAPTER 4 ====================
+      {
+        id: `ch4-fig4-1`,
+        chapter: 4,
+        ref: `Figure 4.1 · App. A.23 · pp. 50–52, 336`,
+        category: `architecture`,
+        tagLabel: `Figure 4.1 · Slice`,
+        title: `Data Ingress → Application → Persistence (Walking Skeleton)`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 205" role="img" aria-label="Figure 4.1: Vertical Slice from HTTP JSON Data Ingress through Application Logic to SQL Persistence">
+            <rect x="20" y="14" width="170" height="176" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="105" y="34" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">FIGURE 4.1 ABSTRACTION</text>
+            <text x="105" y="56" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">DATA INGRESS</text>
+            <line x1="105" y1="62" x2="105" y2="80" stroke="var(--data-1)" stroke-width="2.5"/>
+            <rect x="50" y="82" width="110" height="44" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="105" y="108" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">APPLICATION</text>
+            <line x1="105" y1="126" x2="105" y2="144" stroke="var(--data-1)" stroke-width="2.5"/>
+            <ellipse cx="105" cy="150" rx="34" ry="8" fill="var(--data-context)" stroke="var(--outline)"/>
+            <path d="M71 150 L71 174 A34 8 0 0 0 139 174 L139 150" fill="var(--data-context)" stroke="var(--outline)"/>
+            <text x="105" y="168" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">DB</text>
+
+            <rect x="208" y="14" width="236" height="176" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="326" y="34" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">OUTSIDE-IN VERTICAL SLICE</text>
+            <rect x="234" y="46" width="184" height="24" rx="2" fill="var(--primary-container)"/>
+            <text x="326" y="62" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-primary-container)">1. HTTP POST JSON -> Controller</text>
+            <rect x="234" y="78" width="184" height="24" rx="2" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="326" y="94" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">2. DTO -> Domain Model</text>
+            <rect x="234" y="110" width="184" height="24" rx="2" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="326" y="126" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">3. IReservationsRepository (Fake)</text>
+            <rect x="234" y="142" width="184" height="24" rx="2" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="326" y="158" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">4. SQL Schema &amp; Smoke Test</text>
+          </svg>`;
+        },
+        caption: `Figure 4.1 & Minimal Vertical Slice: Build end-to-end functionality one thin vertical slice at a time—starting from HTTP JSON ingress through an abstract repository to SQL persistence—rather than spending weeks on an unused horizontal layer.`,
+        heuristic: `Slice (A.23): Start with working, deployable software (a Walking Skeleton). Outside-in slices reveal exactly which abstractions you need and which you can skip.`
+      },
+      {
+        id: `ch4-aaa-balance`,
+        chapter: 4,
+        ref: `Ch. 4.2.2 · App. A.3 · pp. xx–xxi, 56, 330`,
+        category: `testing`,
+        tagLabel: `Test Structure`,
+        title: `Arrange-Act-Assert 90-Degree Balance`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Arrange-Act-Assert rotated 90 degrees balancing on the single-line Act fulcrum">
+            <text x="230" y="24" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">"ROTATE YOUR TEST 90° &amp; BALANCE IT ON THE ACT"</text>
+            <rect x="34" y="42" width="136" height="62" rx="3" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="102" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--on-surface)">ARRANGE</text>
+            <text x="102" y="84" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Setup SUT &amp; Fakes</text>
+
+            <rect x="180" y="54" width="100" height="50" rx="3" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="2"/>
+            <text x="230" y="78" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--on-primary-container)">ACT</text>
+            <text x="230" y="93" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-primary-container)">1 single call</text>
+
+            <rect x="290" y="42" width="136" height="62" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="358" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--positive)">ASSERT</text>
+            <text x="358" y="84" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Verify 1 outcome</text>
+
+            <polygon points="230,110 212,142 248,142" fill="var(--secondary)"/>
+            <line x1="28" y1="107" x2="432" y2="107" stroke="var(--outline)" stroke-width="2"/>
+            <text x="230" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">Separate the three phases with blank lines · Keep Act crisp &amp; singular</text>
+          </svg>`;
+        },
+        caption: `Quoted by Robert C. Martin in the Foreword: structuring every unit test into three visually separated blocks (Arrange, Act, Assert) creates an immediate visual check for test focus and readability.`,
+        heuristic: `Arrange Act Assert (A.3): If you have multiple Acts or Assertions scattered throughout a test, split it into independent test cases.`
+      },
+
+      // ==================== CHAPTER 5 ====================
+      {
+        id: `ch5-fig5-1`,
+        chapter: 5,
+        ref: `Figure 5.1 · pp. 87–88`,
+        category: `cognitive`,
+        tagLabel: `Figure 5.1`,
+        title: `State → Edit → State Transition Latency`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 165" role="img" aria-label="Figure 5.1: Editing code moves from one working state to another; keep invalid transition time short">
+            <rect x="20" y="42" width="120" height="72" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="2"/>
+            <text x="80" y="74" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--positive)">STATE 1</text>
+            <text x="80" y="92" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface)">Compiles &amp; Green</text>
+
+            <rect x="164" y="54" width="132" height="48" rx="4" fill="var(--tag-red)" stroke="var(--data-4)" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="230" y="76" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--error)">EDIT (INVALID)</text>
+            <text x="230" y="92" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface)">Keep gap minimal!</text>
+
+            <rect x="320" y="42" width="120" height="72" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="2"/>
+            <text x="380" y="74" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--positive)">STATE 2</text>
+            <text x="380" y="92" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface)">Compiles &amp; Green</text>
+
+            <line x1="140" y1="78" x2="164" y2="78" stroke="var(--outline)" stroke-width="2"/>
+            <line x1="296" y1="78" x2="320" y2="78" stroke="var(--outline)" stroke-width="2"/>
+            <text x="230" y="142" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">Long broken edits overload short-term memory with unresolved syntax &amp; mental diffs.</text>
+          </svg>`;
+        },
+        caption: `Figure 5.1: Editing code is not atomic; while modifying files, the build may fail. Minimizing the time spent in the invalid transition state lowers cognitive load.`,
+        heuristic: `Make small, incremental transformations from green state to green state rather than tearing apart half a module at once.`
+      },
+      {
+        id: `ch5-tpp`,
+        chapter: 5,
+        ref: `Ch. 5.1.1 · App. A.26 · pp. 88–89, 337`,
+        category: `testing`,
+        tagLabel: `Interactive Ladder`,
+        title: `Transformation Priority Premise (TPP) Ladder`,
+        interactive: `tpp`,
+        svg: function() {
+          var steps = [
+            `0. {} -> nil`,
+            `1. nil -> constant`,
+            `2. constant -> constant+`,
+            `3. constant -> scalar`,
+            `4. statement -> statements`,
+            `5. unconditional -> if`,
+            `6. scalar -> array`,
+            `7. if -> while / recursion`
+          ];
+          var rows = steps.map(function(label, idx) {
+            var y = 16 + idx * 21;
+            var active = idx === tppStep;
+            var fill = active ? 'var(--primary-container)' : (idx < tppStep ? 'var(--surface-container)' : 'var(--surface-container-low)');
+            var stroke = active ? 'var(--outline)' : 'var(--outline-variant)';
+            var txtFill = active ? 'var(--on-primary-container)' : 'var(--on-surface)';
+            return `<rect x="20" y="${y}" width="240" height="18" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="${active ? '1.5' : '1'}"/>
+              <text x="30" y="${y + 13}" font-family="var(--font-label)" font-size="10" font-weight="${active ? '600' : '400'}" fill="${txtFill}">${label}</text>`;
+          }).join('');
+          var complexityPct = Math.round(((tppStep + 1) / 8) * 100);
+          return `<svg viewBox="0 0 460 196" role="img" aria-label="Transformation Priority Premise ladder from simplest nil transformation to conditionals and loops">
+            ${rows}
+            <rect x="280" y="16" width="164" height="164" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="362" y="40" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">SELECTED RUNG</text>
+            <text x="362" y="72" text-anchor="middle" font-family="var(--font-headline)" font-size="22" font-weight="600" fill="var(--on-surface)">Rung ${tppStep}</text>
+            <text x="362" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">Complexity: ${complexityPct}%</text>
+            <rect x="300" y="112" width="124" height="10" rx="2" fill="var(--surface-container-high)"/>
+            <rect x="300" y="112" width="${Math.round(1.24 * complexityPct)}" height="10" rx="2" fill="var(--data-1)"/>
+            <text x="362" y="144" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Prefer higher rungs</text>
+            <text x="362" y="158" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">before adding branches</text>
+          </svg>`;
+        },
+        caption: `Robert C. Martin's prioritised list of code transformations used during Red-Green-Refactor: always make a failing test pass using the simplest possible transformation before escalating to conditionals or loops.`,
+        heuristic: `Transformation Priority Premise (A.26): Avoid premature abstraction and branching by climbing the ladder only when a new test forces it.`
+      },
+      {
+        id: `ch5-postel-invariants`,
+        chapter: 5,
+        ref: `Ch. 5.2.2 – 5.3.1 · App. A.16–17 · pp. 96–108`,
+        category: `architecture`,
+        tagLabel: `Boundary Pattern`,
+        title: `Postel's Law & Always-Valid Domain Invariants`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 175" role="img" aria-label="Postel's Law at the DTO boundary protecting Always-Valid Domain Invariants">
+            <rect x="16" y="34" width="128" height="106" rx="4" fill="var(--tag-warm)" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <text x="80" y="56" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">UNTRUSTED DTO</text>
+            <text x="80" y="78" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Liberal input</text>
+            <text x="80" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Date: string?</text>
+            <text x="80" y="112" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Quantity: int</text>
+
+            <path d="M148 87 L186 87" stroke="var(--outline)" stroke-width="2"/>
+            <rect x="188" y="48" width="84" height="78" rx="4" fill="var(--secondary)"/>
+            <text x="230" y="80" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-primary)">VALIDATE</text>
+            <text x="230" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--primary-container)">&amp; PARSE</text>
+            <text x="230" y="112" text-anchor="middle" font-family="var(--font-body)" font-size="9" fill="var(--on-primary)">400 on bad data</text>
+
+            <path d="M276 87 L314 87" stroke="var(--data-3)" stroke-width="2"/>
+            <rect x="316" y="34" width="128" height="106" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="2"/>
+            <text x="380" y="56" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">DOMAIN MODEL</text>
+            <text x="380" y="78" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">Always Valid</text>
+            <text x="380" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">DateTimeOffset</text>
+            <text x="380" y="112" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">NaturalNumber &gt; 0</text>
+          </svg>`;
+        },
+        caption: `Postel's Law applied to APIs: be liberal in what DTOs accept (e.g., forgiving date formats or optional names), validate at the boundary, and construct immutable Domain Models whose invariants are always valid.`,
+        heuristic: `Postel's Law (A.16) + Protection of Invariants: Once data crosses into the Domain Model, downstream code never has to re-check for nulls or negative quantities.`
+      },
+
+      // ==================== CHAPTER 6 ====================
+      {
+        id: `ch6-fig6-1-2`,
+        chapter: 6,
+        ref: `Figures 6.1 – 6.2 · pp. 111–114`,
+        category: `cognitive`,
+        tagLabel: `Figures 6.1 & 6.2`,
+        title: `Short-Term vs. Long-Term Memory & Legacy Code Trap`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Figures 6.1 and 6.2: Small short-term buffer interacting with vast long-term memory, and legacy refactoring invalidating memorized maps">
+            <rect x="16" y="18" width="112" height="148" rx="4" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="72" y="42" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-primary-container)">SHORT-TERM</text>
+            <text x="72" y="64" text-anchor="middle" font-family="var(--font-headline)" font-size="22" font-weight="600" fill="var(--on-primary-container)">~7</text>
+            <text x="72" y="84" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-primary-container)">Working buffer</text>
+            <text x="72" y="102" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-primary-container)">Goes out of scope</text>
+
+            <path d="M132 72 L176 72" stroke="var(--secondary)" stroke-width="2"/>
+            <path d="M176 112 L132 112" stroke="var(--data-4)" stroke-width="2" stroke-dasharray="4 2"/>
+            <text x="154" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--secondary)">encode</text>
+            <text x="154" y="128" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--data-4)">recall</text>
+
+            <rect x="180" y="18" width="264" height="148" rx="4" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="312" y="40" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">LONG-TERM MEMORY (VAST, FICKLE)</text>
+            <rect x="198" y="54" width="228" height="44" rx="3" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+            <text x="312" y="73" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--secondary)">Healthy Code: APIs &amp; Chunks</text>
+            <text x="312" y="89" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Loaded cleanly into 7-slot working memory</text>
+
+            <rect x="198" y="108" width="228" height="44" rx="3" fill="var(--tag-red)" stroke="var(--data-4)"/>
+            <text x="312" y="127" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--error)">Fig 6.2 Legacy Trap: Stale Mental Map</text>
+            <text x="312" y="143" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface)">Changing legacy structure breaks memorized paths</text>
+          </svg>`;
+        },
+        caption: `Figures 6.1 & 6.2: Veteran devs survive giant legacy codebases by slowly memorizing them into long-term memory. Refactoring invalidates that memorized map—making legacy code hard to work with and hard to escape.`,
+        heuristic: `Decompose code into small, self-contained chunks so anyone can understand it using short-term memory alone, without years of tribal memorization.`
+      },
+      {
+        id: `ch6-devils-advocate`,
+        chapter: 6,
+        ref: `Ch. 6.2.2 – 6.2.4 · App. A.10 · pp. 119–126, 332`,
+        category: `testing`,
+        tagLabel: `Triangulation`,
+        title: `The Devil's Advocate Triangulation Loop`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 175" role="img" aria-label="Devil's Advocate triangulation loop forcing robust tests">
+            <rect x="18" y="28" width="124" height="118" rx="4" fill="var(--surface-container-low)" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="80" y="50" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">1. TEST CASE #1</text>
+            <text x="80" y="74" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Capacity = 10</text>
+            <text x="80" y="92" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Request = 11</text>
+            <text x="80" y="116" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--error)">Expect: 500/Reject</text>
+
+            <path d="M144 87 L166 87" stroke="var(--outline)" stroke-width="2"/>
+
+            <rect x="168" y="28" width="124" height="118" rx="4" fill="var(--tag-warm)" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <text x="230" y="50" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">2. DEVIL'S ADVOCATE</text>
+            <text x="230" y="76" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">if (qty &gt; 10)</text>
+            <text x="230" y="94" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">return Reject;</text>
+            <text x="230" y="122" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Ignores prior bookings!</text>
+
+            <path d="M294 87 L316 87" stroke="var(--outline)" stroke-width="2"/>
+
+            <rect x="318" y="28" width="124" height="118" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="380" y="50" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">3. TRIANGULATE #2</text>
+            <text x="380" y="74" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Existing = 6</text>
+            <text x="380" y="92" text-anchor="middle" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Request = 5</text>
+            <text x="380" y="116" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">Forces real sum!</text>
+          </svg>`;
+        },
+        caption: `When implementing capacity rules, playing Devil's Advocate means deliberately returning the cheapest passing shortcut (hardcoding capacity=10, ignoring database rows) to expose missing tests and triangulate the true logic.`,
+        heuristic: `Devil's Advocate (A.10): Stop writing new tests only when you can no longer think of a naive, wrong implementation that still passes all tests.`
+      },
+
+      // ==================== CHAPTER 7 ====================
+      {
+        id: `ch7-fig7-1`,
+        chapter: 7,
+        ref: `Figure 7.1 · App. A.2, A.7, A.8 · pp. 129–136`,
+        category: `architecture`,
+        tagLabel: `Figure 7.1 · Interactive`,
+        title: `Code Rot Curve & The 80/24 Cognitive Box`,
+        interactive: `box8024`,
+        svg: function() {
+          var overLines = boxLines > 24;
+          var overCols = boxCols > 80;
+          var overCC = boxCC > 7;
+          var anyOver = overLines || overCols || overCC;
+          var boxW = Math.min(180, Math.round((boxCols / 120) * 180));
+          var boxH = Math.min(120, Math.round((boxLines / 48) * 120));
+          return `<svg viewBox="0 0 460 190" role="img" aria-label="Figure 7.1 Code Rot complexity curve and interactive 80 by 24 box model">
+            <rect x="14" y="14" width="206" height="162" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+            <text x="26" y="34" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">FIG 7.1 · GRADUAL DECAY</text>
+            <line x1="38" y1="150" x2="204" y2="150" stroke="var(--outline)" stroke-width="1.5"/>
+            <line x1="38" y1="46" x2="38" y2="150" stroke="var(--outline)" stroke-width="1.5"/>
+            <line x1="38" y1="122" x2="204" y2="122" stroke="var(--data-3)" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <text x="202" y="118" text-anchor="end" font-family="var(--font-label)" font-size="9" fill="var(--positive)">Threshold = 7</text>
+            <path d="M40 144 Q110 132 142 108 T200 50" fill="none" stroke="var(--data-4)" stroke-width="2.5"/>
+            <circle cx="118" cy="122" r="4" fill="var(--data-2)"/>
+            <text x="118" y="140" text-anchor="middle" font-family="var(--font-body)" font-size="9" fill="var(--on-surface-variant)">Rot begins</text>
+            <circle cx="192" cy="56" r="4" fill="var(--data-4)"/>
+            <text x="155" y="60" font-family="var(--font-body)" font-size="9" fill="var(--error)">Discovered late (30)</text>
+
+            <rect x="234" y="14" width="212" height="162" rx="4" fill="var(--surface-container)" stroke="${anyOver ? 'var(--data-4)' : 'var(--data-3)'}" stroke-width="1.5"/>
+            <text x="248" y="34" font-family="var(--font-label)" font-size="10" font-weight="600" fill="${anyOver ? 'var(--error)' : 'var(--positive)'}">80/24 BOX · CC: ${boxCC} ${anyOver ? '(OVER LIMIT)' : '(HUMANE)'}</text>
+            <rect x="250" y="44" width="120" height="60" fill="none" stroke="var(--data-3)" stroke-dasharray="3 2"/>
+            <rect x="250" y="44" width="${boxW}" height="${boxH}" fill="${anyOver ? 'var(--tag-red)' : 'var(--tag-pine)'}" stroke="${anyOver ? 'var(--data-4)' : 'var(--data-3)'}" stroke-width="1.5" opacity="0.85"/>
+            <text x="256" y="60" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">${boxCols} chars × ${boxLines} lines</text>
+          </svg>`;
+        },
+        caption: `Figure 7.1 & The 80/24 Rule: Without an explicit complexity threshold, methods quietly bloat past 7, 15, and 30 branches until salvage feels impossible. Bounding code to an 80-character by 24-line box enforces early refactoring.`,
+        heuristic: `The 80/24 Rule (A.2) + Cyclomatic Complexity ≤7 (A.8): Crossing a threshold is an automatic signal to decompose—before legacy decay sets in.`
+      },
+      {
+        id: `ch7-hex-flower`,
+        chapter: 7,
+        ref: `Figures 7.3 – 7.10 · pp. 136–149`,
+        category: `cognitive`,
+        tagLabel: `Hex Flower · Interactive`,
+        title: `The Hex Flower Cognitive Model (7 Working Memory Registers)`,
+        interactive: `hex`,
+        svg: function() {
+          var labels;
+          var subtitle;
+          var usedCount;
+          if (hexMode === 'before') {
+            subtitle = `Post(dto) BEFORE Refactoring · 7/7 Slots Full (At Cognitive Limit)`;
+            usedCount = 7;
+            labels = [`dto == null`, `At invalid`, `Email null`, `Name null`, `Qty <= 0`, `Too little cap`, `Happy path`];
+          } else if (hexMode === 'after') {
+            subtitle = `Post(dto) AFTER Extracting Validate · 4/7 Slots (3 Free Registers!)`;
+            usedCount = 4;
+            labels = [`dto == null`, `Validate==null`, `Too little cap`, `Happy path`, `(free)`, `(free)`, `(free)`];
+          } else {
+            subtitle = `Zooming into Validate(dto) · 4/7 Slots (Fractal Self-Similarity)`;
+            usedCount = 4;
+            labels = [`Date TryParse`, `Email == null`, `Name == null`, `Qty <= 0`, `(free)`, `(free)`, `(free)`];
+          }
+
+          // 7 hexagon positions around center (230, 108)
+          var r = 34;
+          var dx = Math.sqrt(3) * r * 0.54;
+          var dy = r * 1.54;
+          var coords = [
+            [230, 108],         // center
+            [230, 108 - dy],    // top
+            [230 + dx * 2, 108 - dy * 0.5], // top-right
+            [230 + dx * 2, 108 + dy * 0.5], // bottom-right
+            [230, 108 + dy],    // bottom
+            [230 - dx * 2, 108 + dy * 0.5], // bottom-left
+            [230 - dx * 2, 108 - dy * 0.5]  // top-left
+          ];
+
+          function hexPoints(cx, cy, rad) {
+            var pts = [];
+            for (var i = 0; i < 6; i++) {
+              var ang = (Math.PI / 180) * (60 * i);
+              pts.push((cx + rad * Math.cos(ang)).toFixed(1) + ',' + (cy + rad * Math.sin(ang)).toFixed(1));
+            }
+            return pts.join(' ');
+          }
+
+          var hexEls = coords.map(function(c, i) {
+            var occupied = i < usedCount;
+            var fill = occupied ? (usedCount === 7 ? 'var(--tag-warm)' : 'var(--primary-container)') : 'var(--surface-container)';
+            var stroke = occupied ? 'var(--outline)' : 'var(--outline-variant)';
+            var txtCol = occupied ? 'var(--on-primary-container)' : 'var(--on-surface-variant)';
+            return `<polygon points="${hexPoints(c[0], c[1], r - 3)}" fill="${fill}" stroke="${stroke}" stroke-width="${occupied ? '1.8' : '1'}"/>
+              <text x="${c[0]}" y="${c[1] + 4}" text-anchor="middle" font-family="var(--font-label)" font-size="9.5" font-weight="${occupied ? '600' : '400'}" fill="${txtCol}">${labels[i]}</text>`;
+          }).join('');
+
+          return `<svg viewBox="0 0 460 212" role="img" aria-label="Hex Flower diagram of seven short-term memory registers">
+            <text x="230" y="20" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--secondary)">${subtitle}</text>
+            ${hexEls}
+          </svg>`;
+        },
+        caption: `Figures 7.3–7.10: Each hexagon represents one short-term memory register. Extracting Validate collapses three validation checks into a single abstract chunk—freeing up mental registers while Validate itself stays under 7 chunks.`,
+        heuristic: `Abstraction eliminates the irrelevant and amplifies the essential: replace several fine-grained chunks with one well-named chunk so every zoom level fits inside a 7-cell Hex Flower.`
+      },
+      {
+        id: `ch7-parse-fractal`,
+        chapter: 7,
+        ref: `Figure 7.12 · App. A.15 · pp. 145–153, 334`,
+        category: `architecture`,
+        tagLabel: `Figure 7.12 · Fractal`,
+        title: `Parse, Don't Validate & Seven-Way Fractal Tree`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 195" role="img" aria-label="Parse Don't Validate flow and Figure 7.12 Seven-Way Fractal Tree">
+            <rect x="14" y="16" width="206" height="162" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="117" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">PARSE, DON'T VALIDATE (A.15)</text>
+            <rect x="30" y="50" width="174" height="32" rx="3" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <text x="117" y="70" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface)">ReservationDto? (unstructured)</text>
+            <line x1="117" y1="82" x2="117" y2="104" stroke="var(--data-1)" stroke-width="2"/>
+            <rect x="48" y="96" width="138" height="22" rx="2" fill="var(--primary-container)"/>
+            <text x="117" y="111" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-primary-container)">TryParse() -> Domain</text>
+            <line x1="117" y1="118" x2="117" y2="136" stroke="var(--data-3)" stroke-width="2"/>
+            <rect x="30" y="136" width="174" height="30" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="117" y="155" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--positive)">Reservation (Type-Safe!)</text>
+
+            <rect x="234" y="16" width="212" height="162" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="340" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">FIG 7.12 · 7-WAY FRACTAL TREE</text>
+            <line x1="340" y1="164" x2="340" y2="118" stroke="var(--on-surface)" stroke-width="3"/>
+            <line x1="340" y1="118" x2="270" y2="82" stroke="var(--secondary)" stroke-width="2"/>
+            <line x1="340" y1="118" x2="305" y2="74" stroke="var(--secondary)" stroke-width="2"/>
+            <line x1="340" y1="118" x2="340" y2="70" stroke="var(--secondary)" stroke-width="2"/>
+            <line x1="340" y1="118" x2="375" y2="74" stroke="var(--secondary)" stroke-width="2"/>
+            <line x1="340" y1="118" x2="410" y2="82" stroke="var(--secondary)" stroke-width="2"/>
+            <circle cx="270" cy="82" r="4" fill="var(--data-2)"/>
+            <circle cx="305" cy="74" r="4" fill="var(--data-2)"/>
+            <circle cx="340" cy="70" r="4" fill="var(--data-2)"/>
+            <circle cx="375" cy="74" r="4" fill="var(--data-2)"/>
+            <circle cx="410" cy="82" r="4" fill="var(--data-2)"/>
+            <line x1="340" y1="70" x2="324" y2="50" stroke="var(--data-3)" stroke-width="1.5"/>
+            <line x1="340" y1="70" x2="340" y2="48" stroke="var(--data-3)" stroke-width="1.5"/>
+            <line x1="340" y1="70" x2="356" y2="50" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="340" y="172" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Max ~7 branches at every zoom level</text>
+          </svg>`;
+        },
+        caption: `Parse, Don't Validate converts raw DTOs into proof-carrying domain types. Combined with Fractal Architecture (Figure 7.12), zooming into any branch reveals at most seven sub-chunks down to leaf methods.`,
+        heuristic: `Parse, Don't Validate (A.15): Return a richer, always-valid type from validation rather than a boolean so the compiler guarantees validity downstream.`
+      },
+
+      // ==================== CHAPTER 8 ====================
+      {
+        id: `ch8-poka-hierarchy`,
+        chapter: 8,
+        ref: `Ch. 8.1.1 – 8.1.7 · App. A.13, A.28 · pp. 156–168`,
+        category: `testing`,
+        tagLabel: `API Design`,
+        title: `Poka-Yoke Affordance & Hierarchy of Communication`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 195" role="img" aria-label="Poka-Yoke mistake-proofing and Hierarchy of Communication pyramid">
+            <rect x="14" y="16" width="184" height="162" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="106" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">POKA-YOKE AFFORDANCE</text>
+            <rect x="28" y="48" width="156" height="52" rx="3" fill="var(--tag-red)" stroke="var(--data-4)"/>
+            <text x="106" y="68" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--error)">Ambiguous</text>
+            <text x="106" y="86" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Book(int, string, bool)</text>
+
+            <rect x="28" y="112" width="156" height="52" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="106" y="132" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">Mistake-Proof</text>
+            <text x="106" y="150" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">WillAccept(Reservation)</text>
+
+            <rect x="212" y="16" width="234" height="162" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="329" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">HIERARCHY OF COMMUNICATION (A.13)</text>
+            <rect x="232" y="48" width="194" height="26" rx="2" fill="var(--primary-container)"/>
+            <text x="329" y="65" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-primary-container)">1. Static Types / Compiler (Strongest)</text>
+            <rect x="242" y="80" width="174" height="26" rx="2" fill="var(--secondary)"/>
+            <text x="329" y="97" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-primary)">2. Clear Names (X Out Names)</text>
+            <rect x="252" y="112" width="154" height="26" rx="2" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="329" y="129" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">3. Runtime Guards / Errors</text>
+            <rect x="262" y="144" width="134" height="24" rx="2" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="329" y="160" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">4. Comments &amp; Docs</text>
+          </svg>`;
+        },
+        caption: `Poka-yoke (Japanese for mistake-proofing) designs APIs so callers can't pass invalid arguments. The Hierarchy of Communication ranks compile-time guarantees above naming, runtime errors, and prose comments.`,
+        heuristic: `Hierarchy of Communication (A.13) + X Out Names (A.28): Test whether method signatures still communicate intent if you replace names with X—rely on types first, names second, comments last.`
+      },
+      {
+        id: `ch8-cqs`,
+        chapter: 8,
+        ref: `Ch. 8.1.6 · 8.2 · App. A.6 · pp. 164–176, 331`,
+        category: `architecture`,
+        tagLabel: `CQS Pattern`,
+        title: `Command Query Separation (CQS) & Maître D'`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 175" role="img" aria-label="Command Query Separation separating side-effecting Commands from pure Queries">
+            <rect x="16" y="20" width="204" height="136" rx="4" fill="var(--tag-warm)" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <text x="118" y="44" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--tertiary)">COMMANDS</text>
+            <text x="118" y="68" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">Mutate Observable State</text>
+            <text x="118" y="90" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface)">Return: void / Task</text>
+            <text x="118" y="114" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">e.g. Create(Reservation)</text>
+            <text x="118" y="138" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--tertiary)">Changes the world; no answer</text>
+
+            <rect x="240" y="20" width="204" height="136" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="1.5"/>
+            <text x="342" y="44" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--positive)">QUERIES</text>
+            <text x="342" y="68" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">Zero Side Effects</text>
+            <text x="342" y="90" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface)">Return: Value / bool</text>
+            <text x="342" y="114" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">e.g. WillAccept(...) / Fits(qty)</text>
+            <text x="342" y="138" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--positive)">Answers question; safe to repeat</text>
+          </svg>`;
+        },
+        caption: `Bertrand Meyer's Command Query Separation applied to the Restaurant Maître D': WillAccept and Fits are pure Queries that inspect tables without altering reservations; Create is a Command.`,
+        heuristic: `Command Query Separation (A.6): Asking a question should never change the answer. Knowing a method is a Query immediately cuts cognitive overhead when reading callers.`
+      },
+
+      // ==================== CHAPTER 9 ====================
+      {
+        id: `ch9-git-50-72`,
+        chapter: 9,
+        ref: `Ch. 9.1.1 · App. A.1 · pp. 178–181, 329`,
+        category: `process`,
+        tagLabel: `Git Discipline`,
+        title: `The 50/72 Git Commit Message Anatomy`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Anatomy of a 50/72 Git commit message">
+            <rect x="16" y="14" width="428" height="156" rx="4" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+            <rect x="28" y="26" width="270" height="24" rx="2" fill="var(--primary-container)"/>
+            <text x="36" y="42" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary-container)">Add capacity check to POST reservation</text>
+            <text x="310" y="42" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">← ≤50 chars · Imperative</text>
+
+            <line x1="28" y1="62" x2="432" y2="62" stroke="var(--outline-variant)" stroke-dasharray="3 3"/>
+            <text x="310" y="60" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">mandatory blank line</text>
+
+            <rect x="28" y="72" width="320" height="62" rx="2" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="36" y="90" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface)">Check existing reservations against total</text>
+            <text x="36" y="106" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface)">table seats before persisting. Returns 500</text>
+            <text x="36" y="122" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface)">when overbooked so clients see rejection.</text>
+            <text x="356" y="102" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">← Wrap at 72 chars</text>
+
+            <text x="28" y="154" font-family="var(--font-body)" font-size="10.5" fill="var(--on-surface-variant)">Completes the phrase: "If applied, this commit will [subject line]."</text>
+          </svg>`;
+        },
+        caption: `Tim Pope's 50/72 commit format turns git log into a readable engineering chronicle: a concise imperative summary under 50 characters, a blank line, and wrapped context explaining why.`,
+        heuristic: `The 50/72 Rule (A.1): Commit messages are written for future maintainers troubleshooting under pressure—explain intent and context, not just what lines changed.`
+      },
+      {
+        id: `ch9-ci-ownership`,
+        chapter: 9,
+        ref: `Ch. 9.1.2 – 9.2 · App. A.20 · pp. 182–199`,
+        category: `process`,
+        tagLabel: `Team Dynamics`,
+        title: `Small Commits, Review Latency & Collective Ownership`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 175" role="img" aria-label="Small continuous commits versus high-latency large pull requests">
+            <rect x="16" y="16" width="428" height="64" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="28" y="36" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">SMALL COMMITS + FAST INTEGRATION (LOW COGNITIVE LOAD)</text>
+            <line x1="36" y1="58" x2="420" y2="58" stroke="var(--data-3)" stroke-width="2.5"/>
+            <circle cx="66" cy="58" r="6" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <circle cx="136" cy="58" r="6" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <circle cx="206" cy="58" r="6" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <circle cx="276" cy="58" r="6" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <circle cx="346" cy="58" r="6" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <circle cx="410" cy="58" r="6" fill="var(--data-3)" stroke="var(--outline)"/>
+
+            <rect x="16" y="96" width="428" height="64" rx="4" fill="var(--tag-red)" stroke="var(--data-4)"/>
+            <text x="28" y="116" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--error)">LONG-LIVED BRANCH + HIGH REVIEW LATENCY (STALE CONTEXT)</text>
+            <line x1="36" y1="138" x2="420" y2="138" stroke="var(--outline-variant)" stroke-width="2"/>
+            <path d="M66 138 Q180 116 320 124 L390 138" fill="none" stroke="var(--data-4)" stroke-width="2.5" stroke-dasharray="4 3"/>
+            <rect x="338" y="128" width="82" height="20" rx="2" fill="var(--data-4)"/>
+            <text x="379" y="142" text-anchor="middle" font-family="var(--font-label)" font-size="9.5" fill="var(--on-primary)">Merge Pain</text>
+          </svg>`;
+        },
+        caption: `Collective code ownership thrives on small, self-contained commits that fit in a reviewer's head and low review latency—whether via pairing, mobbing, or prompt pull request feedback.`,
+        heuristic: `Review Code (A.20): A 50-line diff receives careful engineering review; a 2,000-line diff gets rubber-stamped with "LGTM".`
+      },
+
+      // ==================== CHAPTER 10 ====================
+      {
+        id: `ch10-strangler`,
+        chapter: 10,
+        ref: `Figure 10.1 · App. A.24 · pp. 209–217, 336`,
+        category: `architecture`,
+        tagLabel: `Figure 10.1 · Interactive`,
+        title: `The Strangler Fig Pattern (3-Stage Side-by-Side Evolution)`,
+        interactive: `strangler`,
+        svg: function() {
+          var labels = [
+            `STAGE 1: HOST TREE ONLY (Legacy Implementation Serving Requests)`,
+            `STAGE 2: STRANGLER VINE SIDE-BY-SIDE (New Code Grows Around Host)`,
+            `STAGE 3: HOST REMOVED (Only Strangler Remains · Clean Cutover)`
+          ];
+          var s = stranglerStage;
+          return `<svg viewBox="0 0 460 195" role="img" aria-label="Figure 10.1: Three stages of the Strangler Fig pattern">
+            <text x="230" y="22" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">${labels[s - 1]}</text>
+
+            <rect x="24" y="42" width="124" height="132" rx="4" fill="${s === 1 ? 'var(--primary-container)' : 'var(--surface-container)'}" stroke="var(--outline)" stroke-width="${s === 1 ? '2' : '1'}"/>
+            <text x="86" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">1. ORIGINAL</text>
+            <rect x="68" y="80" width="36" height="72" fill="var(--data-context)" stroke="var(--outline)"/>
+            <circle cx="86" cy="78" r="22" fill="var(--tag-warm)" stroke="var(--tertiary)"/>
+            <text x="86" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface)">Old method / class</text>
+
+            <rect x="168" y="42" width="124" height="132" rx="4" fill="${s === 2 ? 'var(--primary-container)' : 'var(--surface-container)'}" stroke="var(--outline)" stroke-width="${s === 2 ? '2' : '1'}"/>
+            <text x="230" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">2. SIDE-BY-SIDE</text>
+            <rect x="212" y="80" width="36" height="72" fill="var(--data-context)" stroke="var(--outline)"/>
+            <path d="M204 152 Q230 118 254 90 M256 152 Q226 122 206 88" fill="none" stroke="var(--data-3)" stroke-width="4" stroke-linecap="round"/>
+            <text x="230" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface)">Both run safely</text>
+
+            <rect x="312" y="42" width="124" height="132" rx="4" fill="${s === 3 ? 'var(--primary-container)' : 'var(--surface-container)'}" stroke="var(--outline)" stroke-width="${s === 3 ? '2' : '1'}"/>
+            <text x="374" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">3. STRANGLED</text>
+            <rect x="358" y="80" width="32" height="72" fill="none" stroke="var(--outline-variant)" stroke-dasharray="3 2"/>
+            <path d="M350 152 Q374 114 398 82 M398 152 Q374 114 350 82" fill="none" stroke="var(--data-3)" stroke-width="4.5" stroke-linecap="round"/>
+            <text x="374" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--positive)">Old code deleted</text>
+          </svg>`;
+        },
+        caption: `Figure 10.1: Rather than mutating critical code in-place, grow the new behavior side-by-side (at method, class, or service level), migrate callers gradually, and delete the old host once obsolete.`,
+        heuristic: `Strangler (A.24): For any significant change, don't make it in-place—make it side-by-side so existing behavior stays intact throughout transition.`
+      },
+      {
+        id: `ch10-flags-semver`,
+        chapter: 10,
+        ref: `Ch. 10.1 & 10.3 · App. A.11, A.21 · pp. 204–209, 218–221`,
+        category: `process`,
+        tagLabel: `Release Safety`,
+        title: `Feature Flags (Hypermedia Hiding) & Semantic Versioning`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 165" role="img" aria-label="Feature flag hiding hypermedia link and Semantic Versioning contract">
+            <rect x="16" y="16" width="208" height="132" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="120" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">FEATURE FLAG (A.11)</text>
+            <rect x="30" y="52" width="180" height="32" rx="2" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <text x="120" y="72" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Flag OFF -> omit REST link</text>
+            <rect x="30" y="96" width="180" height="32" rx="2" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="120" y="116" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">Flag ON  -> expose rel="urn:day"</text>
+
+            <rect x="236" y="16" width="208" height="132" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="340" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">SEMANTIC VERSIONING (A.21)</text>
+            <text x="340" y="74" text-anchor="middle" font-family="var(--font-label)" font-size="18" font-weight="600" fill="var(--on-surface)">2 . 4 . 1</text>
+            <text x="292" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--error)">BREAKING</text>
+            <text x="340" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--secondary)">FEATURE</text>
+            <text x="388" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="9" fill="var(--positive)">FIX</text>
+            <text x="340" y="128" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">Warn via [Obsolete] before Major bump</text>
+          </svg>`;
+        },
+        caption: `Combine dark-deployed code behind calendar/feature flags (such as omitting hypermedia links until ready) with Semantic Versioning and advance deprecation warnings before breaking contracts.`,
+        heuristic: `Feature Flag (A.11) + Semantic Versioning (A.21): Decouple code deployment from feature release, and give callers advance notice before removing old APIs.`
+      },
+
+      // ==================== CHAPTER 11 ====================
+      {
+        id: `ch11-separate-refactor`,
+        chapter: 11,
+        ref: `Ch. 11.1 – 11.2 · App. A.22 · pp. 223–234, 335`,
+        category: `testing`,
+        tagLabel: `Safety Net Rule`,
+        title: `Separate Refactoring of Test and Production Code`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Two-phase separate refactoring keeping either tests or production code locked as an anchor">
+            <rect x="16" y="16" width="206" height="152" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="119" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--data-1)">PHASE A · REFACTOR PROD</text>
+            <rect x="34" y="52" width="170" height="36" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="119" y="74" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--positive)">Tests: LOCKED ANCHOR</text>
+            <rect x="34" y="102" width="170" height="36" rx="3" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <text x="119" y="124" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--on-primary-container)">Prod: REFACTOR SAFELY</text>
+            <text x="119" y="156" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Commit green state</text>
+
+            <rect x="238" y="16" width="206" height="152" rx="4" fill="var(--surface-container-low)" stroke="var(--secondary)" stroke-width="1.5"/>
+            <text x="341" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--secondary)">PHASE B · REFACTOR TESTS</text>
+            <rect x="256" y="52" width="170" height="36" rx="3" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <text x="341" y="74" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--on-primary-container)">Tests: REFACTOR SAFELY</text>
+            <rect x="256" y="102" width="170" height="36" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="341" y="124" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--positive)">Prod: LOCKED ANCHOR</text>
+            <text x="341" y="156" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Always see new tests fail first!</text>
+          </svg>`;
+        },
+        caption: `Changing both production code and test assertions at once destroys your safety net—you no longer know if a green run proves correctness or a broken assertion. Refactor only one side per commit.`,
+        heuristic: `Separate Refactoring of Test and Production Code (A.22): Lock one side as an immutable anchor while refactoring the other, and always witness new tests fail before making them pass.`
+      },
+
+      // ==================== CHAPTER 12 ====================
+      {
+        id: `ch12-scientific-duck`,
+        chapter: 12,
+        ref: `Figure 12.1 · App. A.19 · pp. 236–249`,
+        category: `cognitive`,
+        tagLabel: `Figure 12.1`,
+        title: `Scientific Method, Rubber Ducking & Defect Tests`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 180" role="img" aria-label="Figure 12.1: Scientific debugging loop and Rubber Ducking">
+            <rect x="16" y="18" width="276" height="144" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+            <text x="154" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">SCIENTIFIC TROUBLESHOOTING LOOP</text>
+            <rect x="30" y="54" width="108" height="36" rx="3" fill="var(--surface-container)" stroke="var(--outline)"/>
+            <text x="84" y="76" text-anchor="middle" font-family="var(--font-label)" font-size="10">1. Hypothesize</text>
+            <rect x="166" y="54" width="112" height="36" rx="3" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <text x="222" y="76" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600">2. Reproduce Test</text>
+            <rect x="166" y="108" width="112" height="36" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="222" y="130" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">3. Fix &amp; Verify</text>
+            <rect x="30" y="108" width="108" height="36" rx="3" fill="var(--surface-container)" stroke="var(--outline)"/>
+            <text x="84" y="130" text-anchor="middle" font-family="var(--font-label)" font-size="10">4. Simplify / Isolate</text>
+            <line x1="138" y1="72" x2="166" y2="72" stroke="var(--outline)" stroke-width="1.5"/>
+            <line x1="222" y1="90" x2="222" y2="108" stroke="var(--outline)" stroke-width="1.5"/>
+
+            <rect x="306" y="18" width="138" height="144" rx="4" fill="var(--tag-warm)" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <text x="375" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">FIG 12.1 · DUCK</text>
+            <circle cx="375" cy="82" r="22" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <circle cx="384" cy="76" r="2.5" fill="var(--on-surface)"/>
+            <polygon points="397,80 412,84 397,88" fill="var(--data-4)"/>
+            <text x="375" y="126" text-anchor="middle" font-family="var(--font-body)" font-size="10.5" font-weight="600" fill="var(--on-surface)">Explain aloud</text>
+            <text x="375" y="142" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Triggers System 2 insight</text>
+          </svg>`;
+        },
+        caption: `Figure 12.1: Formulate explicit falsifiable hypotheses, reproduce every defect as an automated test before fixing it (App. A.19), and explain the bug aloud—often interrupting yourself mid-sentence with the solution.`,
+        heuristic: `Reproduce Defects as Tests (A.19): Never guess-and-patch. A failing regression test proves you found the real root cause and ensures it stays dead.`
+      },
+      {
+        id: `ch12-git-bisect`,
+        chapter: 12,
+        ref: `Ch. 12.3 · App. A.4 · pp. 250–255, 330`,
+        category: `process`,
+        tagLabel: `Binary Search · Interactive`,
+        title: `Git Bisect Binary Search Tree`,
+        interactive: `bisect`,
+        svg: function() {
+          // 15 commits c1..c15, bug introduced at c11
+          var stepInfo = [
+            { lo: 1, hi: 15, mid: 8, msg: `Start: c01 (good) to c15 (bad). Test midpoint c08.` },
+            { lo: 9, hi: 15, mid: 12, msg: `c08 is GOOD -> discard left half. Test midpoint c12.` },
+            { lo: 9, hi: 11, mid: 10, msg: `c12 is BAD -> discard right half. Test midpoint c10.` },
+            { lo: 11, hi: 11, mid: 11, msg: `c10 is GOOD -> test c11. Found! c11 introduced defect.` }
+          ];
+          var cur = stepInfo[bisectStep];
+          var nodes = [];
+          for (var i = 1; i <= 15; i++) {
+            var x = 22 + (i - 1) * 29;
+            var inRange = i >= cur.lo && i <= cur.hi;
+            var isMid = i === cur.mid;
+            var fill = isMid ? 'var(--primary-container)' : (inRange ? 'var(--surface-container-low)' : 'var(--surface-container-high)');
+            var stroke = isMid ? 'var(--data-4)' : (inRange ? 'var(--secondary)' : 'var(--outline-variant)');
+            var txtCol = isMid ? 'var(--on-primary-container)' : (inRange ? 'var(--on-surface)' : 'var(--on-surface-variant)');
+            nodes.push(`<rect x="${x - 11}" y="68" width="22" height="34" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="${isMid ? '2' : '1'}"/>
+              <text x="${x}" y="89" text-anchor="middle" font-family="var(--font-label)" font-size="9.5" font-weight="${isMid ? '700' : '500'}" fill="${txtCol}">${i}</text>`);
+          }
+          return `<svg viewBox="0 0 460 165" role="img" aria-label="Git Bisect binary search isolating offending commit in logarithmic steps">
+            <text x="230" y="24" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--secondary)">STEP ${bisectStep + 1} OF 4 · O(log₂ N) SEARCH SPACE [${cur.lo}..${cur.hi}]</text>
+            <line x1="22" y1="85" x2="432" y2="85" stroke="var(--outline-variant)" stroke-width="1.5"/>
+            ${nodes.join('')}
+            <rect x="20" y="118" width="420" height="32" rx="3" fill="var(--surface-container)"/>
+            <text x="230" y="138" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">${cur.msg}</text>
+          </svg>`;
+        },
+        caption: `Git bisect performs a binary search across commit history: 1,024 commits require at most 10 checks (and 15 commits require just 4 steps) to pinpoint the exact commit that broke a test.`,
+        heuristic: `Bisection (A.4): Small, compiling commits make git bisect effortless; every midpoint builds cleanly and delivers an unambiguous good/bad signal.`
+      },
+
+      // ==================== CHAPTER 13 ====================
+      {
+        id: `ch13-seq-ref`,
+        chapter: 13,
+        ref: `Figures 13.3 – 13.4 · pp. 258–266`,
+        category: `cognitive`,
+        tagLabel: `Figures 13.3 & 13.4`,
+        title: `Sequential Composition & Referential Transparency Collapse`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 190" role="img" aria-label="Figure 13.3 Sequential Composition and Figure 13.4 Referential Transparency collapsing complexity">
+            <rect x="14" y="14" width="432" height="72" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+            <text x="26" y="32" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">FIG 13.3 · SEQUENTIAL COMPOSITION (FLAT DATA FLOW)</text>
+            <rect x="28" y="44" width="94" height="28" rx="3" fill="var(--surface-container)" stroke="var(--outline)"/>
+            <text x="75" y="62" text-anchor="middle" font-family="var(--font-label)" font-size="10">Reservations</text>
+            <line x1="122" y1="58" x2="152" y2="58" stroke="var(--data-1)" stroke-width="2"/>
+            <rect x="152" y="44" width="96" height="28" rx="3" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <text x="200" y="62" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600">Where(...)</text>
+            <line x1="248" y1="58" x2="278" y2="58" stroke="var(--data-1)" stroke-width="2"/>
+            <rect x="278" y="44" width="96" height="28" rx="3" fill="var(--tag-pine)" stroke="var(--data-3)"/>
+            <text x="326" y="62" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--positive)">Allocate(...)</text>
+            <line x1="374" y1="58" x2="396" y2="58" stroke="var(--data-3)" stroke-width="2"/>
+            <text x="418" y="62" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">Result</text>
+
+            <rect x="14" y="98" width="432" height="78" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="26" y="116" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">FIG 13.4 · REFERENTIAL TRANSPARENCY COLLAPSE</text>
+            <rect x="30" y="126" width="166" height="38" rx="3" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <text x="113" y="149" text-anchor="middle" font-family="var(--font-label)" font-size="10">Pure Fn (Any internal depth)</text>
+            <text x="228" y="150" text-anchor="middle" font-family="var(--font-label)" font-size="14" font-weight="600" fill="var(--tertiary)">=</text>
+            <rect x="260" y="126" width="168" height="38" rx="3" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="344" y="149" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600">1 Single Output Chunk!</text>
+          </svg>`;
+        },
+        caption: `Figures 13.3 & 13.4: Chaining sequential transformations avoids nested state interactions. Even better, a pure referentially transparent function collapses arbitrarily complex logic down to one single chunk—its return value—when reading callers.`,
+        heuristic: `Prefer referentially transparent functions: because they have zero hidden side effects, callers only keep track of the output, saving working-memory registers.`
+      },
+      {
+        id: `ch13-decorator-fcis`,
+        chapter: 13,
+        ref: `Figure 13.5 · App. A.9, A.12 · pp. 267–274, 332–333`,
+        category: `architecture`,
+        tagLabel: `Figure 13.5 · FCIS`,
+        title: `Decorators for Cross-Cutting Concerns & Functional Core / Imperative Shell`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Figure 13.5 Decorator Pattern and Functional Core Imperative Shell architecture">
+            <rect x="14" y="16" width="212" height="152" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="120" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">FIG 13.5 · DECORATOR (A.9)</text>
+            <rect x="28" y="48" width="184" height="106" rx="4" fill="var(--tag-warm)" stroke="var(--tertiary)" stroke-width="1.5"/>
+            <text x="120" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">Logging / Circuit Breaker</text>
+            <rect x="48" y="78" width="144" height="62" rx="4" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="120" y="106" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--on-surface)">IReservationsRepo</text>
+            <text x="120" y="124" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Clean Domain Core</text>
+
+            <rect x="240" y="16" width="206" height="152" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="343" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">FUNCTIONAL CORE / SHELL (A.12)</text>
+            <rect x="256" y="48" width="174" height="106" rx="6" fill="var(--surface-container)" stroke="var(--secondary)" stroke-width="1.5"/>
+            <text x="343" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">Imperative Shell (I/O, DB, HTTP)</text>
+            <rect x="276" y="78" width="134" height="62" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="2"/>
+            <text x="343" y="106" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--positive)">Functional Core</text>
+            <text x="343" y="124" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface)">Pure business rules</text>
+          </svg>`;
+        },
+        caption: `Figure 13.5: Cross-cutting concerns (logging, caching, resilience) belong in Decorator wrappers wired at the Composition Root—keeping the Functional Core pure and easily testable without mocks.`,
+        heuristic: `Decorators for Cross-Cutting Concerns (A.9) + Functional Core, Imperative Shell (A.12): Separate pure business decisions from impure I/O side effects.`
+      },
+
+      // ==================== CHAPTER 14 ====================
+      {
+        id: `ch14-pomodoro-conway`,
+        chapter: 14,
+        ref: `Figure 14.1 · App. A.18 · pp. 276–285, 335`,
+        category: `process`,
+        tagLabel: `Figure 14.1 · Rhythm`,
+        title: `Pomodoro Time-Boxing, Subconscious Breaks & Conway's Law`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 175" role="img" aria-label="Figure 14.1 Pomodoro 25-minute time-box cycle and Conway's Law team cadence">
+            <rect x="14" y="16" width="212" height="144" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+            <text x="120" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-4)">FIG 14.1 · PERSONAL RHYTHM</text>
+            <circle cx="80" cy="96" r="36" fill="var(--tag-red)" stroke="var(--data-4)" stroke-width="2"/>
+            <path d="M80 96 L80 62 A34 34 0 1 1 54 118 Z" fill="var(--data-4)" opacity="0.85"/>
+            <text x="80" y="100" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">25m</text>
+            <text x="166" y="84" text-anchor="middle" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--on-surface)">Focus Box</text>
+            <text x="166" y="102" text-anchor="middle" font-family="var(--font-body)" font-size="10" fill="var(--on-surface-variant)">+ 5m walk away</text>
+            <text x="166" y="120" text-anchor="middle" font-family="var(--font-label)" font-size="9.5" fill="var(--secondary)">System 1 churns</text>
+
+            <rect x="240" y="16" width="206" height="144" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="343" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">TEAM RHYTHM &amp; CONWAY</text>
+            <rect x="258" y="52" width="170" height="36" rx="3" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <text x="343" y="74" text-anchor="middle" font-family="var(--font-label)" font-size="10">Regular Dependency Updates</text>
+            <rect x="258" y="102" width="170" height="42" rx="3" fill="var(--primary-container)" stroke="var(--outline)"/>
+            <text x="343" y="120" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600">Conway's Law</text>
+            <text x="343" y="135" text-anchor="middle" font-family="var(--font-body)" font-size="9.5">Architecture mirrors team comms</text>
+          </svg>`;
+        },
+        caption: `Figure 14.1: Alternating 25-minute time-boxed coding sprints with physical breaks away from the screen lets subconscious System 1 resolve stubborn problems. At team scale, regular dependency cadence prevents big-bang upgrade pain.`,
+        heuristic: `Regularly Update Dependencies (A.18) + Take Breaks: Small, scheduled updates stay painless; stepping away from the keyboard unlocks System 1 breakthroughs.`
+      },
+
+      // ==================== CHAPTER 15 ====================
+      {
+        id: `ch15-map-terrain`,
+        chapter: 15,
+        ref: `Figures 15.2 – 15.4 · pp. 290–292, 305–308`,
+        category: `process`,
+        tagLabel: `Figures 15.2–15.4`,
+        title: `Cadastral Legibility Trap & Behavioural Code Analysis`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 180" role="img" aria-label="Figure 15.2 Cadastral Map Legibility Trap and Figures 15.3-15.4 Behavioural Code Analysis Hotspots">
+            <rect x="14" y="16" width="206" height="148" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <text x="117" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">FIG 15.2 · MAP VS TERRAIN</text>
+            <rect x="34" y="50" width="74" height="58" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <rect x="122" y="50" width="74" height="58" fill="var(--surface-container-low)" stroke="var(--outline)"/>
+            <text x="71" y="83" text-anchor="middle" font-family="var(--font-label)" font-size="9.5">Metric Grid</text>
+            <text x="159" y="83" text-anchor="middle" font-family="var(--font-label)" font-size="9.5">LOC / KPI</text>
+            <text x="117" y="128" text-anchor="middle" font-family="var(--font-body)" font-size="10" font-weight="600" fill="var(--on-surface)">Legibility loses detail</text>
+            <text x="117" y="144" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Don't mistake map for terrain</text>
+
+            <rect x="234" y="16" width="212" height="148" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="340" y="36" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">FIGS 15.3–15.4 · HOTSPOTS</text>
+            <circle cx="300" cy="96" r="38" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <circle cx="290" cy="88" r="16" fill="var(--data-4)" opacity="0.85"/>
+            <circle cx="318" cy="108" r="10" fill="var(--data-2)" opacity="0.85"/>
+            <circle cx="390" cy="96" r="28" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+            <circle cx="390" cy="96" r="11" fill="var(--data-3)" opacity="0.85"/>
+            <text x="340" y="150" text-anchor="middle" font-family="var(--font-body)" font-size="9.5" fill="var(--on-surface-variant)">Churn × Complexity &amp; Bus-Factor Map</text>
+          </svg>`;
+        },
+        caption: `Figures 15.2–15.4: Arbitrary proxies (LOC, coverage %) flatten complex engineering terrain. Instead, Adam Tornhill's behavioural code analysis combines Git commit churn with code complexity to spotlight true refactoring hotspots and knowledge silos.`,
+        heuristic: `To one holding a hammer the world looks like a nail: prioritize refactoring only where high complexity collides with frequent Git change churn.`
+      },
+      {
+        id: `ch15-stride`,
+        chapter: 15,
+        ref: `Ch. 15.2 · App. A.25 · pp. 292–300, 337`,
+        category: `process`,
+        tagLabel: `STRIDE · Interactive`,
+        title: `STRIDE Security Threat Matrix`,
+        interactive: `stride`,
+        svg: function() {
+          var threats = {
+            S: { name: `Spoofing`, property: `Authentication`, ex: `Forging user identity or unsigned URLs`, mit: `Sign hypermedia URLs / strong auth tokens` },
+            T: { name: `Tampering`, property: `Integrity`, ex: `Modifying reservation payload or URL params`, mit: `HMAC URLIntegrityFilter + server-side checks` },
+            R: { name: `Repudiation`, property: `Non-repudiation`, ex: `Denying a booking or cancellation occurred`, mit: `Immutable audit logs & correlation IDs` },
+            I: { name: `Info Disclosure`, property: `Confidentiality`, ex: `Leaking diner emails or stack traces`, mit: `Omit PII in public responses & error logs` },
+            D: { name: `Denial of Service`, property: `Availability`, ex: `Flooding DB with fake reservations`, mit: `Rate limiting, bounded payloads & timeouts` },
+            E: { name: `Elev. of Privilege`, property: `Authorization`, ex: `Guest accessing Maître D' schedule`, mit: `Enforce role/scope checks at boundaries` }
+          };
+          var keys = [`S`, `T`, `R`, `I`, `D`, `E`];
+          var cells = keys.map(function(k, idx) {
+            var x = 16 + idx * 72;
+            var active = k === strideKey;
+            return `<rect x="${x}" y="18" width="66" height="46" rx="3" fill="${active ? 'var(--primary-container)' : 'var(--surface-container)'}" stroke="${active ? 'var(--outline)' : 'var(--outline-variant)'}" stroke-width="${active ? '2' : '1'}"/>
+              <text x="${x + 33}" y="40" text-anchor="middle" font-family="var(--font-headline)" font-size="18" font-weight="700" fill="var(--on-surface)">${k}</text>
+              <text x="${x + 33}" y="56" text-anchor="middle" font-family="var(--font-label)" font-size="8.5" fill="var(--on-surface-variant)">${threats[k].name.slice(0, 9)}</text>`;
+          }).join('');
+          var t = threats[strideKey];
+          return `<svg viewBox="0 0 460 170" role="img" aria-label="STRIDE six-category security threat model matrix">
+            ${cells}
+            <rect x="16" y="76" width="428" height="80" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="30" y="98" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">${t.name.toUpperCase()} · VIOLATES: ${t.property.toUpperCase()}</text>
+            <text x="30" y="120" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Threat: ${t.ex}</text>
+            <text x="30" y="140" font-family="var(--font-body)" font-size="11" font-weight="600" fill="var(--positive)">Mitigation: ${t.mit}</text>
+          </svg>`;
+        },
+        caption: `A structured checklist for security review: walk every trust boundary through Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege.`,
+        heuristic: `Threat-Model (A.25): Security isn't an afterthought—apply STRIDE systematically at data ingress boundaries.`
+      },
+
+      // ==================== CHAPTER 16 ====================
+      {
+        id: `ch16-tour-hex`,
+        chapter: 16,
+        ref: `Figures 16.1 – 16.3 · pp. 311–317`,
+        category: `cognitive`,
+        tagLabel: `Figures 16.1–16.3`,
+        title: `Startup Tour Hex Flowers (Configure & Composition)`,
+        svg: function() {
+          function miniHex(cx, cy, r, lbl, active) {
+            var pts = [];
+            for (var i = 0; i < 6; i++) {
+              var a = (Math.PI / 180) * (60 * i);
+              pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
+            }
+            return `<polygon points="${pts.join(' ')}" fill="${active ? 'var(--primary-container)' : 'var(--surface-container)'}" stroke="var(--outline)"/>
+              <text x="${cx}" y="${cy + 3}" text-anchor="middle" font-family="var(--font-label)" font-size="7.5" font-weight="${active ? '600' : '400'}" fill="${active ? 'var(--on-primary-container)' : 'var(--on-surface-variant)'}">${lbl}</text>`;
+          }
+          // 6 activated objects in ConfigureServices / ConfigureRepository
+          return `<svg viewBox="0 0 460 185" role="img" aria-label="Figures 16.1 to 16.3 Hex Flower mappings of Configure, ConfigureServices, and ConfigureRepository">
+            <rect x="14" y="16" width="210" height="152" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/>
+            <text x="119" y="34" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">FIG 16.1 · Configure (3/7)</text>
+            ${miniHex(119, 96, 22, 'app', true)}
+            ${miniHex(119, 58, 22, 'env', true)}
+            ${miniHex(152, 77, 22, 'Endpts', true)}
+            ${miniHex(152, 115, 22, '', false)}
+            ${miniHex(119, 134, 22, '', false)}
+            ${miniHex(86, 115, 22, '', false)}
+            ${miniHex(86, 77, 22, '', false)}
+
+            <rect x="236" y="16" width="210" height="152" rx="4" fill="var(--surface-container-low)" stroke="var(--data-1)" stroke-width="1.5"/>
+            <text x="341" y="34" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">FIG 16.3 · ConfigureRepo (6/7)</text>
+            ${miniHex(341, 96, 22, 'services', true)}
+            ${miniHex(341, 58, 22, 'connStr', true)}
+            ${miniHex(374, 77, 22, 'Config', true)}
+            ${miniHex(374, 115, 22, 'sp', true)}
+            ${miniHex(341, 134, 22, 'Logger', true)}
+            ${miniHex(308, 115, 22, 'PostOfc', true)}
+            ${miniHex(308, 77, 22, '(free)', false)}
+          </svg>`;
+        },
+        caption: `Figures 16.1–16.3: Auditing the completed Restaurant.RestApi codebase proves that even application wiring methods stay inside the 7-slot Hex Flower (3 to 6 activated objects, ≤21 lines, cyclomatic complexity 1).`,
+        heuristic: `From Program.Main down to leaf methods, every zoom level in a Fractal Architecture remains legible within a single Hex Flower.`
+      },
+      {
+        id: `ch16-acyclic`,
+        chapter: 16,
+        ref: `Ch. 16.2 · pp. 318–323`,
+        category: `architecture`,
+        tagLabel: `Acyclic Packages`,
+        title: `Acyclic Package Architecture & Composition Root`,
+        svg: function() {
+          return `<svg viewBox="0 0 460 190" role="img" aria-label="Acyclic Package Architecture with Composition Root enforcing Dependency Inversion">
+            <rect x="130" y="16" width="200" height="36" rx="4" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
+            <text x="230" y="38" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary-container)">COMPOSITION ROOT (RestApi)</text>
+
+            <line x1="170" y1="52" x2="100" y2="82" stroke="var(--outline)" stroke-width="1.8"/>
+            <line x1="290" y1="52" x2="360" y2="82" stroke="var(--outline)" stroke-width="1.8"/>
+            <line x1="230" y1="52" x2="230" y2="132" stroke="var(--outline)" stroke-width="1.8"/>
+
+            <rect x="24" y="82" width="152" height="38" rx="4" fill="var(--surface-container-low)" stroke="var(--secondary)" stroke-width="1.5"/>
+            <text x="100" y="105" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--secondary)">PORTS / UI CONTROLLERS</text>
+
+            <rect x="284" y="82" width="152" height="38" rx="4" fill="var(--surface-container-low)" stroke="var(--secondary)" stroke-width="1.5"/>
+            <text x="360" y="105" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--secondary)">DATA ACCESS (SQL)</text>
+
+            <line x1="100" y1="120" x2="176" y2="144" stroke="var(--data-3)" stroke-width="1.8"/>
+            <line x1="360" y1="120" x2="284" y2="144" stroke="var(--data-3)" stroke-width="1.8"/>
+
+            <rect x="130" y="136" width="200" height="40" rx="4" fill="var(--tag-pine)" stroke="var(--data-3)" stroke-width="2"/>
+            <text x="230" y="160" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--positive)">DOMAIN MODEL (Zero Deps)</text>
+          </svg>`;
+        },
+        caption: `Splitting a monolith into distinct packages (Domain Model, Data Access, Ports/UI, and Composition Root) turns the compiler into an architectural poka-yoke: circular dependencies fail to build.`,
+        heuristic: `Poka-yoke applied to architecture: separate packages prevent large-scale dependency cycles automatically without relying on human discipline.`
+      }
+    ];
+
+
+  CHAPTERS[2].thesis="Code is read far more than it is written. Human working memory is limited; meaningful chunks and visible context make code easier to reason about. Seven is the book’s heuristic, not a universal memory limit.";
+  Object.assign(FIGURES.find(figure=>figure.id==="ch3-seven-chunks"),{"title":"Working Memory vs. Computer RAM","caption":"Reading code requires tracking relevant details in limited working memory. Meaningful names and cohesive abstractions group details into chunks. The seven-cell model is a design aid, not a precise biological capacity measurement.","heuristic":"Use small, understandable units and inspect active variables, dependencies, and branches. Treat seven as a prompt to reconsider structure, not proof that code is understandable."});
+  Object.assign(FIGURES.find(figure=>figure.id==="ch5-postel-invariants"),{"caption":"Use explicitly supported input representations at the DTO boundary, reject invalid data, and construct domain values whose constructors protect their invariants.","heuristic":"Parse at the boundary and protect invariants in domain types. Re-check external data when it crosses a new trust boundary."});
+  Object.assign(FIGURES.find(figure=>figure.id==="ch7-parse-fractal"),{"heuristic":"Return a richer domain value rather than only a validation boolean. Runtime parsing and restricted constructors establish invariants; static types help preserve the distinction downstream."});
+  Object.assign(FIGURES.find(figure=>figure.id==="ch8-cqs"),{"caption":"Separate operations that change observable state from queries that return information. In this example, WillAccept and Fits can be pure decisions; database-reading queries need not be referentially transparent.","heuristic":"Asking a question should not change observable state. A query may still observe a world that changes independently."});
+  Object.assign(FIGURES.find(figure=>figure.id==="ch12-scientific-duck"),{"heuristic":"Capture the observed failure in a regression test, test a causal hypothesis, and verify the correction. A green test is evidence for the tested behavior, not proof that all underlying causes are gone."});
+  Object.assign(FIGURES.find(figure=>figure.id==="ch16-acyclic"),{"caption":"Separate domain, data access, UI, and composition responsibilities. In a C# project-reference setup, the build rejects circular project references. Other module systems may need explicit dependency rules or architecture tests.","heuristic":"Make dependency direction enforceable with the package/build system where possible; use architecture checks where the language permits cycles."});
+  return {
+    chapters: CHAPTERS,
+    figures: FIGURES,
+    state: () => ({batState,tppStep,hexMode,stranglerStage,bisectStep,strideKey,boxLines,boxCols,boxCC}),
+    set(field,value) {
+      switch(field) {
+        case 'batState': batState=value; break;
+        case 'tppStep': tppStep=value; break;
+        case 'hexMode': hexMode=value; break;
+        case 'stranglerStage': stranglerStage=value; break;
+        case 'bisectStep': bisectStep=value; break;
+        case 'strideKey': strideKey=value; break;
+        case 'boxLines': boxLines=value; break;
+        case 'boxCols': boxCols=value; break;
+        case 'boxCC': boxCC=value; break;
+        default: throw new Error(`Unknown reference diagram field: ${field}`);
+      }
+    }
+  };
+})();
+const diagramGalleryState = {chapter:'all', category:'all', query:''};
+const REFERENCE_CONTROLS = {
+  bat: [{key:'batState',label:'Compare the intuitive answer with the checked answer',options:[['system1','System 1: $0.10 trap'],['system2','System 2: $0.05 exact']]}],
+  tpp: [{key:'tppStep',label:'Choose a transformation rung',options:Array.from({length:8},(_,i)=>[i,`Rung ${i}`])}],
+  hex: [{key:'hexMode',label:'Compare abstraction levels',options:[['before','Before: 7 cells'],['after','After refactor: 4 cells'],['zoom','Inside Validate: 4 cells']]}],
+  box8024: [
+    {key:'boxCols',label:'Width (characters)',min:40,max:120},
+    {key:'boxLines',label:'Height (lines)',min:8,max:48},
+    {key:'boxCC',label:'Cyclomatic complexity',min:1,max:15}
+  ],
+  strangler: [{key:'stranglerStage',label:'Choose an evolution stage',options:[[1,'1. Original'],[2,'2. Side-by-side'],[3,'3. Cutover']]}],
+  bisect: [{key:'bisectStep',label:'Step through the binary search',options:[[0,'1. Test c08'],[1,'2. Test c12'],[2,'3. Test c10'],[3,'4. Find c11']]}],
+  stride: [{key:'strideKey',label:'Inspect a threat category',options:[['S','Spoofing'],['T','Tampering'],['R','Repudiation'],['I','Information disclosure'],['D','Denial of service'],['E','Elevation of privilege']]}]
+};
+const REFERENCE_NOTES = {
+  'ch3-seven-chunks': 'The book uses seven as a design heuristic, not a universal biological ceiling. Capacity depends on the task, chunking, and prior knowledge.',
+  'ch5-tpp': 'The bar shows position in this simplified ladder, not a measured percentage of program complexity.',
+  'ch5-postel-invariants': 'Accept only documented, unambiguous representations. Lenient input handling does not mean accepting unsafe data or skipping validation.',
+  'ch6-fig6-1-2': 'The small buffer is a teaching model. Working memory is not literally a fixed seven-register computer.',
+  'ch7-fig7-1': 'These are refactoring prompts and illustrative curves, not measured decay data or universal correctness limits.',
+  'ch7-hex-flower': 'The seven-cell flower is the book’s heuristic model; the cells are not literal registers in the brain.',
+  'ch7-parse-fractal': 'The tree is schematic. Aim for understandable chunks at each level, not exactly seven children in every function.',
+  'ch8-cqs': 'CQS queries do not mutate observable state. They are not necessarily pure: reading a database or clock can return different answers as the world changes.',
+  'ch9-ci-ownership': 'Diff sizes illustrate the trade-off; no particular line count guarantees a good or bad review.',
+  'ch13-seq-ref': 'Purity removes hidden inputs and effects, but the caller must still understand the function’s contract and the shape of its result.',
+  'ch16-tour-hex': 'These are the supplied gallery’s summary examples, not a fresh audit of the book’s source repository.'
+};
+
+function openDiagramGallery(chapter='all') {
+  diagramGalleryState.chapter=chapter;
+  diagramGalleryState.category='all';
+  diagramGalleryState.query='';
+  appState.level=4;
+  appState.deepDiveOpen=false;
+  savePersistedState();
+  renderAll();
+  syncLocation();
+}
+function renderDiagramGallery() {
+  return `<section class="diagram-gallery" aria-labelledby="gallery-title">
+    <header class="gallery-heading">
+      <h2 id="gallery-title">All diagrams, chapter by chapter</h2>
+      <p>All <strong>${diagramReference.figures.length} diagrams</strong> from your supplied visual reference, alongside the guide’s 28 interactive lessons and expandable mind map.</p>
+      <p>Use the controls to compare states. On a narrow screen, scroll a diagram sideways to read its labels without shrinking them.</p>
+      <details class="gallery-note"><summary>About these diagrams and references</summary><p>The diagrams and chapter/page references come from your supplied <code>all_diagram.html</code>. Figure numbers are retained as cross-references, not a claim that these are exact book reproductions. The full book was not supplied. Context notes distinguish useful heuristics from universal guarantees.</p></details>
+    </header>
+    <div class="gallery-filters" role="search" aria-label="Filter reference diagrams">
+      <label for="diagram-search">Find a diagram<input type="search" id="diagram-search" class="text-input" value="${escapeHtml(diagramGalleryState.query)}" placeholder="Try: hex flower, checklist, STRIDE…" oninput="filterDiagramGallery('query',this.value)" aria-controls="diagram-results"></label>
+      <label for="diagram-chapter">Chapter<select id="diagram-chapter" class="text-input" onchange="filterDiagramGallery('chapter',this.value)" aria-controls="diagram-results"><option value="all">All 16 chapters</option>${diagramReference.chapters.map(ch=>`<option value="${ch.num}" ${diagramGalleryState.chapter===ch.num?'selected':''}>${ch.num}. ${escapeHtml(ch.title)}</option>`).join('')}</select></label>
+      <label for="diagram-category">Type<select id="diagram-category" class="text-input" onchange="filterDiagramGallery('category',this.value)" aria-controls="diagram-results">${[['all','All types'],['cognitive','Cognitive models'],['architecture','Architecture'],['testing','Testing & API design'],['process','Engineering practices']].map(([value,label])=>`<option value="${value}" ${diagramGalleryState.category===value?'selected':''}>${label}</option>`).join('')}</select></label>
+      <button type="button" class="btn" onclick="resetDiagramFilters()">Show all diagrams</button>
+    </div>
+    <p id="diagram-count" class="gallery-count" role="status" aria-live="polite"></p>
+    <div id="diagram-results"></div>
+  </section>`;
+}
+function filterDiagramGallery(field,value) {
+  if(field==='chapter') diagramGalleryState.chapter=value==='all'?'all':Number(value);
+  else if(field==='category') diagramGalleryState.category=value;
+  else if(field==='query') diagramGalleryState.query=value;
+  else throw new Error(`Unknown diagram filter: ${field}`);
+  renderDiagramResults();
+}
+function resetDiagramFilters() {
+  Object.assign(diagramGalleryState,{chapter:'all',category:'all',query:''});
+  document.getElementById('diagram-chapter').value='all';
+  document.getElementById('diagram-category').value='all';
+  document.getElementById('diagram-search').value='';
+  renderDiagramResults();
+}
+function renderReferenceControls(figure) {
+  const controls=REFERENCE_CONTROLS[figure.interactive];
+  if(!controls) return '';
+  const state=diagramReference.state();
+  if(figure.interactive==='box8024') return `<div class="gallery-sliders">${controls.map(control=>{
+    const id=`diagram-${figure.id}-${control.key}`;
+    return `<label for="${id}">${control.label}: <output id="${id}-value" for="${id}">${state[control.key]}</output><input id="${id}" type="range" min="${control.min}" max="${control.max}" value="${state[control.key]}" oninput="updateReferenceDiagram('${figure.id}','${control.key}',this.value)"></label>`;
+  }).join('')}</div>`;
+  return controls.map(control=>`<fieldset class="gallery-options"><legend>${control.label}</legend>${control.options.map(([value,label])=>`<button type="button" class="btn btn-sm" data-field="${control.key}" data-value="${escapeHtml(String(value))}" aria-pressed="${state[control.key]===value}" onclick="updateReferenceDiagram('${figure.id}','${control.key}',this.dataset.value)">${escapeHtml(label)}</button>`).join('')}</fieldset>`).join('');
+}
+function referenceDiagramSvg(figure) {
+  let svg=figure.svg();
+  if(figure.id==='ch3-seven-chunks') svg=svg.replace('4–7 Chunks Maximum','Limited working memory').replace('&gt;7 chunks -&gt; cognitive overflow','Capacity depends on context').replace('>7 chunks -> cognitive overflow','Capacity depends on context');
+  if(figure.id==='ch3-bat-ball') svg=svg.replace('Trap: $1.00 - $0.10 = $0.90','Wrong total: $1.20');
+  if(figure.id==='ch5-tpp') svg=svg.replace(/Complexity: \d+%/,`Ladder position: ${diagramReference.state().tppStep+1}/8`);
+  if(figure.id==='ch6-fig6-1-2') svg=svg.replace('Loaded cleanly into 7-slot working memory','Small, meaningful chunks');
+  if(figure.id==='ch6-devils-advocate') svg=svg.replace('Expect: 500/Reject','Expect: Reject');
+  if(figure.id==='ch7-hex-flower') {
+    for(const [label,short] of [['dto == null','No DTO?'],['Validate==null','Invalid?'],['Too little cap','Over cap?'],['Date TryParse','Date?'],['Email == null','No email?'],['Name == null','No name?']]) svg=svg.replaceAll(`>${label}</text>`,`>${short}</text>`);
+  }
+  if(figure.id==='ch8-cqs') svg=svg.replace('Zero Side Effects','No observable mutation').replace('Answers question; safe to repeat','Reads without changing state').replace('pure Queries','non-mutating Queries');
+  if(figure.id==='ch9-git-50-72') svg=svg.replace('table seats before persisting. Returns 500','table seats before persisting. Rejects').replace('when overbooked so clients see rejection.','overbooked requests with a clear error.').replace('← Wrap at 72 chars','← Wrap at 72');
+  if(figure.id==='ch10-strangler') svg=svg.replace('Both run safely','Migrate callers');
+  return svg;
+}
+function renderDiagramResults() {
+  const query=diagramGalleryState.query.trim().toLowerCase();
+  const figures=diagramReference.figures.filter(figure=>{
+    if(diagramGalleryState.chapter!=='all' && figure.chapter!==diagramGalleryState.chapter) return false;
+    if(diagramGalleryState.category!=='all' && figure.category!==diagramGalleryState.category) return false;
+    const chapter=diagramReference.chapters.find(ch=>ch.num===figure.chapter);
+    return !query || `${figure.title} ${figure.caption} ${figure.heuristic} ${figure.ref} ${figure.tagLabel} ${chapter.title}`.toLowerCase().includes(query);
+  });
+  document.getElementById('diagram-count').textContent=`Showing ${figures.length} of ${diagramReference.figures.length} diagrams`;
+  const results=document.getElementById('diagram-results');
+  if(!figures.length) {
+    results.innerHTML='<div class="gallery-empty"><h3>No matching diagrams</h3><p>Try a different search, chapter, or type.</p><button type="button" class="btn" onclick="resetDiagramFilters()">Show all 32 diagrams</button></div>';
+    return;
+  }
+  results.innerHTML=diagramReference.chapters.map(chapter=>{
+    const chapterFigures=figures.filter(figure=>figure.chapter===chapter.num);
+    if(!chapterFigures.length) return '';
+    const lessonIds=CHAPTER_MAP[chapter.num-1][1];
+    return `<section class="gallery-chapter" aria-labelledby="diagram-chapter-${chapter.num}">
+      <header class="gallery-chapter-header">
+        <h3 id="diagram-chapter-${chapter.num}">Chapter ${chapter.num}: ${escapeHtml(chapter.title)}</h3>
+        <p>${escapeHtml(chapter.thesis)}</p>
+        <div class="gallery-lessons"><span>Related lessons:</span>${lessonIds.map(id=>`<button type="button" class="btn btn-sm" onclick="openConcept('${id}')">${escapeHtml(CONCEPTS.find(c=>c.id===id).title)}</button>`).join('')}</div>
+      </header>
+      <div class="gallery-grid">${chapterFigures.map(figure=>`<figure class="gallery-card" id="diagram-${figure.id}" aria-labelledby="diagram-title-${figure.id}">
+        <p class="gallery-ref">${escapeHtml(figure.ref)} · ${escapeHtml(figure.tagLabel)}</p>
+        <h4 id="diagram-title-${figure.id}">${escapeHtml(figure.title)}</h4>
+        <div id="diagram-scene-${figure.id}" class="gallery-diagram" tabindex="0" role="region" aria-label="${escapeHtml(figure.title)}; scroll horizontally if needed">${referenceDiagramSvg(figure)}</div>
+        <button type="button" class="btn btn-sm gallery-size-button" aria-expanded="false" aria-controls="diagram-scene-${figure.id}" onclick="toggleReferenceDiagramSize('${figure.id}',this)">Enlarge diagram</button>
+        <div class="gallery-controls">${renderReferenceControls(figure)}</div>
+        <figcaption class="gallery-caption"><p>${escapeHtml(figure.caption)}</p><p class="gallery-takeaway"><strong>Apply it:</strong> ${escapeHtml(figure.heuristic)}</p>${REFERENCE_NOTES[figure.id]?`<p class="gallery-note">${escapeHtml(REFERENCE_NOTES[figure.id])}</p>`:''}</figcaption>
+      </figure>`).join('')}</div>
+    </section>`;
+  }).join('');
+}
+function toggleReferenceDiagramSize(id,button) {
+  const expanded=document.getElementById(`diagram-${id}`).classList.toggle('is-expanded');
+  button.setAttribute('aria-expanded',String(expanded));
+  button.textContent=expanded?'Standard size':'Enlarge diagram';
+}
+function updateReferenceDiagram(id,field,rawValue) {
+  const figure=diagramReference.figures.find(item=>item.id===id);
+  const control=REFERENCE_CONTROLS[figure?.interactive]?.find(item=>item.key===field);
+  if(!control) throw new Error(`Unknown reference diagram control: ${id}/${field}`);
+  const numeric=control.min!==undefined || typeof control.options[0][0]==='number';
+  const value=numeric?Number(rawValue):rawValue;
+  if(control.options ? !control.options.some(([option])=>option===value) : !Number.isInteger(value) || value<control.min || value>control.max) throw new Error(`Invalid reference diagram value: ${field}/${rawValue}`);
+  diagramReference.set(field,value);
+  const card=document.getElementById(`diagram-${id}`);
+  card.querySelector('.gallery-diagram').innerHTML=referenceDiagramSvg(figure);
+  card.querySelectorAll('button[data-field]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.value===String(value))));
+  const output=document.getElementById(`diagram-${id}-${field}-value`);
+  if(output) output.value=value;
+}
+
 function renderSearch(query) {
   const list=document.getElementById('search-results');
   const q=query.trim().toLowerCase();
@@ -2794,7 +4400,7 @@ function selectSearch(id) {
   openConcept(id);
 }
 function syncLocation() {
-  const hash=appState.level===2?`#concept=${appState.activeConceptId}`:appState.level===1?`#theme=${appState.activeThemeId}`:'#map';
+  const hash=appState.level===4?'#diagrams':appState.level===3?'#mindmap':appState.level===2?`#concept=${appState.activeConceptId}`:appState.level===1?`#theme=${appState.activeThemeId}`:'#map';
   history.replaceState(null,'',hash);
   document.getElementById('search-results').hidden=true;
   document.getElementById('main-stage').focus({preventScroll:true});
@@ -2831,6 +4437,326 @@ function renderCoverage() {
     </details>`;
 }
 
+const MIND_MAP_THEMES = {
+  t1: 'Human limits & safeguards',
+  t2: 'Small slices & fast feedback',
+  t3: 'Decompose to understand',
+  t4: 'APIs that communicate',
+  t5: 'Change software safely',
+  t6: 'Sustain a living system'
+};
+const MIND_MAP_LABELS = {
+  c1:'Heuristics over metaphors', c2:'Working memory & intuition', c3:'Checklists & baselines',
+  c4:'Walking skeleton & slices', c5:'AAA & outside-in tests', c6:'Encapsulation & invariants',
+  c7:'Triangulation & TPP', c8:'Complexity thresholds', c9:'The 80/24 rule',
+  c10:'Chunking & fractal design', c11:'Affordance & mistake-proofing', c12:'X out method names',
+  c13:'CQS & communication', c14:'Feature flags & strangler', c15:'Safe test refactoring',
+  c16:'Hypotheses & git bisect', c17:'Git & collective ownership', c18:'Pure core, shell & decorators',
+  c19:'Acyclic architecture', c20:'Sustainable rhythm', c21:'STRIDE & trust boundaries',
+  c22:'Compatible API versioning', c23:'Measure before optimizing', c24:'Property tests & shrinking',
+  c25:'Behavioral hotspots', c26:'Follow a reservation request', c27:'Count variables & context',
+  c28:'Red → green → refactor'
+};
+const MIND_MAP_IDEAS = {
+  c1: ['Use feedback, not fixed construction phases.', 'Combine tests, types, review, and analysis.'],
+  c2: ['Keep relevant context local and visible.', 'Treat seven chunks as a heuristic, not a law.'],
+  c3: ['Start with version control and an automated build.', 'Ratchet safeguards upward in existing code.'],
+  c4: ['Connect a tiny end-to-end walking skeleton.', 'Add usable behaviors, not isolated layers.'],
+  c5: ['Arrange inputs, perform one action, assert outcomes.', 'Test the external contract without fixing internals.'],
+  c6: ['Parse untrusted input at the boundary.', 'Construct domain values that protect invariants.'],
+  c7: ['Hard-coded answers reveal weak test examples.', 'Generalize when another test demands it.'],
+  c8: ['Let thresholds interrupt gradual code rot.', 'Justify exceptions with evidence and a review trigger.'],
+  c9: ['Try an 80-column by 24-line frame.', 'Extract cohesive work instead of deep nesting.'],
+  c10: ['Name cohesive detail so it becomes one chunk.', 'Repeat decomposition at every level of zoom.'],
+  c11: ['Specialized types prevent argument mix-ups.', 'Factories check raw values before construction.'],
+  c12: ['Mask method names; retain types and context.', 'Use names for meaning the types cannot express.'],
+  c13: ['Queries answer; commands change state.', 'A return type alone does not prove purity.'],
+  c14: ['Feature flags control exposure of new behavior.', 'Replace legacy paths gradually, then remove them.'],
+  c15: ['During refactoring, keep one reference fixed.', 'Observe a new test fail for the intended reason.'],
+  c16: ['Predict, experiment, compare, and simplify.', 'Capture the defect; bisect a deterministic regression.'],
+  c17: ['Small commits preserve a clear rationale.', 'Short review queues reduce waiting and context shifts.'],
+  c18: ['Keep domain decisions pure; put I/O in the shell.', 'Wrap cross-cutting concerns with decorators.'],
+  c19: ['Read one feature and its tests from the entry point.', 'Keep source dependencies free of cycles.'],
+  c20: ['Protect focus, breaks, review, and learning.', 'Prefer regular small dependency updates.'],
+  c21: ['Find assets, actors, flows, and trust boundaries.', 'Use STRIDE to ask concrete threat questions.'],
+  c22: ['Ask whether existing clients still work.', 'Signal compatible or breaking public API changes.'],
+  c23: ['Profile representative workloads before optimizing.', 'The unchanged work limits end-to-end speedup.'],
+  c24: ['Generate cases to test a general property.', 'Shrink a counterexample while preserving failure.'],
+  c25: ['Investigate complexity together with change frequency.', 'A hotspot is evidence, not an order to rewrite.'],
+  c26: ['Trace parse → read → decide → save → respond.', 'Runtime flow differs from source dependencies.'],
+  c27: ['Count the values a reader must track together.', 'Group by meaning, not by arbitrary wrappers.'],
+  c28: ['Red: observe failure. Green: implement behavior.', 'Refactor structure with behavior held constant.']
+};
+const mindMapState = {
+  rootOpen: true,
+  themes: new Set(),
+  details: new Set(),
+  selected: 'book',
+  scale: 1,
+  autoFit: true,
+  focused: false,
+  width: 0,
+  height: 0
+};
+let mindMapResizeObserver = null;
+let mindMapResizeFrame = 0;
+
+function openMindMap() {
+  appState.level = 3;
+  appState.deepDiveOpen = false;
+  mindMapState.autoFit = true;
+  savePersistedState();
+  renderAll();
+  syncLocation();
+  document.getElementById('mindmap-shell').scrollIntoView({block:'start'});
+}
+function setMindMapDepth(depth) {
+  mindMapState.rootOpen = true;
+  mindMapState.themes = new Set(depth > 1 ? THEMES.map(t => t.id) : []);
+  mindMapState.details = new Set(depth > 2 ? CONCEPTS.map(c => c.id) : []);
+  mindMapState.selected = 'book';
+  mindMapState.autoFit = true;
+  drawMindMap();
+  savePersistedState();
+}
+function toggleMindMapNode(id) {
+  if (id === 'book') {
+    mindMapState.rootOpen = !mindMapState.rootOpen;
+  } else {
+    const expanded = id.startsWith('t') ? mindMapState.themes : mindMapState.details;
+    if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+  }
+  mindMapState.selected = id;
+  drawMindMap(id);
+  savePersistedState();
+}
+function renderMindMap() {
+  const outline = THEMES.map(t => `<details><summary>${t.num}. ${MIND_MAP_THEMES[t.id]}</summary>
+    ${CONCEPTS.filter(c => c.themeId === t.id).map(c => `<details class="mm-outline-concept"><summary>${escapeHtml(c.title)}</summary>
+      <ul>${MIND_MAP_IDEAS[c.id].map(idea => `<li>${escapeHtml(idea)}</li>`).join('')}</ul>
+      <button type="button" class="text-button" onclick="openConcept('${c.id}')">Open interactive lesson: ${escapeHtml(c.title)}</button>
+    </details>`).join('')}</details>`).join('');
+  return `<section id="mindmap-shell" class="mm-shell" aria-labelledby="mindmap-title">
+    <div class="mm-heading">
+      <h2 id="mindmap-title">The whole book, connected.</h2>
+      <p>Click a theme to reveal its concepts, then a concept for key ideas. Use <strong>All 28 concepts</strong> for a whole-book overview, or <strong>Expand everything</strong> to reveal every branch. These are the guide’s six learning themes, not the book’s part structure.</p>
+    </div>
+    <div class="mm-toolbar" role="group" aria-label="Mind map controls">
+      <button type="button" class="btn btn-sm" onclick="setMindMapDepth(1)">Collapse branches</button>
+      <button type="button" class="btn btn-sm btn-primary" onclick="setMindMapDepth(2)">All 28 concepts</button>
+      <button type="button" class="btn btn-sm" onclick="setMindMapDepth(3)">Expand everything</button>
+      <button type="button" class="btn btn-sm" id="mindmap-focus" aria-pressed="false" onclick="toggleMindMapFocus()">Use full window</button>
+      <div class="mm-zoom-tools" role="group" aria-label="Mind map zoom">
+        <button type="button" class="btn btn-sm" aria-label="Zoom out mind map" onclick="zoomMindMap(mindMapState.scale / 1.25)">−</button>
+        <output id="mindmap-zoom" aria-label="Mind map zoom level">100%</output>
+        <button type="button" class="btn btn-sm" aria-label="Zoom in mind map" onclick="zoomMindMap(mindMapState.scale * 1.25)">+</button>
+        <button type="button" class="btn btn-sm" onclick="fitMindMap()">Fit map</button>
+        <button type="button" class="btn btn-sm" onclick="zoomMindMap(1)">100%</button>
+      </div>
+    </div>
+    <p id="mindmap-help" class="mm-help">Scroll or drag empty space to pan. Tab between branches; Enter/Space toggles them. Arrow keys move or expand/collapse. Fit shows the overall shape; 100% makes labels readable.</p>
+    <div id="mindmap-viewport" class="mm-viewport" role="region" aria-label="Expandable book mind map" aria-describedby="mindmap-help" tabindex="0">
+      <div id="mindmap-spacer" class="mm-spacer"><div id="mindmap-world" class="mm-world"></div></div>
+    </div>
+    <p id="mindmap-status" class="mm-status" role="status"></p>
+    <div id="mindmap-inspector" class="mm-inspector"></div>
+    <details class="mm-outline"><summary>Readable outline — the same 6 themes, 28 concepts, and 56 key ideas</summary>${outline}</details>
+  </section>`;
+}
+function buildMindMapLayout() {
+  const nodes = [];
+  const edges = [];
+  const root = {id:'book', kind:'root', width:220, height:136, expanded:mindMapState.rootOpen, children:[]};
+  if (root.expanded) {
+    root.children = THEMES.map(t => ({
+      id:t.id, kind:'theme', theme:t, width:230, height:116,
+      expanded:mindMapState.themes.has(t.id),
+      children:mindMapState.themes.has(t.id) ? CONCEPTS.filter(c => c.themeId === t.id).map(c => ({
+        id:c.id, kind:'concept', concept:c, theme:t, width:284, height:64,
+        expanded:mindMapState.details.has(c.id),
+        children:mindMapState.details.has(c.id) ? MIND_MAP_IDEAS[c.id].map((idea,i) => ({
+          id:`${c.id}-idea-${i}`, kind:'leaf', text:idea, theme:t, width:258, height:92, children:[]
+        })) : []
+      })) : []
+    }));
+  }
+  function measure(node) {
+    const gap = node.kind === 'theme' ? 14 : 12;
+    node.span = Math.max(node.height, node.children.reduce((sum,c) => sum + measure(c), 0) + Math.max(0,node.children.length-1)*gap);
+    return node.span;
+  }
+  root.children.forEach(measure);
+  const left = root.children.slice(0,3), right = root.children.slice(3);
+  const groupHeight = list => list.reduce((sum,t) => sum+t.span,0) + Math.max(0,list.length-1)*48;
+  const hasConcepts = root.children.some(t => t.children.length);
+  const hasIdeas = root.children.some(t => t.children.some(c => c.children.length));
+  const extent = !root.expanded ? 110 : hasIdeas ? 1058 : hasConcepts ? 744 : 400;
+  const width = 2*extent+64, height = Math.max(420,groupHeight(left),groupHeight(right))+64;
+  const centerX = width/2;
+  root.x = centerX-root.width/2;
+  root.y = height/2-root.height/2;
+  nodes.push(root);
+  const relativeX = {theme:170, concept:460, leaf:800};
+  function place(node, side, top, parent) {
+    node.x = side === 'right' ? centerX+relativeX[node.kind] : centerX-relativeX[node.kind]-node.width;
+    node.y = top+(node.span-node.height)/2;
+    nodes.push(node);
+    const parentX = side === 'right' ? parent.x+parent.width : parent.x;
+    const childX = side === 'right' ? node.x : node.x+node.width;
+    edges.push({x1:parentX,y1:parent.y+parent.height/2,x2:childX,y2:node.y+node.height/2,color:node.theme.accent});
+    const gap = node.kind === 'theme' ? 14 : 12;
+    let childTop = top;
+    for (const child of node.children) {
+      place(child,side,childTop,node);
+      childTop += child.span+gap;
+    }
+  }
+  for (const [list,side] of [[left,'left'],[right,'right']]) {
+    let top = (height-groupHeight(list))/2;
+    for (const theme of list) {
+      place(theme,side,top,root);
+      top += theme.span+48;
+    }
+  }
+  return {root,nodes,edges,width,height};
+}
+function drawMindMap(focusId) {
+  const world = document.getElementById('mindmap-world');
+  if (!world) return;
+  const layout = buildMindMapLayout();
+  mindMapState.width = layout.width;
+  mindMapState.height = layout.height;
+  const style = node => `left:${node.x}px;top:${node.y}px;width:${node.width}px;height:${node.height}px;${node.theme ? `--branch-color:${node.theme.accent};--branch-soft:${node.theme.soft};` : ''}`;
+  function branch(node) {
+    if (node.kind === 'leaf') return `<li><div class="mm-node mm-leaf" style="${style(node)}"><strong>Key idea</strong><span>${escapeHtml(node.text)}</span></div></li>`;
+    const title = node.kind === 'root' ? 'Code That Fits in Your Head' : node.kind === 'theme' ? MIND_MAP_THEMES[node.id] : MIND_MAP_LABELS[node.id];
+    const meta = node.kind === 'root' ? 'Humane complexity · 6 themes' : node.kind === 'theme' ? `Theme ${node.theme.num} · ${CONCEPTS.filter(c => c.themeId === node.id).length} concepts` : '2 key ideas · click to expand / collapse';
+    const childrenId = `mm-children-${node.id}`;
+    return `<li><button type="button" class="mm-node mm-${node.kind}" id="mm-node-${node.id}" data-mm-id="${node.id}"
+      style="${style(node)}" aria-expanded="${node.expanded}" aria-controls="${childrenId}" ${node.id === mindMapState.selected ? 'aria-current="true"' : ''}
+      onclick="toggleMindMapNode('${node.id}')" ${node.kind === 'concept' ? `title="${escapeHtml(node.concept.title)} — expand for two key ideas"` : ''}><span class="mm-node-title"><strong>${escapeHtml(title)}</strong><span class="mm-toggle" aria-hidden="true">${node.expanded?'−':'+'}</span></span>${node.kind === 'concept' ? '' : `<small>${meta}</small>`}</button>
+      <ul id="${childrenId}" aria-label="${escapeHtml(title)} branches" ${node.expanded?'':'hidden'}>${node.children.map(branch).join('')}</ul></li>`;
+  }
+  world.style.width = `${layout.width}px`;
+  world.style.height = `${layout.height}px`;
+  world.innerHTML = `<svg class="mm-connectors" width="${layout.width}" height="${layout.height}" aria-hidden="true" focusable="false">
+    ${layout.edges.map(e => {const middle=(e.x1+e.x2)/2;return `<path d="M${e.x1} ${e.y1} C${middle} ${e.y1},${middle} ${e.y2},${e.x2} ${e.y2}" fill="none" stroke="${e.color}" stroke-width="2" opacity=".8"/>`;}).join('')}</svg>
+    <ul aria-label="Book, themes, concepts, and key ideas">${branch(layout.root)}</ul>`;
+  if (mindMapState.autoFit) fitMindMap(); else applyMindMapScale();
+  renderMindMapInspector();
+  const concepts = layout.nodes.filter(n => n.kind === 'concept').length;
+  const ideas = layout.nodes.filter(n => n.kind === 'leaf').length;
+  document.getElementById('mindmap-status').textContent = `Visible: ${layout.root.children.length}/6 themes · ${concepts}/28 concepts · ${ideas}/56 key ideas. Branches show relationships, not mandatory prerequisites.`;
+  if (focusId) {
+    const button = document.getElementById(`mm-node-${focusId}`);
+    button?.focus({preventScroll:true});
+    if (!mindMapState.autoFit) button?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+}
+function renderMindMapInspector() {
+  const id = mindMapState.selected;
+  const concept = CONCEPTS.find(c => c.id === id);
+  const theme = THEMES.find(t => t.id === id);
+  const title = concept?.title || (theme ? MIND_MAP_THEMES[theme.id] : 'One idea connects every branch: keep software understandable.');
+  const description = concept?.plain || theme?.summary || 'Use small, explicit contexts; get fast feedback; preserve safe change. Expand a colored theme to see its concepts. Selecting a concept reveals two key ideas and a route to the hands-on lesson.';
+  document.getElementById('mindmap-inspector').innerHTML = `<div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(description)}</p></div>
+    ${concept ? `<button type="button" class="btn btn-primary" onclick="openConcept('${concept.id}')">Open this interactive lesson →</button>` : theme ? `<button type="button" class="btn" onclick="openTheme('${theme.id}')">Open theme overview →</button>` : ''}`;
+}
+function applyMindMapScale() {
+  const viewport = document.getElementById('mindmap-viewport');
+  if (!viewport) return;
+  const {width,height,scale} = mindMapState;
+  const spacerWidth = Math.max(viewport.clientWidth,width*scale+32);
+  const spacerHeight = Math.max(viewport.clientHeight,height*scale+32);
+  const spacer = document.getElementById('mindmap-spacer');
+  const world = document.getElementById('mindmap-world');
+  spacer.style.width = `${spacerWidth}px`;
+  spacer.style.height = `${spacerHeight}px`;
+  world.style.left = `${(spacerWidth-width*scale)/2}px`;
+  world.style.top = `${(spacerHeight-height*scale)/2}px`;
+  world.style.transform = `scale(${scale})`;
+  document.getElementById('mindmap-zoom').textContent = `${Math.round(scale*100)}%`;
+}
+function fitMindMap() {
+  const viewport = document.getElementById('mindmap-viewport');
+  if (!viewport) return;
+  mindMapState.autoFit = true;
+  mindMapState.scale = Math.min(1,(viewport.clientWidth-40)/mindMapState.width,(viewport.clientHeight-40)/mindMapState.height);
+  applyMindMapScale();
+  viewport.scrollLeft = 0;
+  viewport.scrollTop = 0;
+}
+function zoomMindMap(value) {
+  const viewport = document.getElementById('mindmap-viewport');
+  const world = document.getElementById('mindmap-world');
+  const oldScale = mindMapState.scale;
+  const centerX = (viewport.scrollLeft+viewport.clientWidth/2-world.offsetLeft)/oldScale;
+  const centerY = (viewport.scrollTop+viewport.clientHeight/2-world.offsetTop)/oldScale;
+  mindMapState.autoFit = false;
+  mindMapState.scale = Math.min(2,Math.max(.05,value));
+  applyMindMapScale();
+  viewport.scrollLeft = world.offsetLeft+centerX*mindMapState.scale-viewport.clientWidth/2;
+  viewport.scrollTop = world.offsetTop+centerY*mindMapState.scale-viewport.clientHeight/2;
+}
+function toggleMindMapFocus() {
+  mindMapState.focused = !mindMapState.focused;
+  document.body.classList.toggle('mindmap-focus',mindMapState.focused);
+  document.body.style.overflow = mindMapState.focused ? 'hidden' : '';
+  document.getElementById('mindmap-shell').classList.toggle('is-focused',mindMapState.focused);
+  const button = document.getElementById('mindmap-focus');
+  button.textContent = mindMapState.focused ? 'Exit full window' : 'Use full window';
+  button.setAttribute('aria-pressed',String(mindMapState.focused));
+  if (mindMapState.autoFit) fitMindMap(); else applyMindMapScale();
+  button.focus({preventScroll:true});
+}
+function initializeMindMap() {
+  drawMindMap();
+  const viewport = document.getElementById('mindmap-viewport');
+  mindMapResizeObserver = new ResizeObserver(() => {
+    cancelAnimationFrame(mindMapResizeFrame);
+    mindMapResizeFrame = requestAnimationFrame(() => {
+      if (mindMapState.autoFit) fitMindMap(); else applyMindMapScale();
+    });
+  });
+  mindMapResizeObserver.observe(viewport);
+  let pan = null;
+  viewport.addEventListener('pointerdown',event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest('button')) return;
+    pan = {x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add('is-panning');
+  });
+  viewport.addEventListener('pointermove',event => {
+    if (!pan) return;
+    viewport.scrollLeft = pan.left-(event.clientX-pan.x);
+    viewport.scrollTop = pan.top-(event.clientY-pan.y);
+  });
+  const stopPan = () => {pan=null;viewport.classList.remove('is-panning');};
+  viewport.addEventListener('pointerup',stopPan);
+  viewport.addEventListener('pointercancel',stopPan);
+  viewport.addEventListener('lostpointercapture',stopPan);
+  viewport.addEventListener('keydown',event => {
+    const button = event.target.closest('[data-mm-id]');
+    if (!button) return;
+    const id = button.dataset.mmId, expanded=button.getAttribute('aria-expanded') === 'true';
+    const buttons = [...viewport.querySelectorAll('button[data-mm-id]')];
+    let next;
+    if (event.key === 'ArrowRight') {
+      if (!expanded) toggleMindMapNode(id);
+      else next = button.parentElement.querySelector(':scope > ul button');
+    } else if (event.key === 'ArrowLeft') {
+      if (expanded) toggleMindMapNode(id);
+      else next = button.parentElement.parentElement.parentElement.querySelector(':scope > button');
+    } else if (event.key === 'ArrowDown') next=buttons[buttons.indexOf(button)+1];
+    else if (event.key === 'ArrowUp') next=buttons[buttons.indexOf(button)-1];
+    else if (event.key === 'Home') next=buttons[0];
+    else if (event.key === 'End') next=buttons.at(-1);
+    else return;
+    event.preventDefault();
+    next?.focus();
+  });
+}
+
 // Render Navigation Strip (Breadcrumbs, Progress, Mini-Map)
 function renderNav() {
   const breadcrumbs = document.getElementById(`breadcrumbs`);
@@ -2850,7 +4776,11 @@ function renderNav() {
   if (breadcrumbs) {
     const theme = THEMES.find(t => t.id === appState.activeThemeId);
     const concept = CONCEPTS.find(c => c.id === appState.activeConceptId);
-    if (appState.level === 0) {
+    if (appState.level === 4) {
+      breadcrumbs.innerHTML = `<button type="button" class="crumb-btn" onclick="goGlobal()">Global Map</button><span>/</span><span class="crumb-current">All diagrams</span>`;
+    } else if (appState.level === 3) {
+      breadcrumbs.innerHTML = `<button type="button" class="crumb-btn" onclick="goGlobal()">Global Map</button><span>/</span><span class="crumb-current">Expandable mind map</span>`;
+    } else if (appState.level === 0) {
       breadcrumbs.innerHTML = `<span class="crumb-current">Level 0: Global Map</span>`;
     } else if (appState.level === 1 && theme) {
       breadcrumbs.innerHTML = `
@@ -2875,7 +4805,7 @@ function renderNav() {
         const isCurrent = appState.level === 2 && appState.activeConceptId === c.id;
         return `<button type="button" class="minimap-dot ${isVisited ? `visited` : ``} ${isCurrent ? `current` : ``}" title="${c.title}" aria-label="${c.title}${isVisited?' (visited)':''}" ${isCurrent?'aria-current="page"':''} onclick="openConcept('${c.id}')"></button>`;
       }).join(``);
-      const activeTheme = appState.level > 0 && appState.activeThemeId === t.id;
+      const activeTheme = [1,2].includes(appState.level) && appState.activeThemeId === t.id;
       return `
         <div class="minimap-theme">
           <button type="button" class="minimap-theme-btn ${activeTheme ? `active` : ``}" onclick="openTheme('${t.id}')">${t.num}. ${t.chapters}</button>
@@ -2885,11 +4815,32 @@ function renderNav() {
   }
 }
 
-// Render Main Stage (Level 0, 1, or 2+3)
+// Render the selected learning view.
 function renderMain() {
   const stage = document.getElementById(`main-stage`);
   if (!stage) return;
+  mindMapResizeObserver?.disconnect();
+  cancelAnimationFrame(mindMapResizeFrame);
+  mindMapState.focused = false;
+  document.body.classList.remove('mindmap-focus');
+  document.body.style.overflow = '';
   document.body.classList.toggle('reading-lesson',appState.level===2);
+  document.body.classList.toggle('mindmap-view',appState.level===3);
+  document.body.classList.toggle('gallery-view',appState.level===4);
+  document.getElementById('btn-mindmap').setAttribute('aria-pressed',String(appState.level===3));
+  document.getElementById('btn-diagrams').setAttribute('aria-pressed',String(appState.level===4));
+
+  if (appState.level === 4) {
+    stage.innerHTML = renderDiagramGallery();
+    renderDiagramResults();
+    return;
+  }
+
+  if (appState.level === 3) {
+    stage.innerHTML = renderMindMap();
+    initializeMindMap();
+    return;
+  }
 
   if (appState.level === 0) {
     const startConcept = appState.visited.length
@@ -2917,6 +4868,14 @@ function renderMain() {
         </figure>
       </section>
 
+      <section class="mindmap-entry">
+        <div><h2>See how the ideas connect</h2><p>An expandable map of the whole book: six themes, 28 concepts, and 56 key ideas. Follow branches without losing the big picture.</p></div>
+        <button type="button" class="btn btn-gold" onclick="openMindMap()">Explore the mind map →</button>
+      </section>
+      <section class="mindmap-entry">
+        <div><h2>Browse every reference diagram</h2><p>All 32 diagrams from your visual reference, organized across 16 chapters. Compare models, try the interactive controls, and jump to a related lesson.</p></div>
+        <button type="button" class="btn" onclick="openDiagramGallery()">Browse all diagrams →</button>
+      </section>
       <ol class="journey" aria-label="How to use each lesson">
         <li><strong>1. Predict</strong><span>Make a guess before touching the controls.</span></li>
         <li><strong>2. Experiment</strong><span>Vary one assumption and watch the model respond.</span></li>
@@ -3033,6 +4992,7 @@ function renderMain() {
       </div>
       ${renderFigure(c.figureId)}
       <p class="figure-caption">${c.figureCaption}</p>
+      <div class="lesson-diagrams gallery-lessons"><span>More diagrams from this chapter:</span>${CHAPTER_MAP.flatMap(([title,ids],i)=>ids.includes(c.id)?`<button type="button" class="btn btn-sm" onclick="openDiagramGallery(${i+1})">Chapter ${i+1}: ${escapeHtml(title)}</button>`:[]).join('')}</div>
     </section>
     <div class="concept-layout">
       <article class="concept-card" style="border-top:5px solid ${t.accent};">
@@ -3143,6 +5103,10 @@ document.addEventListener(`DOMContentLoaded`, async function () {
     appState.activeThemeId=themeHash[1];
   } else if(location.hash==='#map') {
     appState.level=0;
+  } else if(location.hash==='#mindmap') {
+    appState.level=3;
+  } else if(location.hash==='#diagrams') {
+    appState.level=4;
   }
   const gBtn = document.getElementById(`btn-mode-guided`);
   const fBtn = document.getElementById(`btn-mode-free`);
@@ -3155,6 +5119,7 @@ document.addEventListener('keydown',event=>{
   const modal=[...document.querySelectorAll('.modal-backdrop')].find(el=>!el.hidden);
   if(event.key==='Escape') {
     if(modal) closeModal(modal.id);
+    else if(mindMapState.focused) toggleMindMapFocus();
     document.getElementById('search-results').hidden=true;
   }
   if(event.key==='Tab'&&modal) {
