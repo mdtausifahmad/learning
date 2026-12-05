@@ -29,6 +29,8 @@
       example: "A delete marker must remain while an older file version or active snapshot can still require it. Distributed engines must also prevent an unrepaired replica from reintroducing old data. Bottommost compaction and Cassandra's grace period are relevant mechanisms, not sufficient universal conditions on their own."
     },
     t3c4: {
+      visualTitle: "WAL ordering and a simplified 2Q scan demonstration",
+      visualCaption: "Try a dirty-page flush before WAL, then follow the safe order. The scan control illustrates hot-page protection, not a complete 2Q/LRU implementation.",
       explanation: ["Buffer management caches pages in bounded RAM. A WAL can make committed changes durable before every corresponding data page has reached disk.", "Before writing a dirty page to durable data storage, flush the log through the relevant pageLSN. Pinning tracks active use and is separate from dirtiness. An unpinned dirty page can be selected for replacement, then safely written and evicted. Log retention also depends on checkpoint/recovery horizons and other consumers, not only one page's flush."],
       quiz: [{q:"Which durable-write ordering must WAL enforce?",a:"The relevant WAL record must be durable before the dirty data page is written to storage."},{q:"Why is a dirty page not necessarily pinned?",a:"Dirtiness means memory differs from durable data; pinning means an active user needs the frame. They are independent states."}]
     },
@@ -106,6 +108,7 @@
   ];
   if(new Set(diagrams.map(d=>d.id)).size!==diagrams.length||diagrams.some(d=>!byId.has(d.lesson)||!chapters.some(ch=>ch.id===d.chapter))) throw new Error("Incomplete or duplicate model inventory");
   DBI.inventory = {lessons:lessons.map(c=>({id:c.id,title:c.title,chapter:c.chapter,source:c.source})),diagrams,chapters};
+  DBI.inventory.interactions=DBI.interactions.register(diagrams);
   DBI.math = {
     phi(elapsed, mean, deviation) {
       const z=(elapsed-mean)/deviation;
@@ -248,22 +251,54 @@
       if(!svg.parentElement.classList.contains("model-scroll")){const scroll=document.createElement("div");scroll.className="model-scroll";svg.replaceWith(scroll);scroll.append(svg);}
     }
     patchChildren(host,template.content);enhanceHost(host);
+    model.player?.refresh();
   }
   function mountModel(host,diagram) {
     let adapter;
-    if(diagram.kind==="gallery") {
+    const native=DBI.interactiveModels.makeStorage(diagram.kind==="gallery"&&diagram.model==="fig6_1"?"bw_tree":diagram.source==="p1"?diagram.model:"");
+    if(native) {
+      adapter=native;
+      if(diagram.kind==="gallery"){const render=adapter.render;adapter.render=()=>({controls:"",visual:render(),inspectorNote:""});}
+    }
+    else if(diagram.kind==="gallery") {
       adapter=DBI.gallery.make();
       const render=adapter.render;
       adapter.render=id=>DBI.adaptGallery(id,render(id),adapter.state);
     }
     else if(diagram.source==="p2")adapter=DBI.p2.make();
     else if(diagram.source==="added")adapter=DBI.makeAdded(diagram.model);
-    const model={diagram,adapter,prefix:`visual-${++uid}`};
+    if(adapter&&!adapter.native&&diagram.source!=="added")DBI.interactiveModels.augment(diagram,adapter);
+    const model={diagram,adapter,prefix:`visual-${++uid}`,extraState:{}};
     models.set(host,model);host.className=`model-host imported ${diagram.source??"gallery"}`;
-    if(diagram.source==="p1") {
+    if(diagram.source==="p1"&&!adapter) {
       DBI.p1.render(diagram.model,host);enhanceHost(host);
       const observer=new MutationObserver(()=>enhanceHost(host));observer.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});model.observer=observer;
     } else updateModel(host);
+    const root=host.parentElement.querySelector("[data-interaction]");
+    const api={
+      diagram,host,prefix:model.prefix,
+      get state(){return model.adapter?.state??model.extraState;},
+      setState(patch){Object.assign(this.state,structuredClone(patch));},
+      resetContent(){
+        if(model.adapter?.reset) {
+          const mode=model.adapter.state.mode;model.adapter.reset();
+          if(mode!==undefined)model.adapter.state.mode=mode;
+        } else if(!model.adapter)DBI.p1.render(diagram.model,host);
+      },
+      click(selector){
+        const element=host.querySelector(selector);
+        if(!element)throw new Error(`Missing walkthrough control ${diagram.id}: ${selector}`);
+        element.click();
+      },
+      act(action,...args){
+        if(!model.adapter?.action?.(action,args))throw new Error(`Missing model action ${diagram.id}: ${action}`);
+      },
+      render(){if(model.adapter)updateModel(host);else enhanceHost(host);},
+      resetModel(){resetModel(host);}
+    };
+    model.player=DBI.interactions.attach(api,root);
+    host.addEventListener("click",model.onClick=e=>model.player?.refresh(e.target));
+    host.addEventListener("input",model.onInput=e=>model.player?.refresh(e.target));
   }
   function modelSection(d) {
     const section=document.createElement("section");section.className="model-section";section.dataset.modelId=d.id;
@@ -281,21 +316,39 @@
       x11:"Change the prior accepted values, then step prepare → select → accept. Which value must be preserved?",
       x12:"Vary entry term and replica count, then send a higher term. Test stale fencing at the receiver."
     };
-    section.innerHTML=`<div class="model-toolbar"><h3>${escape(d.title)}</h3><div><button type="button" data-enlarge>Enlarge</button> <button type="button" data-reset>Reset model</button></div></div><p class="experiment-prompt"><strong>Try it:</strong> ${escape(prompts[c.id]??d.explanation)}</p><div data-host></div><details><summary class="muted">Assumptions &amp; source</summary><p>${escape(d.explanation)}</p><p class="muted">${escape(d.reference??"Independent illustration; not an exact book-figure reproduction.")} Illustrative states, not measured timings or a full implementation.</p></details>`;
+    section.innerHTML=`<div class="model-toolbar"><h3>${escape(d.title)}</h3><div><button type="button" data-enlarge>Enlarge</button> <button type="button" data-reset>Reset model</button></div></div><p class="experiment-prompt"><strong>Try it:</strong> ${escape(prompts[c.id]??d.explanation)}</p><div class="model-surface"><div class="model-interaction" data-interaction></div><div data-host></div></div><details><summary class="muted">Assumptions &amp; source</summary><p>${escape(d.explanation)}</p><p class="muted">${escape(d.reference??"Independent illustration; not an exact book-figure reproduction.")} Guided steps replay a fixed example. Free inputs pause playback. Timings are illustrative, not measured.</p></details>`;
     const host=section.querySelector("[data-host]");mountModel(host,d);
     section.querySelector("[data-enlarge]").onclick=()=>DBI.enlargeModel(host);
-    section.querySelector("[data-reset]").onclick=()=>{models.get(host)?.observer?.disconnect();mountModel(host,d);};
+    section.querySelector("[data-reset]").onclick=()=>resetModel(host);
     return section;
   }
+  function disposeModel(host) {
+    const model=models.get(host);
+    model?.player?.dispose();model?.observer?.disconnect();
+    if(model?.onClick)host.removeEventListener("click",model.onClick);
+    if(model?.onInput)host.removeEventListener("input",model.onInput);
+  }
+  function resetModel(host) {
+    const diagram=models.get(host).diagram;disposeModel(host);mountModel(host,diagram);
+    host.parentElement.querySelector('[data-playback="reset"]')?.focus({preventScroll:true});
+  }
   function dispose(container) {
-    for(const host of container.querySelectorAll(".model-host"))models.get(host)?.observer?.disconnect();
+    for(const host of container.querySelectorAll(".model-host"))disposeModel(host);
     container.replaceChildren();
   }
   DBI.modelAction=(element,action,...args)=>{
     const host=element.closest(".model-host"), model=models.get(host), s=model.adapter.state;
+    if(!model.player?.applying)model.player?.pause?.();
     if(action==="setVizProp"||action==="setFigVar"||action==="set"){
       s[args[0]]=args[1];
-      if(action==="set"&&args[0]==="mode"&&model.diagram.source==="added")s.step=0;
+      if(action==="set"&&args[0]==="mode"&&(model.diagram.source==="added"||model.adapter.native))s.step=0;
+      if(args[0]==="merkleBad"||args[0]==="bucketValue"){s.merkleRepaired=false;s.merkleStep=0;}
+      if(args[0]==="trueTimeEps")s.trueTimeNow=100;
+      if(model.diagram.model==="fig13_2"&&args[0]==="f132_four")s.ringStep=args[1]?2:0;
+      if(model.diagram.model==="fig14_3") {
+        if(args[0]==="pbftPhase"&&args[1]===0)s.prepareVotes=0;
+        if(s.pbftPhase===1)s.prepareVotes=s.matching??1;
+      }
     }
     else if(action==="setFigSlider")s[args[1]]=args[2];
     else if(action==="setInspector")model.inspector=args.slice(1).join(": ");
@@ -313,23 +366,27 @@
     else if(action==="incA")s.a[0]++;
     else if(action==="incB")s.b[1]++;
     else if(action==="merge"){const merged=s.a.map((n,i)=>Math.max(n,s.b[i]));s.a=[...merged];s.b=[...merged];}
-    else throw new Error(`Unknown model action ${action}`);
+    else if(!model.adapter.action?.(action,args))throw new Error(`Unknown model action ${action}`);
     updateModel(host);
   };
   DBI.enlargeModel=element=>{
     const host=element.closest(".model-host")??element.querySelector(".model-host");
     if(!host)return;
-    dialogReturn={host,parent:host.parentNode,next:host.nextSibling,focus:document.activeElement};
+    models.get(host).player?.pause?.();
+    const surface=host.closest(".model-surface");
+    dialogReturn={host,surface,parent:surface.parentNode,next:surface.nextSibling,focus:document.activeElement};
     $("dialog-title").textContent=models.get(host).diagram.title;
-    $("dialog-body").append(host);$("diagram-dialog").showModal();$("dialog-close").focus();
+    $("dialog-body").append(surface);$("diagram-dialog").showModal();$("dialog-close").focus();
   };
   function closeDialog() {
     if(!$("diagram-dialog").open)return;
+    for(const host of $("dialog-body").querySelectorAll(".model-host"))models.get(host)?.player?.pause?.();
     $("diagram-dialog").close();
   }
   $("dialog-close").onclick=closeDialog;
   $("diagram-dialog").addEventListener("close",()=>{
-    if(!dialogReturn)return;const {host,parent,next,focus}=dialogReturn;parent.insertBefore(host,next);focus?.focus();dialogReturn=null;
+    if(!dialogReturn)return;const {host,surface,parent,next,focus}=dialogReturn;
+    models.get(host)?.player?.pause?.();parent.insertBefore(surface,next);focus?.focus();dialogReturn=null;
   });
   function renderDiagrams() {
     dispose($("diagram-list"));
@@ -339,13 +396,18 @@
     if(!matches.length){$("diagram-list").innerHTML="<p>No diagrams match those filters. Use Reset filters to return to all diagrams.</p>";return;}
     for(const d of matches) {
       const detail=document.createElement("details");detail.className="atlas-entry";detail.id=d.id;
-      detail.innerHTML=`<summary>${escape(chapters.find(ch=>ch.id===d.chapter).shortCode)} · ${escape(d.title)} <span class="muted">(${d.kind==="gallery"?"supplied atlas":d.kind==="added"?"added gap model":"supplied lesson"})</span></summary><p>${escape(d.explanation)}</p><a href="${lessonHref(d.lesson)}">Read the linked lesson</a><div data-mount></div>`;
+      const interaction=DBI.interactions.manifest.get(d.id).type;
+      detail.innerHTML=`<summary>${escape(chapters.find(ch=>ch.id===d.chapter).shortCode)} · ${escape(d.title)} <span class="muted">(${interaction==="comparison"?"Live inputs":"Step / Play"})</span></summary><a href="${lessonHref(d.lesson)}">Read the linked lesson</a><div data-mount></div>`;
       let mounted=false;
-      detail.addEventListener("toggle",()=>{if(detail.open&&!mounted){detail.querySelector("[data-mount]").append(modelSection(d));mounted=true;}});
+      detail.addEventListener("toggle",()=>{
+        if(detail.open&&!mounted){detail.querySelector("[data-mount]").append(modelSection(d));mounted=true;}
+        if(!detail.open)for(const host of detail.querySelectorAll(".model-host"))models.get(host)?.player?.pause?.();
+      });
       $("diagram-list").append(detail);
     }
   }
-  $("diagram-count").textContent=`${diagrams.length} distinct models: ${diagrams.filter(d=>d.kind==="gallery").length} supplied atlas entries + ${diagrams.filter(d=>d.kind==="lesson").length} supplied lesson models + ${diagrams.filter(d=>d.kind==="added").length} added gap models. Overlapping subjects retain their distinct explanations and controls.`;
+  const playbackCount=DBI.inventory.interactions.filter(i=>i.type!=="comparison").length;
+  $("diagram-count").textContent=`${diagrams.length} interactive models: ${playbackCount} guided processes/traces with Step and Play; ${diagrams.length-playbackCount} input-driven comparisons. All source models remain accounted for.`;
   for(const id of ["diagram-search","diagram-chapter","diagram-kind"])$(id).addEventListener(id.endsWith("search")?"input":"change",renderDiagrams);
   $("diagram-reset").onclick=()=>{$("diagram-search").value="";$("diagram-chapter").value="all";$("diagram-kind").value="all";renderDiagrams();};
   $("lesson-search").oninput=renderContents;$("chapter-select").onchange=renderContents;

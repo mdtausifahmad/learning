@@ -1072,6 +1072,19 @@ h1,h2,h3 { text-wrap:balance; }
 .coverage-note { margin-top:32px; border-top:var(--section-rule); padding:16px 0; }
 .coverage-note > summary { cursor:pointer; font-weight:650; padding:8px 0; }
 .coverage-note p { max-width:100ch; font-size:.9rem; }
+.source-coverage { margin:24px 0; border-top:var(--section-rule); padding-top:16px; }
+.source-coverage > summary { cursor:pointer; font-weight:700; padding:8px 0; }
+.source-coverage table { width:100%; border-collapse:collapse; }
+.source-coverage th, .source-coverage td { text-align:left; vertical-align:top; padding:12px; border-bottom:var(--card-border); }
+.source-coverage td p { margin:4px 0; max-width:70ch; }
+.source-lesson { margin:24px 0; }
+.source-lesson p { max-width:75ch; }
+.source-model { border-top:var(--card-border); padding-top:16px; margin-top:24px; }
+.source-model h3 { margin:0 0 8px; }
+.source-model .state-results { display:flex; flex-wrap:wrap; gap:12px 24px; margin:12px 0; }
+.source-model .state-results p { margin:0; }
+.source-model .state-explanation { max-width:75ch; }
+.source-model .model-note { font-size:.88rem; }
 #storage-warning { margin:0 auto; max-width:1420px; background:var(--warning-bg); color:var(--on-surface); padding:12px 24px; border-bottom:1px solid var(--warning); }
 .model-note { color:var(--on-surface-variant); font-size:.82rem; margin:10px 0; max-width:85ch; }
 .model-scroll { overflow:auto; max-width:100%; padding:4px; }
@@ -1254,6 +1267,7 @@ FORM: Scoped enhancement of the supplied learning guide; no replacement visual i
     <button class="btn btn-primary" type="button" id="nav-learn" aria-pressed="true" aria-controls="learn-pane" onclick="Guide.show('learn')">Lessons</button>
     <button class="btn" type="button" id="nav-map" aria-pressed="false" aria-controls="map-pane" onclick="Guide.show('map')">Mind map</button>
     <button class="btn" type="button" id="nav-atlas" aria-pressed="false" aria-controls="atlas-pane" onclick="Guide.show('atlas')">All diagrams <span aria-hidden="true">· 21</span></button>
+    <button class="btn" type="button" onclick="BookStudy.showCoverage()">Book coverage</button>
     <span class="offline-label">Self-contained · Works offline</span>
   </nav>
   <section id="learn-pane" aria-label="Learning guide">
@@ -1286,19 +1300,20 @@ FORM: Scoped enhancement of the supplied learning guide; no replacement visual i
     </aside>
   </div>
 </section>
-  <section id="map-pane" aria-labelledby="map-title" hidden></section>
-  <section id="atlas-pane" class="atlas" aria-labelledby="atlas-title" hidden></section>
+  <section id="map-pane" aria-label="Mind map" hidden></section>
+  <section id="atlas-pane" class="atlas" aria-label="All diagrams" hidden></section>
   <details class="coverage-note" id="coverage-note">
     <summary>Coverage, corrections &amp; your saved progress</summary>
-    <p><strong>Input coverage:</strong> Both supplied HTMLs are integrated: 6 editorial learning themes, 17 lessons with their original models, 34 quiz questions, 16 glossary entries, and all 21 supplementary models from chapters 1–15. The mind map adds <span id="idea-total"></span> key ideas, derived from those lessons. Themes are a study structure, not the book’s actual chapters. Each atlas entry retains its original source ID and a lesson destination.</p>
+    <p><strong>PDF-audited coverage:</strong> Four separate readers checked all 15 chapters and appendices A–C of the supplied first-edition PDF. The companion now has 32 lessons, 64 atlas models, 64 reasoning questions and 16 glossary entries. It preserves the original 17 lesson IDs, 21 gallery IDs and saved progress. The mind map contains <span id="idea-total"></span> key ideas. The six themes are editorial, not the source’s chapter structure.</p>
     <p><strong>Enhanced:</strong> Expandable mind map and equivalent native outline; map zoom, fit, panning and full-window mode; searchable chapter/topic atlas, enlarged detail, cross-links, keyboard-accessible diagram controls, offline state, and import/export. Added connection-budget, saga recovery and data-completeness simulations. Repaired the undefined no-dependency metric case, misleading count-based granularity verdict, missing extensibility driver, and illustrative capacity arithmetic.</p>
     <p><strong>Accuracy:</strong> Cache latency and diagram scores are not measured performance. Contract format alone does not determine strictness; Protobuf supports compatible evolution, and consumer-driven tests check actual interactions. CAP choices concern partitions, not a universal “pick two.” Saga axis labels describe design choices, not automatic distributed ACID. Models and cases are study illustrations, not exact reproductions of the book’s figures.</p>
-    <p><strong>Checked primary references (1 December 2026):</strong>
+    <p><strong>Primary references retained from the earlier companion:</strong> These supplementary web references were not rechecked during this PDF audit.
       <a href="https://docs.pact.io/getting_started/how_pact_works" target="_blank" rel="noopener">Pact: consumer testing and provider verification</a>;
       <a href="https://protobuf.dev/programming-guides/proto3/#updating" target="_blank" rel="noopener">Protocol Buffers: updating message types</a>;
       <a href="https://martinfowler.com/articles/data-mesh-principles.html" target="_blank" rel="noopener">Zhamak Dehghani: four Data Mesh principles</a>.
     </p>
-    <p><strong>Coverage limit:</strong> The full book was not supplied and the O’Reilly contents page could not be accessed. Chapter titles, page/figure numbers and detailed Sysops Squad attributions inherited from the uploads have not been independently verified. This is coverage of the supplied learning material, not a claim of exhaustive book coverage. The offline guide does not need these reference links to function.</p>
+    <p><strong>Added and corrected from the PDF:</strong> Source-backed chapter coverage; 15 chapter companions and 43 new interactive models; dependency and migration transformations, database families and survey aggregates, actual Sysops registration and ownership decisions, cache bootstrap, workflow-state strategies, compensation/forward repair, analytical alternatives and contextual decisions. Corrected the decomposition gates, abstractness denominator, saga ratings and stale references. Inherited gallery IDs remain identifiers, not claims that they reproduce similarly numbered source figures; audited chapter ranges replace unsupported precise citations.</p>
+    <p><strong>Coverage limit:</strong> The audit covers major topics and mechanisms, not every source figure, listing, vendor rating or fictional conversation. Illustrative walkthroughs use fixed states; the dependency, replica-lag and payload models recompute from inputs. Numeric heuristics and historical vendor comparisons are not current guarantees. Use the book for the complete arguments and source examples. The offline guide does not require the external reference links.</p>
     <p id="storage-status">Progress is stored locally in this browser when available. Opening lessons records visits, not mastery; browsing the map and atlas does not complete lessons. Local-file storage varies by browser and file location. Export a backup before moving the file or changing browsers.</p>
     <div class="action-row">
       <button class="btn" type="button" onclick="Guide.exportProgress()">Export progress</button>
@@ -1499,9 +1514,9 @@ const CONCEPTS = [
     deeperHtml: `
       <p><strong>Architecture Quantum Definition (pp. 28–38):</strong></p>
       <ol>
-        <li><strong>Independently Deployable:</strong> Includes its own database, OS/container, and runtime dependencies.</li>
+        <li><strong>Independently Deployable:</strong> Includes the executable and required bootstrap dependencies; a private database alone does not prove independence.</li>
         <li><strong>High Functional Cohesion:</strong> Services grouped around a clear domain workflow.</li>
-        <li><strong>High Static Coupling:</strong> Structural wiring (monoliths = 1 quantum; mediator EDA = 1 quantum; microservices with private DBs = N quanta).</li>
+        <li><strong>Static Dependencies:</strong> Inspect executable, library, runtime, store and infrastructure prerequisites. Private stores or a broker alone do not prove independent quanta.</li>
         <li><strong>Dynamic Quantum Coupling:</strong> Forces across <em>Communication</em> (Sync/Async), <em>Consistency</em> (Atomic/Eventual), and <em>Coordination</em> (Orchestrated/Choreographed).</li>
       </ol>
     `,
@@ -1566,18 +1581,18 @@ const CONCEPTS = [
     plain: `Not every codebase should be refactored component-by-component. If code is an unstructured Big Ball of Mud, use Tactical Forking (copy and delete unwanted code). Otherwise, measure Instability (I), Abstractness (A), and Distance from the Main Sequence (D) to check structural health first.`,
     diagramType: `zone_pain`,
     diagramCitation: `Recreated from Fig. 4-1 & 4-4, pp. 64, 74`,
-    sysops: `Sysops Squad checks whether components like ss.ticket.assign sit near the balanced Main Sequence or inside the Zone of Pain (rigid concrete code with many incoming dependents).`,
-    misconception: `“Every legacy monolith can be cleanly refactored into components.” Systems deep in the Zone of Pain often cost less to replace or tactically fork.`,
-    significance: `Prevents wasted multi-month refactoring projects by diagnosing codebase structure quantitatively before choosing Component-Based Decomposition vs. Tactical Forking.`,
+    sysops: `Sysops chooses component-based decomposition because recognizable components and collaborative discovery reduce duplicated maintenance. Metrics contribute evidence, not the decision by themselves.`,
+    misconception: `“Distance from the main sequence decides whether to rewrite or fork.” Need, feasibility, cohesion, behavior, tests and migration cost remain separate evidence.`,
+    significance: `Use diagnostic structure alongside business, code and data evidence before selecting a migration technique.`,
     deeperHtml: `
       <p><strong>Key Structural Metrics (Ch. 4, pp. 68–75):</strong></p>
       <div class="formula-box">
         Instability: I = C<sub>e</sub> / (C<sub>e</sub> + C<sub>a</sub>) &nbsp;&nbsp;|&nbsp;&nbsp;
-        Abstractness: A = m<sub>a</sub> / m<sub>c</sub> &nbsp;&nbsp;|&nbsp;&nbsp;
+        Abstractness: A = m<sub>a</sub> / (m<sub>a</sub> + m<sub>c</sub>) &nbsp;&nbsp;|&nbsp;&nbsp;
         Distance: D = | A + I − 1 |
       </div>
       <ul>
-        <li><strong>C<sub>e</sub> (Efferent):</strong> Outgoing dependencies; <strong>C<sub>a</sub> (Afferent):</strong> Incoming dependencies.</li>
+        <li><strong>C<sub>e</sub> (Efferent):</strong> Outgoing dependencies; <strong>C<sub>a</sub> (Afferent):</strong> Incoming dependencies. m<sub>a</sub> is abstract artifacts; m<sub>c</sub> is concrete artifacts.</li>
         <li><strong>Zone of Pain (I ≈ 0, A ≈ 0):</strong> Concrete code with heavy incoming coupling—hard to change without breaking callers.</li>
         <li><strong>Zone of Uselessness (I ≈ 1, A ≈ 1):</strong> Purely abstract code nobody depends on.</li>
         <li><strong>Maintainability Level (M):</strong> Evaluates coupling, cohesion, cyclomatic complexity, and size to gauge decomposition readiness.</li>
@@ -1591,10 +1606,10 @@ const CONCEPTS = [
         exp: `With I = 0 and A = 0, Distance D = |0 + 0 - 1| = 1, placing it squarely in the Zone of Pain (Fig. 4-4, p. 74).`
       },
       {
-        q: `When is Tactical Forking preferred over Component-Based Decomposition?`,
-        opts: [`When the codebase has crisp leaf namespaces`, `When the codebase is an unstructured Big Ball of Mud with no definable components`, `Whenever using Java`],
+        q: `After need and feasibility are established, when can tactical forking be considered?`,
+        opts: [`When recognizable cohesive components support extraction`, `When the feasible codebase has no definable components`, `Whenever using Java`],
         ans: 1,
-        exp: `Fig. 4-1 (p. 64) directs unstructured codebases without clear components to Tactical Forking.`
+        exp: `The source’s third gate selects a technique only after need and feasibility. A negative feasibility answer retains the monolith.`
       }
     ]
   },
@@ -1715,7 +1730,7 @@ const CONCEPTS = [
     plain: `How big should a microservice be? There is no right lines-of-code count. Service sizing is a tug-of-war between Granularity Disintegrators (pulling services apart: scope/function, code volatility, scalability, fault tolerance, security) and Granularity Integrators (pulling them together: database transactions, workflow choreography, shared code, data relationships).`,
     diagramType: `granularity_scale`,
     diagramCitation: `Recreated from Fig. 7-4 & 7-8, pp. 195–196`,
-    sysops: `In Customer Registration (p. 213), security isolates credit card & password data (disintegrators), while a single atomic registration API pushes toward integration.`,
+    sysops: `Security is a separation consideration, while all-or-nothing registration is an integration consideration. The actual Sysops ADR consolidates registration with multilevel access controls and accepts broader testing, release and scaling costs.`,
     misconception: `“Smaller services are always better.” Splitting solely for purity forces distributed transactions and chatty orchestration across services that must always change together.`,
     significance: `Equips architects with a concrete checklist to justify both splitting a service and merging over-split services back together.`,
     deeperHtml: `
@@ -1736,7 +1751,7 @@ const CONCEPTS = [
         q: `In the Sysops Squad Customer Registration dilemma (p. 213), what acts as a strong Granularity Disintegrator?`,
         opts: [`All four fields are strings`, `Security compliance for credit card and password data`, `Single registration form`],
         ans: 1,
-        exp: `Security/compliance requirements (PCI-DSS for credit cards, strict hashing/isolation for passwords) justify splitting those concerns.`
+        exp: `Security can favor separation, but it is not an automatic verdict. The source chooses consolidation for all-or-nothing registration and mitigates concerns with multilevel access controls.`
       },
       {
         q: `Which force is a Granularity Integrator?`,
@@ -1756,8 +1771,8 @@ const CONCEPTS = [
     plain: `When multiple services need common logic, architects choose from four code-reuse techniques: Code Replication (copy-paste, zero coupling), Shared Library (compile-time coupling), Shared Service (runtime coupling), and Sidecars/Service Mesh (orthogonal operational reuse). Each trades change control against runtime coupling.`,
     diagramType: `reuse_spectrum`,
     diagramCitation: `Recreated from Fig. 8-3 & 8-4, pp. 220–222`,
-    sysops: `Ticket Creation, Assignment, and Completion share ticketing DB logic (p. 245); Taylen proposes a Shared Data Service, prompting Skyler to test its runtime coupling trade-offs.`,
-    misconception: `“DRY (Don’t Repeat Yourself) means never duplicate code across services.” Duplicating volatile or trivial helper code across bounded contexts is often better than creating brittle shared-library or shared-service coupling.`,
+    sysops: `Ticket operations share a ticket-data DLL. Sysops inspects its stable exposed contract and change history before retaining the library; each service instance still has its own pool and adoption obligations.`,
+    misconception: `“DRY means every context must use one shared model.” Static helpers or intentionally divergent domain models can be copied; volatile shared rules can instead multiply coordinated repair work.`,
     significance: `Clarifies compile-time vs. runtime coupling and introduces Orthogonal Coupling—separating infrastructure concerns (logging, observability) into sidecars.`,
     deeperHtml: `
       <table class="tradeoff-table">
@@ -1773,9 +1788,9 @@ const CONCEPTS = [
     quiz: [
       {
         q: `What is the primary risk of a coarse-grained Shared Library (Fig. 8-4, p. 222)?`,
-        opts: [`Runtime network hops`, `Changing one class forces unnecessary retesting and redeployment of all consuming services`, `No version control`],
+        opts: [`Runtime network hops`, `Adopting a changed coarse library can broaden verification and upgrade scope`, `No version control`],
         ans: 1,
-        exp: `Coarse-grained shared libraries couple every consumer to unrelated changes at compile/deployment time.`
+        exp: `Coarse artifacts can broaden adoption and verification scope. Publishing does not replace deployed pinned binaries; deprecation or critical fixes can later require adoption.`
       },
       {
         q: `What does Orthogonal Coupling refer to in Ch. 8?`,
@@ -1790,16 +1805,16 @@ const CONCEPTS = [
     themeId: `t4`,
     title: `Data Ownership & Joint Ownership Resolution`,
     pages: `Ch. 9 (pp. 249–282)`,
-    plain: `The golden rule of data ownership: the service that writes to a table owns it. Single ownership is easy; Common ownership (many writers, e.g., Audit) uses a dedicated owner service + async queue; Joint ownership (two domain writers) is resolved via Table Split, Delegate, Service Consolidation, or Data Domain.`,
+    plain: `Start ownership with write responsibility, then validate lifecycle and business invariants. Common data such as Audit can have an owner receiving persisted asynchronous writes; confirmations need an explicit response protocol. Joint writes can be resolved by table splitting, delegation, consolidation or a deliberately shared data domain.`,
     diagramType: `ownership_resolution`,
     diagramCitation: `Recreated from Fig. 9-3, 9-5 & 9-18, pp. 251–273`,
-    sysops: `Both Catalog and Inventory services write to the Product table (Joint Ownership). Sysops Squad chooses the Delegate technique—assigning single ownership to Catalog while Inventory sends update requests (Fig. 9-10, p. 262).`,
+    sysops: `In the actual Sysops case, completion carries expert/time so Survey owns survey writes. User Management owns expert profiles even though Assignment frequently reads them. Catalog/Inventory delegation is a separate generic example.`,
     misconception: `“Background database sync jobs are a clean way to reconcile split tables.” Background sync duplicates business rules, creates stale windows, and couples schema changes to external scripts.`,
-    significance: `Eliminates ambiguous table ownership—the #1 cause of broken schemas and race conditions in distributed systems.`,
+    significance: `Makes write responsibility and cross-service invariant/recovery obligations explicit.`,
     deeperHtml: `
       <p><strong>Resolving Joint Ownership (4 Techniques, Ch. 9):</strong></p>
       <ul>
-        <li><strong>Table Split:</strong> Divide columns into separate tables owned by each service (forces CAP trade-off: Availability vs. Consistency on sync, p. 255).</li>
+        <li><strong>Table Split:</strong> Divide ownership and define related-update convergence, backfill, deletion and behavior during network partitions.</li>
         <li><strong>Delegate:</strong> One service owns the table; the other sends write requests via sync/async API.</li>
         <li><strong>Service Consolidation:</strong> Merge the two services back into one (preserves ACID, reduces fault isolation — Table 9-4, p. 261).</li>
         <li><strong>Data Domain:</strong> Keep tables in a shared schema bounded context accessible to both services.</li>
@@ -1814,10 +1829,10 @@ const CONCEPTS = [
         exp: `Write operations determine ownership (Ch. 9, p. 250).`
       },
       {
-        q: `How did Sysops Squad resolve Joint Ownership of the Product table between Catalog and Inventory (Fig. 9-10)?`,
-        opts: [`Delegate technique (Catalog owns Product; Inventory sends update requests)`, `Deleted the Inventory service`, `Used a cron job`],
+        q: `Which service owns expert profiles in the Sysops case despite frequent Assignment reads?`,
+        opts: [`User Management`, `Assignment because it reads most often`, `Every reader jointly`],
         ans: 0,
-        exp: `Fig. 9-10 (p. 262) shows choosing the Delegate technique to preserve single write ownership.`
+        exp: `Ownership follows write responsibility and the domain workflow, not read frequency. User Management owns profiles; Survey owns its survey records.`
       }
     ]
   },
@@ -1826,7 +1841,7 @@ const CONCEPTS = [
     themeId: `t4`,
     title: `Distributed Data Access Patterns`,
     pages: `Ch. 10 (pp. 284–294)`,
-    plain: `Once tables are owned by separate services, simple SQL joins disappear. To read data a service doesn’t own, choose among four patterns: Interservice Communication (ask owner via API), Column Schema Replication (duplicate read columns), Replicated Caching (in-memory sync across services), or Data Domain (shared schema).`,
+    plain: `Cross-owner reads require a designed path; local joins within a domain can remain. Compare owner calls, replicated columns, replicated local caches and a shared data domain. Each changes freshness, latency, lifecycle, recovery and shared-failure obligations.`,
     diagramType: `data_access_matrix`,
     diagramCitation: `Recreated from Fig. 10-1, 10-6 & 10-8, pp. 284–293`,
     sysops: `Wishlist Service needs product descriptions owned by Catalog Service (Fig. 10-1, p. 284). Depending on latency, consistency, and data volume, each of the 4 patterns fits a different constraint profile.`,
@@ -1854,7 +1869,7 @@ const CONCEPTS = [
         q: `What is the main drawback of the Data Domain read pattern (Fig. 10-8, p. 293)?`,
         opts: [`High network latency`, `Broader bounded context means schema changes require multi-service coordination`, `No SQL support`],
         ans: 1,
-        exp: `Sharing a schema gives great SQL performance and decoupling at runtime, but broadens the bounded context for schema changes.`
+        exp: `Sharing a schema preserves local SQL relationships but retains shared schema, permission and database failure coupling. It removes some remote owner calls, not all runtime dependencies or performance costs.`
       }
     ]
   },
@@ -1865,7 +1880,7 @@ const CONCEPTS = [
     themeId: `t5`,
     title: `Orchestration vs. Choreography Workflows`,
     pages: `Ch. 11 (pp. 295–320)`,
-    plain: `Distributed workflows can be coordinated by a central mediator (Orchestration) or by services reacting directly to one another (Choreography). Orchestration centralizes state and simplifies error recovery; choreography maximizes responsiveness, scalability, and decoupling—at the cost of distributed state and complex error handling.`,
+    plain: `Orchestration centralizes workflow state and recovery; choreography distributes these responsibilities among participants. Both can mix transport modes and obtain status through a designed strategy. Performance depends on actual critical paths, capacity and state-query costs—not the coordination label alone.`,
     diagramType: `orch_vs_choreo`,
     diagramCitation: `Recreated from Fig. 11-2 & 11-13, pp. 296, 318`,
     sysops: `For the Sysops Squad ticket workflow, Addison and Logan compare a Ticket Orchestrator against choreographed services, noting state can be queried or passed via stamp coupling (Table 11-7, p. 319).`,
@@ -1890,10 +1905,10 @@ const CONCEPTS = [
         exp: `Ch. 11 & 12 emphasize a proportional relationship between workflow complexity and the value of an orchestrator.`
       },
       {
-        q: `What are the top advantages of Choreography over Orchestration?`,
-        opts: [`Centralized state and easy rollback`, `Higher responsiveness, scalability, fault tolerance, and service decoupling`, `Fewer network messages`],
+        q: `What potential benefit does choreography trade against distributed state and recovery obligations?`,
+        opts: [`Automatic centralized state and rollback`, `Less central coordination, with performance dependent on the actual workflow`, `A guarantee of fewer network messages`],
         ans: 1,
-        exp: `Removing the mediator boosts scalability, responsiveness, and decoupling, trading away simple state management and error recovery (p. 318).`
+        exp: `Distributed coordination can reduce a central dependency but adds state/recovery work. Serial steps, brokers and queries can bottleneck; orchestrators can also parallelize or replicate.`
       }
     ]
   },
@@ -1902,11 +1917,11 @@ const CONCEPTS = [
     themeId: `t5`,
     title: `3D Dynamic Coupling Cube & The 8 Transactional Sagas`,
     pages: `Ch. 12 (pp. 320–364)`,
-    plain: `Combining the 3 dimensions of Dynamic Coupling—Communication (Sync/Async), Consistency (Atomic/Eventual), and Coordination (Orchestrated/Choreographed)—yields 8 named Saga patterns. Saga State Machines let orchestrators track progress and recover gracefully instead of relying on brittle distributed atomic transactions.`,
+    plain: `Communication, consistency intent and coordination yield eight named combinations. State machines record legal workflow transitions and unfinished recovery. Conventional sagas use local transactions and business compensation; the “atomic” label does not implement global ACID.`,
     diagramType: `saga_cube`,
     diagramCitation: `Recreated from Fig. 12-1, 12-3, 12-8 & 12-10, pp. 320–348`,
-    sysops: `Sysops Squad models the ticket lifecycle as a Saga State Machine (START → CREATED → ASSIGNED → ACCEPTED → COMPLETED/REASSIGN → CLOSED, Table 12-10, p. 358) so experts aren’t blocked if survey delivery fails.`,
-    misconception: `“Sagas always mean synchronous 2-phase commit or Epic Saga (sao).” Epic Saga mimics a monolith’s ACID feel but suffers the worst scalability bottlenecks; Parallel (aeo) and Anthology (aec) often yield far better trade-offs.`,
+    sysops: `The source ticket state machine includes reassignment, waiting/acknowledgement and NO_SURVEY. Completed repair can remain valid while a survey obligation is repaired forward.`,
+    misconception: `“A saga is two-phase commit or guaranteed global rollback.” Compensation cannot erase every prior effect, and neither transport nor coordination supplies atomic isolation.`,
     significance: `Gives teams a precise vocabulary (sao, sac, seo, sec, aao, aac, aeo, aec) to stop arguing vaguely about “async sagas” and evaluate exact trade-offs.`,
     deeperHtml: `
       <p><strong>The 8 Transactional Saga Patterns (Table 12-1, p. 325):</strong></p>
@@ -1984,7 +1999,7 @@ const CONCEPTS = [
     plain: `Operational databases cannot handle heavy analytical aggregations, yet centralized Data Warehouses and Data Lakes create organizational bottlenecks. Data Mesh decentralizes analytical data using 4 principles—treating each domain’s analytical output as an autonomous Data Product Quantum (DPQ).`,
     diagramType: `data_mesh`,
     diagramCitation: `Recreated from Fig. 14-4, p. 408`,
-    sysops: `Dana and Logan write an ADR & fitness function guaranteeing Sysops Squad’s Expert Supply DPQ emits either an entire day’s complete traffic data or none—never misleading partial data (p. 396).`,
+    sysops: `The source ADR exempts incomplete days from snapshots feeding Expert Supply. Its gap heuristic assumes normal traffic; frequent excluded days can bias trends. This is a source-snapshot policy, not a universal output guarantee.`,
     misconception: `“Data Mesh is just buying a new cloud data lake tool.” Data Mesh is primarily an organizational and architectural paradigm shifting ownership back to domain teams.`,
     significance: `Completes the Architecture Quantum concept by applying quantum thinking (code + data + metadata + contracts) to analytical data.`,
     deeperHtml: `
@@ -1999,10 +2014,10 @@ const CONCEPTS = [
     `,
     quiz: [
       {
-        q: `Why did Sysops Squad create an ADR requiring Expert Supply DPQ to emit an entire day’s data or none (p. 396)?`,
-        opts: [`To save disk space`, `Incomplete daily data falsely looks like lower customer traffic; no data is better than misleading partial data`, `To slow down ETL`],
+        q: `Why does the source-snapshot ADR exempt incomplete days from Expert Supply inputs?`,
+        opts: [`To save disk space`, `Partial data can mislead trends, while frequent exclusions must also be assessed for bias`, `To guarantee completeness from count equality alone`],
         ans: 1,
-        exp: `Dana explains (p. 396) that partial data distorts traffic trends, so completeness is enforced by an ADR and fitness function.`
+        exp: `The policy avoids silently treating partial observations as complete. The one-minute gap heuristic assumes usual traffic and exclusions can bias the retained population.`
       },
       {
         q: `Which four principles define Data Mesh?`,
@@ -2017,7 +2032,7 @@ const CONCEPTS = [
     themeId: `t6`,
     title: `The 3-Step Trade-Off Decision Loop`,
     pages: `Ch. 15 (pp. 401–435)`,
-    plain: `Mastering trade-offs requires a repeatable method: (1) Find the entangled dimensions (what breaks when you pull on one force?), (2) Analyze the trade-offs by modeling concrete domain scenarios (not abstract opinions), and (3) Decide, document with ADRs, and lock in guardrails with fitness functions.`,
+    plain: `Mastering trade-offs requires a repeatable method: (1) Find entangled dimensions, (2) Analyze their coupling, and (3) Assess change impact in concrete domain scenarios. Then decide provisionally, record the rationale and accepted costs in an ADR, and govern the relevant characteristics.`,
     diagramType: `tradeoff_loop`,
     diagramCitation: `Recreated from Fig. 15-2 & 15-8, pp. 409, 430`,
     sysops: `Modeling 3 payment service scenarios (Fig. 15-8, p. 409) reveals the true trade-off isn’t “microservices vs monolith”—it is Performance & Consistency (single payment service) vs. Extensibility & Agility (separate services).`,
@@ -2027,8 +2042,8 @@ const CONCEPTS = [
       <p><strong>The 3-Step Trade-Off Loop (Ch. 15):</strong></p>
       <ol>
         <li><strong>Find Entangled Dimensions:</strong> Spot qualitative vs. quantitative clashes (e.g., Communication × Consistency × Coordination, p. 401).</li>
-        <li><strong>Analyze Trade-Offs via Concrete Scenarios:</strong> Build MECE scenario models (e.g., Scenario 1, 2, 3 in Payment processing, Fig. 15-8, p. 409) and score architectural characteristics side by side. Avoid out-of-context hype!</li>
-        <li><strong>Decide, Document &amp; Govern:</strong> Select the least-worst option, write an ADR explaining <em>why</em>, and add a fitness function to alert when assumptions change.</li>
+        <li><strong>Analyze Coupling:</strong> Assess static dependencies and communication, consistency and coordination requirements.</li>
+        <li><strong>Assess Change Impact:</strong> Compare feasible alternatives against scoped domain and failure scenarios. Then select provisionally, record an ADR and use fitness assessments to detect changed assumptions.</li>
       </ol>
     `,
     quiz: [
@@ -2039,7 +2054,7 @@ const CONCEPTS = [
         exp: `p. 409 explicitly states modeling the three scenarios revealed the real choice: performance/consistency vs. extensibility/agility.`
       },
       {
-        q: `What should always follow selecting the least-worst option in Step 3?`,
+        q: `What should follow selecting a contextual trade-off after assessing change impact?`,
         opts: [`Documenting an ADR and creating fitness functions`, `Deleting old tests`, `Freezing the codebase forever`],
         ans: 0,
         exp: `ADRs preserve context and rationale while fitness functions govern the chosen trade-off over time.`
@@ -2792,14 +2807,14 @@ function buildInteractiveDiagram(concept) {
 
     case `saga_cube`: {
       const sagas = {
-        sao: { name: `Epic Saga (sao)`, dims: `Sync · Atomic · Orchestrated`, cx: 215, cy: 130, note: `Familiar monolithic transaction feel, but suffers severe scalability and availability bottlenecks.` },
-        sac: { name: `Phone Tag Saga (sac)`, dims: `Sync · Atomic · Choreographed`, cx: 215, cy: 50, note: `High coupling without a coordinator; very fragile under failure.` },
+        sao: { name: `Epic Saga (sao)`, dims: `Sync · Atomic · Orchestrated`, cx: 215, cy: 130, note: `The source rates coupling very high and scale very low in its scenario. Atomic intent still requires an appropriate protocol; the label is not a guarantee.` },
+        sac: { name: `Phone Tag Saga (sac)`, dims: `Sync · Atomic · Choreographed`, cx: 215, cy: 50, note: `Distributed coordination adds recovery ownership. The source rates coupling and complexity high; real failure handling must be designed.` },
         seo: { name: `Fairy Tale Saga (seo)`, dims: `Sync · Eventual · Orchestrated`, cx: 365, cy: 130, note: `Synchronous client response with eventual consistency managed by an orchestrator.` },
         sec: { name: `Time Travel Saga (sec)`, dims: `Sync · Eventual · Choreographed`, cx: 365, cy: 50, note: `Linear Pipes & Filters flow (Fig. 12-10); works for simple high-throughput ingestion.` },
-        aao: { name: `Fantasy Fiction Saga (aao)`, dims: `Async · Atomic · Orchestrated`, cx: 270, cy: 165, note: `Combines async transport with strict atomic lockstep; rarely practical.` },
-        aac: { name: `Horror Story Saga (aac)`, dims: `Async · Atomic · Choreographed`, cx: 270, cy: 85, note: `Worst combination for debugging—avoid unless strictly forced.` },
-        aeo: { name: `Parallel Saga (aeo)`, dims: `Async · Eventual · Orchestrated`, cx: 420, cy: 165, note: `High scale, high responsiveness, low coupling, and clean orchestration for complex workflows (p. 348).` },
-        aec: { name: `Anthology Saga (aec)`, dims: `Async · Eventual · Choreographed`, cx: 420, cy: 85, note: `Exact opposite of Epic Saga—lowest possible coupling for simple high-scale flows (p. 349).` }
+        aao: { name: `Fantasy Fiction Saga (aao)`, dims: `Async · Atomic · Orchestrated`, cx: 270, cy: 165, note: `Async transport with atomic intent adds concurrent mediator-state and recovery obligations. It does not provide atomicity by itself.` },
+        aac: { name: `Horror Story Saga (aac)`, dims: `Async · Atomic · Choreographed`, cx: 270, cy: 85, note: `The source rates complexity very high for distributed concurrent recovery. Evaluate the actual domain rather than treating the name as a universal prohibition.` },
+        aeo: { name: `Parallel Saga (aeo)`, dims: `Async · Eventual · Orchestrated`, cx: 420, cy: 165, note: `The source rates scale and responsiveness high for this assumed workflow; orchestration centralizes recovery. These are qualitative judgments, not benchmarks.` },
+        aec: { name: `Anthology Saga (aec)`, dims: `Async · Eventual · Choreographed`, cx: 420, cy: 85, note: `The source rates coupling very low for its event pipeline, while complexity remains high. Recovery and capacity dependencies still need design.` }
       };
       const cur = sagas[ds.sagaCode] || sagas.aeo;
       return `
@@ -2916,9 +2931,9 @@ function buildInteractiveDiagram(concept) {
 
     case `tradeoff_loop`: {
       const steps = [
-        { name: `1. Find Entangled Dimensions`, desc: `Identify which forces collide (e.g., Communication × Consistency × Coordination, p. 401).` },
-        { name: `2. Model & Analyze Scenarios`, desc: `Build concrete domain scenarios (like Payment Scenarios 1–3, Fig. 15-8) rather than arguing in the abstract.` },
-        { name: `3. Decide, ADR & Govern`, desc: `Pick the least worst trade-off, log an ADR with rationale, and add CI/CD fitness functions to protect it.` }
+        { name: `1. Find Entangled Parts`, desc: `Identify business constraints and the dimensions that change together.` },
+        { name: `2. Analyze Coupling`, desc: `Inspect structural dependencies and communication, consistency and coordination requirements.` },
+        { name: `3. Assess Change Impact`, desc: `Compare concrete domain and failure scenarios. Then record a provisional decision, accepted costs and fitness assessments.` }
       ];
       const idx = Number(ds.loopStep) || 0;
       return `
@@ -3407,7 +3422,7 @@ window.Guide = (() => {
     next.visited = [...new Set(saved.visited.filter(id => CONCEPTS.some(c => c.id === id)))];
     if (next.visited.length !== new Set(saved.visited).size) throw new Error('Unknown saved lesson');
     for (const [key, answer] of Object.entries(saved.quizAnswers)) {
-      const match = key.match(/^(c\d_\d)_(\d+)$/);
+      const match = key.match(/^(c\d+_\d+)_(\d+)$/);
       const lesson = match && CONCEPTS.find(c => c.id === match[1]);
       const question = lesson?.quiz[Number(match[2])];
       if (!question || !Number.isInteger(answer) || answer < 0 || answer >= question.opts.length) throw new Error('Invalid saved quiz answer');
@@ -3435,6 +3450,7 @@ window.Guide = (() => {
       }
       if (['none','pending','failed','done'].includes(saved.diagramState.sagaRecovery)) next.diagramState.sagaRecovery=saved.diagramState.sagaRecovery;
       if (Array.isArray(saved.diagramState.granularityActive)) next.diagramState.granularityActive = [...new Set(saved.diagramState.granularityActive.filter(x => ['scope','vol','scale','fault','sec','ext','tx','chor','shared','rel'].includes(x)))];
+      if (saved.diagramState.bookModels !== undefined) next.diagramState.bookModels = BookStudy.validateModels(saved.diagramState.bookModels);
     }
     return next;
   }
@@ -3628,7 +3644,7 @@ window.Guide = (() => {
     c('c2_1').quiz[1].exp = 'The schematic illustrates clean boundaries that make changing or separating responsibilities safer. It is an editorial illustration, not a verified reproduction of a book figure.';
     c('c2_2').plain = 'Inspect component structure, cohesion, tests and dependencies before selecting component-based decomposition or tactical forking. Instability, abstractness and distance from the main sequence are diagnostic evidence—not sufficient criteria for a rewrite.';
     c('c2_3').deeperHtml = c('c2_3').deeperHtml.replace('locate oversized “god” components (>10% of codebase)','review disproportionately large components (the supplied 10% example is not a universal limit)');
-    c('c3_2').plain = 'Make data boundaries explicit before moving physical databases. The supplied materials use slightly different five-step summaries; this guide aligns them as analyze domains, assign tables, isolate domain connections and remove cross-domain SQL dependencies, move schemas to separate servers, then switch traffic and retire shared paths.';
+    c('c3_2').plain = 'Make data boundaries explicit before moving physical databases. Discover data domains, assign schemas, restrict domain connections and resolve crossing SQL, move schemas to separate servers, then switch traffic and retire old paths. Keep internal invariants and plan validation, cutover and recovery.';
     c('c3_2').deeperHtml += '<p>Plan replication correctness, cutover, rollback and data validation explicitly; zero downtime is not guaranteed by following these steps.</p>';
     c('c4_1').plain = c('c4_1').plain.replace('zero coupling','no shared code dependency');
     c('c4_2').deeperHtml = c('c4_2').deeperHtml.replace('forces CAP trade-off: Availability vs. Consistency on sync, p. 255','requires explicit consistency and availability behavior during a network partition');
@@ -3639,9 +3655,7 @@ window.Guide = (() => {
     c('c6_1').plain = 'Service contracts express structural and behavioral expectations. Strictness depends on schema, validation and compatibility rules—not on JSON versus binary encoding alone. Consumer-driven contracts test the interactions consumers use; passing oversized domain objects can still create stamp coupling.';
     c('c6_1').deeperHtml = '<ul><li><strong>Explicit schemas:</strong> gRPC/Protobuf and GraphQL are typed; JSON can also be validated against a schema.</li><li><strong>Evolution:</strong> Protobuf permits compatible additions. Preserve field numbers and reserve deleted numbers; business semantics still need tests.</li><li><strong>Consumer-driven contracts:</strong> Consumer tests exercise requests and expected responses against a mock. Provider verification replays the interactions against the real provider in controlled states.</li><li><strong>Stamp coupling:</strong> A consumer depends on part of a larger data structure. Oversized payloads obscure those dependencies regardless of format.</li></ul>';
     c('c6_2').plain = c('c6_2').plain.replace('Operational databases cannot handle heavy analytical aggregations','Heavy analytical aggregations can contend with transactional workloads').replace('yet centralized Data Warehouses and Data Lakes create organizational bottlenecks','and centralized analytical ownership can become an organizational bottleneck');
-    for (const lesson of CONCEPTS) {
-      lesson.diagramCitation = `Supplied reference, unverified: ${lesson.diagramCitation.replace('Recreated from ','')}`;
-    }
+    for (const lesson of CONCEPTS) lesson.diagramCitation = `${lesson.bookChapter?'PDF-audited chapter companion':'Original study model'} · supplied PDF, ${lesson.pages}`;
     const quantum=c('c1_3');
     quantum.quiz[0].q = 'In the simplified mediator topology shown here, which dependency prevents independent data evolution?';
     quantum.quiz[0].opts = ['The shared operational store and coordinated deployment dependencies','The mere use of event messages','The number of services alone'];
@@ -3657,7 +3671,7 @@ window.Guide = (() => {
       getConceptsForTheme(t.id).forEach(c=>{
         const concept={id:c.id,kind:'concept',title:c.title,description:c.plain,meta:c.pages.replace(/\s*\(.*$/,''),lesson:c.id,color:t.colorVar,parent:t.id,children:[]};
         themeNode.children.push(concept); nodes.set(c.id,concept);
-        ideaData[c.id].forEach(([title,description],i)=>{
+        (ideaData[c.id] || c.ideas).forEach(([title,description],i)=>{
           const idea={id:`${c.id}-idea-${i+1}`,kind:'idea',title,description,lesson:c.id,parent:c.id,color:t.colorVar,children:[]};
           concept.children.push(idea); nodes.set(idea.id,idea);
         });
@@ -3902,7 +3916,8 @@ window.Guide = (() => {
     }
     if(appState.level===0) {
       const panel=document.querySelector('#main-stage .roadmap-panel');
-      panel.insertAdjacentHTML('afterbegin','<div class="action-row"><button type="button" class="btn btn-gold" onclick="Guide.show(\'map\')">Explore the mind map</button><button type="button" class="btn" onclick="Guide.show(\'atlas\')">Browse all 21 diagrams</button></div>');
+      panel.insertAdjacentHTML('afterbegin',`<div class="action-row"><button type="button" class="btn btn-gold" onclick="Guide.show('map')">Explore the mind map</button><button type="button" class="btn" onclick="Guide.show('atlas')">Browse all ${Atlas.FIGURES.length} diagrams</button></div>`);
+      panel.insertAdjacentHTML('beforeend',BookStudy.coverageMarkup());
       panel.insertAdjacentHTML('beforeend',`<div class="lesson-search"><label class="field-label" for="lesson-search">Find a lesson or practice</label><input class="text-input" id="lesson-search" type="search" placeholder="Search e.g. compensation, ownership, flatten..." oninput="Guide.searchLessons(this.value)"><ul class="search-results" id="lesson-results" aria-live="polite"></ul></div>`);
     }
     document.querySelectorAll('.mode-btn').forEach(button=>button.setAttribute('aria-pressed',String(button.classList.contains('active'))));
@@ -3910,7 +3925,7 @@ window.Guide = (() => {
   function searchLessons(query) {
     const value=query.trim().toLowerCase(),list=document.getElementById('lesson-results');
     if(!value) {list.replaceChildren();return;}
-    const found=CONCEPTS.filter(c=>`${c.title} ${c.plain} ${c.pages} ${ideaData[c.id].flat().join(' ')}`.toLowerCase().includes(value));
+    const found=CONCEPTS.filter(c=>`${c.title} ${c.plain} ${c.pages} ${(ideaData[c.id] || c.ideas).flat().join(' ')} ${c.deeperHtml}`.toLowerCase().includes(value));
     list.innerHTML=found.length?found.map(c=>`<li><button class="btn" type="button" onclick="Guide.lesson('${c.id}')">${escapeHtml(c.title)}</button></li>`).join(''):'<li>No lessons match. Try a broader architectural term.</li>';
   }
   function toggleTheme() {
@@ -4709,6 +4724,7 @@ window.Atlas = (() => {
     function renderDecompositionTree() {
       const comp = state.fig4_1_branch === `component`;
       return `
+        <p><strong>Prerequisites:</strong> Modularity must be justified and migration feasible. Either early negative answer retains the monolith. Only then ask whether components are definable.</p>
         <div class="viz-toolbar">
           <button type="button" class="viz-tab ${comp ? `is-active` : ``}" onclick="Atlas.setFig4_1('component')">Component-Based Path</button>
           <button type="button" class="viz-tab ${!comp ? `is-active` : ``}" onclick="Atlas.setFig4_1('fork')">Tactical Forking Path</button>
@@ -4719,7 +4735,7 @@ window.Atlas = (() => {
           <text x="92" y="114" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Metrics &amp; Coupling</text>
 
           <polygon points="245,56 325,101 245,146 165,101" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.5" transform="translate(30,0)"/>
-          <text x="275" y="104" text-anchor="middle" fill="var(--on-surface)" font-size="11" font-weight="600">Decomposable?</text>
+          <text x="275" y="104" text-anchor="middle" fill="var(--on-surface)" font-size="10" font-weight="600">Components defined?</text>
           <line x1="165" y1="101" x2="195" y2="101" stroke="var(--outline)" stroke-width="2"/>
 
           <!-- Yes -> Component-based -->
@@ -4736,7 +4752,7 @@ window.Atlas = (() => {
         </svg>
         <div class="hotspot-readout">
           <span class="hotspot-readout-label">${comp ? `Chosen for Sysops Squad: Component-Based` : `Alternative: Tactical Forking`}</span>
-          <span>${comp ? `Provides a safer, controlled incremental migration while teams collaboratively uncover component and domain boundaries.` : `Allows teams to start deleting code immediately with zero up-front analysis, at the cost of duplicated code and split-team coordination.`}</span>
+          <span>${comp ? `Feasible migration with recognizable components supports component-based extraction; cohesion, tests and data evidence still matter.` : `Feasible migration without definable components can justify forking. Choose targets and teams, preserve dependency closure and accept duplicate repair work.`}</span>
         </div>
       `;
     }
@@ -4919,7 +4935,7 @@ window.Atlas = (() => {
     }
     function renderReuseSpectrum() {
       const stages = {
-        replication: { title: `Code Replication`, desc: `Zero dependency coupling; teams own copies independently. Best for volatile/trivial logic, risky for critical business rules.` },
+        replication: { title: `Code Replication`, desc: `No shared code artifact; teams own copies independently. Static helpers or intentionally divergent contexts can suit copies, while volatile rules multiply coordinated repair work.` },
         library: { title: `Shared Library (Compile-Time)`, desc: `Simple dependency management, but coarse-grained JAR/DLLs force unnecessary retesting and version lockstep across services.` },
         service: { title: `Shared Service (Runtime)`, desc: `Supports polyglot stacks and independent versioning, at the cost of network latency, scalability bottlenecks, and fault coupling.` },
         sidecar: { title: `Sidecars &amp; Service Mesh`, desc: `Co-locates orthogonal infrastructure reuse (logging, security, observability) alongside services in separate runtime containers.` }
@@ -5120,14 +5136,14 @@ window.Atlas = (() => {
     }
     function renderSagasMatrix() {
       const sagas = [
-        [`sao`, `Epic`, `Sync · Atomic · Orch`, `Low`, `High`, `Low`],
-        [`sac`, `Phone Tag`, `Sync · Atomic · Chor`, `Med`, `High`, `Med`],
-        [`seo`, `Fairy Tale`, `Sync · Eventual · Orch`, `Med`, `Med`, `Med`],
-        [`sec`, `Time Travel`, `Sync · Eventual · Chor`, `Med`, `High`, `Med`],
-        [`aao`, `Fantasy Fiction`, `Async · Atomic · Orch`, `Med`, `Low`, `Med`],
-        [`aac`, `Horror Story`, `Async · Atomic · Chor`, `High`, `Low`, `High`],
-        [`aeo`, `Parallel`, `Async · Eventual · Orch`, `Low`, `Low`, `High`],
-        [`aec`, `Anthology`, `Async · Eventual · Chor`, `Lowest`, `High`, `Highest`]
+        [`sao`, `Epic`, `Sync · Atomic · Orch`, `Very high`, `Low`, `Low`, `Very low`],
+        [`sac`, `Phone Tag`, `Sync · Atomic · Chor`, `High`, `High`, `Low`, `Low`],
+        [`seo`, `Fairy Tale`, `Sync · Eventual · Orch`, `High`, `Very low`, `Medium`, `High`],
+        [`sec`, `Time Travel`, `Sync · Eventual · Chor`, `Medium`, `Low`, `Medium`, `High`],
+        [`aao`, `Fantasy Fiction`, `Async · Atomic · Orch`, `High`, `High`, `Low`, `Low`],
+        [`aac`, `Horror Story`, `Async · Atomic · Chor`, `Medium`, `Very high`, `Low`, `Medium`],
+        [`aeo`, `Parallel`, `Async · Eventual · Orch`, `Low`, `Low`, `High`, `High`],
+        [`aec`, `Anthology`, `Async · Eventual · Chor`, `Very low`, `High`, `High`, `Very high`]
       ];
       return `
         <table class="arch-table">
@@ -5138,22 +5154,24 @@ window.Atlas = (() => {
               <th>Axes</th>
               <th>Coupling</th>
               <th>Complexity</th>
+              <th>Response / Availability</th>
               <th>Scale</th>
             </tr>
           </thead>
           <tbody>
-            ${sagas.map(([k, name, axes, coup, comp, scale]) => `
+            ${sagas.map(([k, name, axes, coup, comp, response, scale]) => `
               <tr class="${state.fig12_8_saga === k ? `is-highlighted` : ``}" style="cursor:pointer;" onclick="Atlas.setFig12_8('${k}')">
                 <td><code>${k}</code></td>
                 <td><strong>${name}</strong></td>
                 <td>${axes}</td>
                 <td>${coup}</td>
                 <td>${comp}</td>
+                <td>${response}</td>
                 <td>${scale}</td>
               </tr>
             `).join(``)}
           </tbody>
-        </table>
+        </table><p class="model-note">Verified author ratings from the supplied chapter 12 tables, pp. 329, 333, 336, 339, 342, 345, 348 and 351. Qualitative judgments, not performance benchmarks or guarantees.</p>
       `;
     }
 
@@ -5365,7 +5383,7 @@ window.Atlas = (() => {
       shown=true;
       document.getElementById('atlas-pane').innerHTML=`
         <div class="study-section-heading"><div><h2 id="atlas-title" tabindex="-1">All diagrams</h2>
-        <p class="study-description">All 21 supplied chapter models, with live controls and linked lessons. Enlarge a model for readable detail; diagrams can scroll horizontally without moving the page.</p></div></div>
+        <p class="study-description">${FIGURES.length} chapter models: 21 preserved gallery models and ${FIGURES.length-21} source-audited additions. Enlarge a model for readable detail; diagrams can scroll horizontally without moving the page.</p></div></div>
         <div class="atlas-controls">
           <div><label class="field-label" for="atlas-search">Search models and practices</label><input id="atlas-search" class="text-input" type="search" maxlength="500" placeholder="Try quantum, saga, ownership..." oninput="Atlas.filter()"></div>
           <div><label class="field-label" for="atlas-chapter">Chapter</label><select id="atlas-chapter" onchange="Atlas.filter()"><option value="0">All 15 chapters</option>${CHAPTERS.map(c=>`<option value="${c.num}">${c.num}. ${esc(c.title)}</option>`).join('')}</select></div>
@@ -5396,7 +5414,8 @@ window.Atlas = (() => {
         `${f.title} ${f.keywords} ${f.tradeoff} ${f.annotations.map(a=>a.title+' '+a.text).join(' ')} ${CHAPTERS.find(c=>c.num===f.chapter).title}`.toLowerCase().includes(state.searchQuery.trim().toLowerCase()));
     }
     function sourceNote(fig) {
-      return `<details class="atlas-source"><summary>Source &amp; reference limits</summary><p>Supplied gallery entry <code>${fig.id}</code> · ${esc(fig.ref)}. Page and figure numbers are inherited, unverified cross-references; this is a study model, not an exact reproduction.</p></details>`;
+      if (fig.bookModel) return `<details class="atlas-source"><summary>Source &amp; model assumptions</summary><p>Original teaching model based on the supplied first-edition PDF, chapter ${fig.chapter}, ${esc(fig.ref)}. It illustrates the mechanism; it does not reproduce a book figure or measure a production system.</p></details>`;
+      return `<details class="atlas-source"><summary>Source &amp; reference limits</summary><p>Preserved gallery ID <code>${fig.id}</code> · ${esc(fig.ref)}. The ID identifies the imported model, not a matching source figure. Underlying chapter concepts were audited; the diagram is an original study adaptation, not an exact reproduction.</p></details>`;
     }
     function lessonLinks(fig) {
       return `<div class="action-row">${lessonMapping[fig.id].map(id=>`<button class="btn" type="button" onclick="Atlas.close();Guide.lesson('${id}','atlas')">Open lesson: ${esc(getConcept(id).title)}</button>`).join('')}</div>`;
@@ -5411,7 +5430,7 @@ window.Atlas = (() => {
           <div class="atlas-model" id="atlas-model-${fig.id}">${modelMarkup(fig,'card')}</div>
           <div class="atlas-context"><p><strong>Trade-off:</strong> ${esc(fig.tradeoff)}</p><p><strong>Watch out:</strong> ${esc(fig.watchout)}</p></div>
           ${lessonLinks(fig)}${sourceNote(fig)}
-        </article>`).join(''):'<div class="atlas-empty"><h3>No matching diagrams</h3><p>Chapter, topic and search filters are combined. Clear them to see all 21 models.</p><button class="btn btn-primary" type="button" onclick="Atlas.reset()">Reset all filters</button></div>';
+        </article>`).join(''):`<div class="atlas-empty"><h3>No matching diagrams</h3><p>Chapter, topic and search filters are combined. Clear them to see all ${FIGURES.length} models.</p><button class="btn btn-primary" type="button" onclick="Atlas.reset()">Reset all filters</button></div>`;
       Guide.prepareModel(grid);
     }
     function modelMarkup(fig,location) {
@@ -5435,7 +5454,7 @@ window.Atlas = (() => {
       })[state.fig10_6_row]+'</span></div>';
       const template=document.createElement('template');template.innerHTML=html;
       const root=template.content;
-      const [stateKey,setter]=controls[fig.id];
+      const [stateKey,setter]=controls[fig.id] || [];
       const handlers=new Set([...root.querySelectorAll('button[onclick]')].map(button=>button.getAttribute('onclick')));
       const choices=[];
       root.querySelectorAll('svg [onclick]').forEach(element=>{
@@ -5578,6 +5597,677 @@ window.Atlas = (() => {
 
 return { CHAPTERS, FIGURES, state, controls, lessonMapping, init, show, filter, reset, open, close, refreshFigure, modelMarkup, record, validate, restore, setFig1_1, setFig1_2, setFig2_6, setFig2_3, setFig3_2, setFig3_4, setFig4_4, setFig4_1, setFig5_1, setFig6_2, setFig6_12, setFig7_4, setFig8_3, setFig9_5, setFig10_6, setFig11_2, setFig12_1, setFig12_8, setFig13_3, setFig14_4, setFig15_2 };
 })();
+window.BookStudy = (() => {
+  const chapters = [
+    {
+      num:1, title:'What Happens When There Are No “Best Practices”?', pages:'pp. 1–21', lesson:'c1_4', theme:'t1',
+      lessonTitle:'The whole Sysops system & executable governance',
+      intro:'Start with the people, workflows and persistent data—not a preferred architecture style. A structural decision needs a reason, accepted costs and an observable assessment.',
+      topics:[
+        {title:'People, components, services and long-lived data',text:'Customers open support tickets; administrators maintain experts and billing; experts repair devices; managers analyze operations. The source system has 18 components and a 24-table schema. A component groups in-process responsibilities; a service adds an executable and deployment boundary. Reporting and ticket operations can contend through shared data even after code is separated.',example:'Follow ticket creation, matching, mobile routing, repair and survey recording. Compare that path with billing, profile maintenance and reporting, which also belong to the system.',cost:'Operational and analytical are workload purposes, not mutually exclusive database products. A code-only extraction does not remove shared-server contention.',model:'ticket-lifecycle'},
+        {title:'ADRs, measurable criteria and consequential checklists',text:'An ADR records context, decision and consequences. An architectural fitness assessment checks a property such as allowed dependencies or release latency. Atomic means one characteristic; holistic means interacting characteristics. Triggered and continual describe cadence. Assessments can be automated or manual, fixed or context-dependent.',example:'UI → Domain → Persistence is allowed. Add UI → Persistence: feature output may still be correct, while the layer constraint fails. Close a dependency cycle and see which components must travel together.',cost:'A human legal review remains a real gate, not a simulated pass. Dependency or policy changes can trigger reassessment even when application code is unchanged. Domain and architecture tests can overlap.',model:'fitness-check'}
+      ],
+      example:'Sysops ticketing, billing, experts, surveys and reporting share code and data concerns. The companion traces an editorial subset of that full system.',
+      misconception:'“Feature tests pass, therefore the architecture is healthy.” Feature correctness and structural characteristics are different evidence.',
+      significance:'Make governance explainable and detect a specific violated rule rather than enforcing vague architectural taste.',
+      exercise:'Choose a real boundary rule. Write its rationale, build a small dependency example that violates it, and name one policy change that should trigger reassessment.',
+      acceptance:'Show the violating path, an objective criterion, the accepted cost and whether the assessment is automated or human.',
+      quiz:[{q:'Reporting code moves to another process but still queries the same overloaded server. What has not been addressed?',opts:['The shared data-resource contention','The number of source files','The ability to name a service'],ans:0,exp:'A process boundary does not itself isolate a database workload. Provisioning, query paths and freshness costs must be considered.'},{q:'A new legal policy requires review without a code change. What should the gate report?',opts:['Passed because the code is unchanged','Awaiting the required human assessment','Failed because manual review is forbidden'],ans:1,exp:'Objective governance can include manual assessment and external policy triggers. Do not manufacture a pass.'}]
+    },
+    {
+      num:2, title:'Discerning Coupling in Software Architecture', pages:'pp. 25–44', lesson:'c1_5', theme:'t1',
+      lessonTitle:'Dependency boundaries, synchronous waiting & buffering',
+      intro:'Look at startup and deployment requirements separately from runtime interactions. Then inspect the communication, consistency and coordination requirements of an actual workflow.',
+      topics:[
+        {title:'Static evidence, dynamic evidence and architecture quanta',text:'Manifests reveal executable, library, runtime, store and infrastructure prerequisites; traces reveal runtime dependencies. A broker can be a static prerequisite while an exchange through it is dynamic. A bounded context organizes meaning; a quantum additionally exposes deployment and operational coupling.',example:'Toggle an explicitly shared writable schema, a mandatory synchronous Assignment response and a coordinated-release rule. Observe which services remain boundary candidates.',cost:'A broker, private database or independent UI panel is not proof of an independent quantum. Validate contracts, degraded operation and actual release requirements.',model:'quantum-dependencies'},
+        {title:'Accepted, queued and completed are different states',text:'A synchronous request holds the caller until its required result arrives. An asynchronous handoff allows other work, but an acknowledgement is not business completion. A buffer can absorb a short burst; sustained arrival above completion capacity grows backlog until admission must stop.',example:'Four arrivals and one completion per tick leave nine unfinished requests after three ticks. Stop arrivals and drain the queue; compare synchronous occupied callers with asynchronous accepted work.',cost:'Finite capacity, delivery policy, correlation, deadlines and recovery remain necessary. Transport alone does not choose atomicity or workflow ownership.',model:'burst-buffer'},
+        {title:'Shared infrastructure versus required user experience',text:'A coarse service-based architecture can deliberately retain a relational database. Likewise, a composite UI can require all panels to respond, while another UI permits independent degraded panels. These are explicit architectural choices rather than automatic properties of a style name.',example:'If Survey is unavailable, decide whether ticket creation must also fail. Check whether shared schema changes and frontend releases are genuinely independent.',cost:'Removing a visible runtime edge can move coupling into contracts, data or release rules; inspect both views.'}
+      ],
+      example:'Ticketing returns a ticket number while Assignment, mobile routing and subsequent work continue under separately defined completion promises.',
+      misconception:'“Async means no coupling or guaranteed success.” Required results, shared infrastructure and recovery obligations remain.',
+      significance:'Distinguish transport acknowledgement from domain completion and identify which dependencies actually constrain a boundary.',
+      exercise:'Map one workflow twice: its startup/deployment prerequisites and its required runtime responses. Specify what happens when one dependency fails.',
+      acceptance:'Name the consistency and coordination assumptions independently of transport, and distinguish accepted work from completed effects.',
+      quiz:[{q:'A queue receives four jobs and finishes one per tick for three ticks. Starting empty, how much work remains?',opts:['Three jobs','Nine jobs','Zero because the queue is durable'],ans:1,exp:'Twelve arrivals minus three completions leaves nine jobs. Durable storage does not add processing capacity.'},{q:'Which evidence distinguishes a quantum from a bounded context?',opts:['Deployment and operational dependency requirements','The number of nouns in a domain','The choice of JSON encoding'],ans:0,exp:'Domain meaning and operational independence are related but different concerns.'}]
+    },
+    {
+      num:3, title:'Architectural Modularity', pages:'pp. 45–62', lesson:'c2_4', theme:'t2',
+      lessonTitle:'Business evidence, change scope & capacity timing',
+      intro:'Justify modularity through a specific harm and a mechanism that can address it. Separating code, verification, deployment, failure and capacity are different outcomes.',
+      topics:[
+        {title:'Maintainability, testability and deployability',text:'Maintainability combines coupling, cohesion, complexity, size and partitioning. Testability includes ease and completeness. Deployability includes ease, frequency and risk. Modular monoliths and plug-ins can improve these without introducing remote calls.',example:'Compare missing tests, bundled monthly releases, Survey crashes and reporting contention. Code-only extraction may improve releases while leaving database freezes unresolved.',cost:'An ADR must accept feature delays, migration effort, new pipelines, extra deployables and data work—not promise automatic business benefits.',model:'business-case'},
+        {title:'Change, verification, release and failure scope',text:'A compatible provider change can need consumer verification without simultaneous deployment. An incompatible contract can force coordinated releases. A required synchronous dependency can propagate failure even if processes are separate.',example:'In A → B → C, change C compatibly, then remove a required field, then fail C. Compare the affected verification, release and failure sets.',cost:'Graph reachability is an approximation of impact. Contract usage, test evidence and degraded behavior determine actual scope.',model:'change-impact'},
+        {title:'Scalability is not elasticity',text:'Gradual growth gives provisioning time; a burst can arrive before capacity is ready. Selective scaling helps only when the overloaded resource is independently provisioned. Small service size does not guarantee fast initialization.',example:'Compare rising traffic with a sudden spike while instances require two ticks to start. Ready capacity—not requested capacity—serves the current workload.',cost:'The water-glass example adds provisioned resources; it is not free capacity or measured speedup. Architecture-style ratings are qualitative guidance.',model:'capacity-burst'}
+      ],
+      example:'Survey failure and reporting SQL contention motivate different changes. Use the actual symptom to choose the mechanism.',
+      misconception:'“More services automatically improve every quality.” Additional boundaries can increase network, operational and testing costs.',
+      significance:'Tie technical mechanisms to business outcomes and make unresolved problems visible.',
+      exercise:'Write a before/after ADR for one observed operational problem. Identify an alternative that keeps a monolith.',
+      acceptance:'Separate change, verification, deployment and failure scopes; explain one cost the chosen design accepts.',
+      quiz:[{q:'A compatible provider change requires consumer verification. Must every consumer redeploy?',opts:['Always','Not necessarily; deployed contracts can remain compatible','Never, even when a required field is removed'],ans:1,exp:'Verification scope and release scope differ. Compatibility policy determines whether current consumers can continue.'},{q:'A burst arrives before requested instances are ready. Which capacity matters now?',opts:['Ready capacity','The final desired instance count','Source-file size'],ans:0,exp:'Elasticity includes startup and dependency readiness. Future capacity cannot serve current requests.'}]
+    },
+    {
+      num:4, title:'Architectural Decomposition', pages:'pp. 63–79', lesson:'c2_5', theme:'t2',
+      lessonTitle:'Three decomposition gates & a fork/pruning workbench',
+      intro:'Need, feasibility and recognizable components are separate questions. Failed feasibility does not automatically justify forking.',
+      topics:[
+        {title:'The three-gate decision',text:'First justify modularity. If the benefit is insufficient, retain the monolith. Next assess feasibility using code, data and organizational evidence; a negative answer again retains the monolith. Only a feasible migration proceeds to the component-structure question.',example:'Feasible code with recognizable cohesive components favors component decomposition. Feasible tangled code without definable components may justify tactical forking. Unknown evidence requests investigation.',cost:'Elephant Migration is conveniently extracting slices without a holistic boundary/dependency/data plan, not a condemnation of every incremental migration.',model:'decomposition-gates'},
+        {title:'Diagnostic metrics, not a rewrite certificate',text:'For a declared analysis unit, incoming coupling counts consumers and outgoing coupling counts prerequisites. I = Ce/(Ce+Ca). If ma is abstract and mc concrete artifacts, A = ma/(ma+mc). D = |A+I−1|. Empty denominators are undefined.',example:'ma=2, mc=8, Ce=1, Ca=4 gives A=.2, I=.2, D=.6. Investigate the concrete stable hub; do not infer observed bug frequency or an automatic rewrite verdict.',cost:'Metrics need cohesion, behavior, tests and migration costs. Near the main sequence is not proof of health.'},
+        {title:'Extraction versus cloning and pruning',text:'Component migration first improves cohesive source boundaries, then extracts deployables; coarse domain services can be a final destination. Forking chooses targets and teams, clones the application and repeatedly prunes and validates dependencies. It reduces some upfront internal analysis but does not eliminate analysis.',example:'Assignment requires ExpertLookup and Audit. SurveyCapture also requires Audit. Pruning two forks must preserve their required closure, and an Audit fix must reach both copies.',cost:'Compilation misses reflection, configuration and data paths. Latent code and bad quality can survive. Sysops chooses component extraction to avoid duplicated maintenance and let groupings emerge.',model:'fork-pruning'}
+      ],
+      example:'Sysops has identifiable components and collaborative teams; those facts support the slower component-based approach.',
+      misconception:'“Not decomposable means fork it.” The book’s negative feasibility path retains the monolith.',
+      significance:'Prevent a migration technique from being mistaken for evidence that a migration is feasible.',
+      exercise:'Apply all three gates to a real application. Trace required code for two possible forks and name a hidden runtime dependency.',
+      acceptance:'Keep need and feasibility separate, preserve dependency closure and identify duplicated-fix obligations.',
+      quiz:[{q:'Modularity is justified, but decomposition is not feasible with current evidence. What does the book’s decision path do?',opts:['Automatically forks','Retains the monolith','Creates one service per class'],ans:1,exp:'Forking is considered only after feasibility is established and definable components are absent.'},{q:'Two abstract and eight concrete artifacts give which abstractness?',opts:['.25',' .2',' .8'],ans:1,exp:'The denominator is all ten artifacts: 2/(2+8)=.2, not abstract divided by concrete.'}]
+    },
+    {
+      num:5, title:'Component-Based Decomposition Patterns', pages:'pp. 81–130', lesson:'c2_6', theme:'t2',
+      lessonTitle:'Transform component inventory, namespaces & dependencies',
+      intro:'The six patterns form an iterative transformation, not six labels: inventory, gather common domain work, flatten namespaces, inspect dependencies, assign domains, then extract domain services.',
+      topics:[
+        {title:'Identify and size components; govern growth',text:'Inventory names, namespaces, statements, relative shares and file counts. Statement count estimates work imperfectly; files reveal structure. Percentage and sample-deviation outliers trigger inspection. Record an architecture story tied to a business outcome, then rerun the inventory and dependency checks.',example:'Reporting is 12,000 of 40,000 statements. Split coherent Ticket, Expert, Finance and Shared parts into 4,000/3,000/3,000/2,000. Total work is unchanged while the inventory changes.',cost:'Large components without coherent seams need not split. Calibrate thresholds; handle empty inventories and undefined sample deviation.',model:'component-sizing'},
+        {title:'Gather common domain functionality',text:'Matching leaf names and shared references suggest candidates, not identical semantics. Distinguish domain from infrastructure work, retain false-positive exclusions and count distinct consumers. Consolidation trades duplicate maintenance for a central dependency.',example:'Three Notification locations with 2/2/1 consumers become one with five consumers. Different-rule validators stay separate. A future library or service is a separate deployment decision.',cost:'Stable common work can be useful; volatile or diverging rules can make coordinated fixes more expensive than deliberate duplication.',model:'common-code'},
+        {title:'Flatten namespaces and assign stakeholder-validated domains',text:'In the book’s convention, extended namespaces describe domains and parent files are unassigned. Move parent files down into responsible leaves, or collapse children upward when they have no useful independent responsibility. Put shared interfaces in a shared leaf. Assign every component before extraction.',example:'Ticket files move to maintenance/completion/shared; simple Survey templates collapse into Survey; Knowledge search moves into the Ticket domain. UI calls become remote on extraction, while the shared database can remain deliberately.',cost:'Namespace conventions are authoring choices, not language laws. Prefix correctness alone cannot validate domain meaning.',model:'namespaces'},
+        {title:'Determine dependencies and project domain services',text:'Collapse repeated class references into distinct directed component edges. Incoming, outgoing and total coupling expose different obligations. Show a runtime business view and a build/library view; hiding library edges does not erase upgrade work. Project candidate services before estimating migration.',example:'Fourteen consumers need formatting and six need core logic. A coherent split reduces each incoming set. Add forbidden Ticket Maintenance → Expert Profile access and fail the boundary check.',cost:'Sparse or dense graphs support investigation and coarse estimates—not automatic rewrite verdicts. Review shared-code concentration and cross-boundary data too.',model:'dependency-projection'}
+      ],
+      example:'Ticket functions retain distinct responsibilities; simple stable Survey functionality can consolidate. Service-based architecture may retain a shared store.',
+      misconception:'“Ten percent or fifteen dependencies is a universal split rule.” These are contextual review triggers.',
+      significance:'Make actual code ownership and dependency transformations visible before adding network boundaries.',
+      exercise:'Inventory five components, reject one false common-code candidate, flatten one namespace and project two service boundaries.',
+      acceptance:'Account for every file, retain necessary shared interfaces and show both runtime and library dependencies.',
+      quiz:[{q:'Splitting Reporting changes 12,000 statements into 4,000/3,000/3,000/2,000. What changed?',opts:['Total work disappeared','Responsibility boundaries and relative component sizes changed','The database automatically split'],ans:1,exp:'The same work is reorganized. Cohesion, ownership and dependencies—not deletion of work—justify the split.'},{q:'A runtime graph hides library edges. What obligation remains?',opts:['Pinned-version upgrades and shared fixes','No coupling of any kind','An automatic service rewrite'],ans:0,exp:'Filtering reveals one view of coupling. Build and deployment dependencies remain real.'}]
+    },
+    {
+      num:6, title:'Pulling Apart Operational Data', pages:'pp. 131–184', lesson:'c3_4', theme:'t3',
+      lessonTitle:'Database boundaries, migration mechanics & model choice',
+      intro:'Separate reasons to split a database from the engineering work required to preserve its relationships and invariants. Choose a data model from queries and constraints, not a star rating.',
+      topics:[
+        {title:'Change, failure and connection boundaries',text:'An owning API can translate storage so a column rename need not affect callers; raw-row passthrough merely relocates schema coupling. Schemas clarify ownership but still share server capacity and failure. Pools bound reusable connections; more application instances commonly add pools.',example:'A shared budget of 100 is not protected by separate per-instance caps. Compare equal and demand-based quotas, then scale instances. Reporting isolation fails if ticket work still requires it synchronously.',cost:'Global admission protects a budget at the cost of waits. Tuning, proxies and selective provisioning are alternatives to decomposition; configured maxima do not predict throughput.',model:'connection-quotas'},
+        {title:'Preserve internal constraints; resolve crossing data access',text:'Keep local relational constraints inside a data domain. Crossing joins, views, triggers and foreign keys need an explicit replacement or a deliberately larger boundary. Separate schemas do not remove ACID; separate independent commits change transaction scope.',example:'Keep Payment’s Contract/Billing join. Replace its Customer-name crossing with an owner API or projection. A synonym preserves compatibility but still hides an unresolved dependency.',cost:'Physical server separation reduces blast radius only when required runtime paths are also independent.',model:'data-boundaries'},
+        {title:'Five-stage migration and cutover',text:'Discover data domains; assign tables to schemas; restrict connections and resolve crossings; move schemas to separate servers; switch traffic and retire old paths. The connection/crossing stage is often the hardest. Closely related domains may combine.',example:'At stage three, an unresolved cross-domain view blocks separation. Replicate and validate catch-up before traffic cutover; preserve recovery options until old paths retire.',cost:'Backup/restore commonly interrupts service. Replication can reduce interruption but adds lag, coordination and correctness work. Neither guarantees zero downtime.',model:'data-migration'},
+        {title:'Database families and query-first mechanisms',text:'Relational tables support joins and local invariants. Key-value stores target known-key aggregates. Documents embed structured aggregates. Wide-column systems organize partition-key access, often through logs, memtables and SSTables. Graphs make typed directional traversal explicit. NewSQL distributes SQL/transactions. Time-series models organize timestamps, tags, windows and retention. Managed/cloud operation overlaps these models.',example:'Compare a registration invariant, session lookup, survey retrieval, expert relationship traversal and telemetry window. Aggregates simplify some reads but make boundary changes harder; shard keys determine placement and hotspots.',cost:'Compare team learning, modeling, throughput, partition behavior, consistency, query language, maturity and read/write orientation. Wide-column is not analytical columnar storage; overlapping quorums alone do not prove linearizability. Historical vendor stars are not current benchmarks.',model:'database-families'},
+        {title:'Survey embedding versus references',text:'Embed questions for a directly renderable survey; references centralize question reuse but require assembly and lifecycle policy. Sysops has only five survey types and changes mostly add/remove questions, so the source ADR favors embedding and accepts common-question edit fan-out and migration downtime.',example:'Three surveys reuse Q7. Embedding retrieves one aggregate but edits three copies; references edit one question but assemble linked records. Published wording may need immutable versions.',cost:'Batching, joins and caches change round trips. Relational JSON or improved relational modeling are also alternatives; documents are not the only route to simpler rendering.',model:'survey-aggregate'}
+      ],
+      example:'Sysops chooses a survey aggregate based on its actual retrieval and change patterns, not on a universal document-database preference.',
+      misconception:'“A database type or quorum size guarantees the desired consistency.” Product, protocol, placement and failure assumptions matter.',
+      significance:'Expose cross-domain SQL, global pool budgets, migration readiness and query-shaped model costs.',
+      exercise:'Map a data domain, mark one crossing constraint, choose two plausible storage models and design a cutover/rollback check.',
+      acceptance:'Keep an internal invariant, replace or deliberately retain the crossing, calculate aggregate pool maxima and name the current product facts still needing verification.',
+      quiz:[{q:'Three instances each permit 25 connections. What is their configured aggregate maximum?',opts:['25','75','A guaranteed throughput of 75 transactions/s'],ans:1,exp:'Per-instance maxima add to 75. Connection count is not a throughput measurement or a global admission policy.'},{q:'What must happen before moving a schema whose view reads another data domain?',opts:['Resolve or deliberately retain the crossing dependency','Rename the view only','Assume a synonym removes coupling'],ans:0,exp:'A compatibility alias can retain the same dependency. Define the replacement read and correctness behavior.'}]
+    },
+    {
+      num:7, title:'Service Granularity', pages:'pp. 185–216', lesson:'c3_5', theme:'t3',
+      lessonTitle:'Granularity counterexamples & the actual Sysops decisions',
+      intro:'Responsibility and decisive constraints—not a count of selected drivers—determine useful service boundaries. Keep internal modules distinct from deployment units.',
+      topics:[
+        {title:'Notification boundaries depend on observed evidence',text:'One cohesive Notification service, two services separating volatile postal work, or three independently scaled channels can all be defensible. Fault isolation requires checking the cohesion of what remains. Security constrains access as well as storage; extensibility should follow a confirmed roadmap.',example:'Compare weekly postal changes, unequal channel demand, email failure and confirmed new providers. Internal modules or plug-ins are alternatives to remote services.',cost:'Statement count and operation count reveal growth but do not choose a single responsibility boundary or guarantee containment.',model:'notification-boundaries'},
+        {title:'Mandatory workflows, table relationships and shared code',text:'Serial hops add latency and required chains propagate failure. Rare critical workflows can matter more than average call volume. Splitting mutual table relationships can replace local joins with remote calls. Shared domain code is an integration force when its size, volatility or urgent synchronized fixes matter.',example:'Fail C in A → B → C and D → E → C. Compare five illustrative 20-ms serial hops with parallel work. B writes table 3 and reads 5; C writes 5 and reads 3: split ownership introduces mutual reads.',cost:'Parallel or asynchronous work changes completion assumptions. Infrastructure reuse alone is not a reason to consolidate services.',model:'service-dependencies'},
+        {title:'Assignment and routing remain one service',text:'Routing failure requires reassignment. Matching throughput and synchronous dependency outweigh independent algorithm releases in the Sysops decision. Assignment, routing and shared namespaces remain separate internally within one deployment boundary.',example:'A mobile acknowledgement is lost. Compare a split network callback with local reassignment; preserve evidence of unfinished routing.',cost:'Consolidation trades release independence and combined scaling for a simpler required workflow. It does not make external mobile delivery atomic.',model:'assignment-routing'},
+        {title:'Registration consolidation and access control',text:'The source compares one service, four responsibilities, and sensitive/nonsensitive services. It selects consolidation because registration/unsubscribe must be all-or-nothing, with multilevel access controls mitigating security concerns.',example:'Profile and Contract succeed, but password creation fails. Independent commits leave partial registration; a local transaction can roll back its local writes. One form or API alone never creates atomicity.',cost:'The ADR accepts broader tests and release risk, combined scaling and reliance on controls. Fictional recoverable password mechanisms are not modern password-storage guidance.',model:'registration'}
+      ],
+      example:'The actual case consolidates Assignment/Routing and Registration for different business reasons while preserving internal responsibility boundaries.',
+      misconception:'“Security always demands a separate registration service.” Compare access controls and transaction scope against the actual requirement.',
+      significance:'Explain why one decisive invariant can outweigh several attractive split drivers.',
+      exercise:'Propose two Notification boundaries, then change one observed constraint. Contrast registration’s local invariant with an external-payment workflow.',
+      acceptance:'State the decisive force, a meaningful alternative, remaining failure paths and the accepted consolidation cost.',
+      quiz:[{q:'Why does the source consolidate registration responsibilities?',opts:['One UI automatically means one transaction','All-or-nothing registration outweighs separation, with access controls mitigating concerns','Separate services cannot use authorization'],ans:1,exp:'The decision follows a business invariant and explicitly accepts broader testing, scaling and access-control obligations.'},{q:'Routing failure requires immediate reassignment. What is the integration force?',opts:['A required workflow dependency','Only the number of source files','A universal ban on messaging'],ans:0,exp:'A required recovery interaction can outweigh independent release benefits.'}]
+    },
+    {
+      num:8, title:'Reuse Patterns', pages:'pp. 219–247', lesson:'c4_4', theme:'t4',
+      lessonTitle:'Version adoption, runtime reuse & sidecar governance',
+      intro:'Reuse reduces duplication but changes dependency and repair obligations. Distinguish contract stability, pinned library adoption and immediate runtime effects.',
+      topics:[
+        {title:'Different domain models and stable reuse',text:'Shipping and insurance need different Customer abstractions. Centralizing them can enlarge a shared model and spread unrelated change. Stable exposed contracts can be useful even when implementations change rapidly. Copying static markers is different from copying volatile rules that need coordinated repairs.',example:'Five consumers share Common, or split Format/Security/Price libraries where only two use Price. Change Price, upgrade one consumer and leave another pinned.',cost:'Smaller libraries reduce affected consumers but increase dependency edges. Divergent context can justify duplication; generally duplicating volatile rules increases repair cost.',model:'library-rollout'},
+        {title:'Version policy and runtime service composition',text:'Publishing a library does not replace deployed pinned versions. Deprecation eventually forces upgrades; a fixed version-retention policy churns weekly libraries more than yearly ones. Shared services use composition and can affect callers immediately; version routing and retirement must cover the actual protocol.',example:'Reject LATEST, communicate the change and override ordinary retention for a critical fix. A required asynchronous reply still makes completion wait for a result.',cost:'Build-time adoption and runtime dependency are different costs. Versioning does not erase operational compatibility or outage planning.'},
+        {title:'Sidecars, platforms and adoption checks',text:'Sidecars separate domain and operational concerns like ports/adapters, but still introduce dependencies. A platform needs ownership, version policy and adoption evidence. Do not add every utility or domain type to a global package.',example:'Eight services need telemetry; only two need a legacy adapter. Compare global and selective packaging, then remove a required sidecar and fail the adoption check.',cost:'Per-instance footprint and actual usage matter, not a universal team-count cutoff. The Sysops stable ticket-data DLL still leaves each instance with its own connection pool.',model:'sidecar-scope'}
+      ],
+      example:'Sysops inspects ticket-data DLL change history before retaining that stable shared library. This is not a blanket recommendation to share volatile domain logic.',
+      misconception:'“A new library version immediately changes all consumers.” Pinned deployed versions change through adoption; runtime service changes differ.',
+      significance:'Make blast radius, delayed adoption, critical-fix propagation and operational scope explicit.',
+      exercise:'Map five consumers to coarse and fine libraries. Design a critical-fix policy and a sidecar adoption check.',
+      acceptance:'Distinguish affected consumers from deployed versions and calculate footprint from actual instances.',
+      quiz:[{q:'A provider publishes a compatible library version. What changes immediately in a pinned consumer?',opts:['Its deployed binary automatically updates','Nothing until the new version is adopted','All services must stop'],ans:1,exp:'Pinned versions preserve current code. Deprecation and security policy can later require adoption.'},{q:'Why selectively package a legacy adapter used by two of eight services?',opts:['To avoid unnecessary per-instance footprint and dependency scope','To guarantee no operational coupling','Because sidecars can never share telemetry'],ans:0,exp:'Operational reuse still has costs and adoption requirements. Scope it to actual users.'}]
+    },
+    {
+      num:9, title:'Data Ownership and Distributed Transactions', pages:'pp. 249–282', lesson:'c4_5', theme:'t4',
+      lessonTitle:'Ownership invariants, local ACID & convergence mechanisms',
+      intro:'Begin with who writes and what business invariant must hold. Independent local commits are not one completed business transaction, and durable storage is not successful processing.',
+      topics:[
+        {title:'Single, common and joint write ownership',text:'Frequent readers do not automatically own data. Joint ownership can be resolved by table splitting, domain/workload delegation, a shared data domain or service consolidation. Common audit data may accept asynchronous persisted writes; confirmation requires an explicit response protocol.',example:'Create Product while Inventory is offline: reject or initialize later. Plan backfill and delete propagation. In Sysops, completion carries expert/time so Survey owns its writes; User Management owns expert profiles despite Assignment’s frequent reads.',cost:'Delegation must fit domain responsibilities. Shared domains retain schema and permission coordination; consolidation joins scaling and failure scope.',model:'ownership-lifecycle'},
+        {title:'Local ACID and independently visible commits',text:'Local registration can commit Profile/Contract/Billing together. Atomicity prevents partial commits; consistency checks configured constraints; isolation controls observations; durability protects acknowledged commits within a failure model. Missing business rules are not invented by a database.',example:'Profile and Contract commit, then Billing fails. Separate local ACID stores expose incomplete registration; one local transaction can abort its local writes. A compensation is another transaction and can fail.',cost:'Distributed ACID protocols exist at coordination cost. The book’s blanket language applies to its independent-commit scenario, not every distributed protocol. BASE and eventual consistency are not guarantees of success.',model:'transaction-scope'},
+        {title:'Background reconciliation, orchestration and events',text:'Background reconciliation detects changes and writes stores later, often coupling to schemas and retention rules. A coordinator gates work on Profile then can parallelize Contract/Billing. Events let durable consumers follow local work and catch up after outages; failing handlers still need retries, repair or escalation.',example:'Unsubscribe through a batch, coordinator or event. Retain inactive records for the specified business window. Fail Billing, retry and expose unfinished work rather than calling a DLQ a completed transaction.',cost:'Publication atomicity, idempotency and replay policy are implementation caveats. Persistence alone is not exactly-once execution or guaranteed convergence.',model:'convergence'}
+      ],
+      example:'Survey completion writes belong to Survey; expert profiles belong to User Management. Generic Catalog examples are separate illustrations.',
+      misconception:'“Every local store is ACID, therefore the whole registration is atomic.” Transaction scope and business completion differ.',
+      significance:'Make visible rows, pending obligations and recovery ownership part of the design.',
+      exercise:'Choose a multi-store invariant, compare three convergence mechanisms and define the exact initial-response promise.',
+      acceptance:'Show failure after a prior commit, retention semantics, idempotent retry and an explicit escalation owner.',
+      quiz:[{q:'Profile commits and Billing fails in an independent store. Which claim is justified?',opts:['Profile may remain visible while registration is incomplete','Global rollback has occurred automatically','A durable queue proves registration completed'],ans:0,exp:'Local ACID applies within each transaction. Cross-store completion and recovery require a designed protocol.'},{q:'A message is in a dead-letter queue. Is its business effect complete?',opts:['Yes, because it is persisted','No; it is unfinished work needing repair or escalation','Yes, if the transport is asynchronous'],ans:1,exp:'Durability, delivery attempts and successful effects are distinct states.'}]
+    },
+    {
+      num:10, title:'Distributed Data Access', pages:'pp. 283–298', lesson:'c4_6', theme:'t4',
+      lessonTitle:'Read freshness, cache topology & cold-start recovery',
+      intro:'Choose an owner call, local projection, replicated cache or shared domain by the query’s freshness and failure requirements. Memory access is not total request latency.',
+      topics:[
+        {title:'Owner calls, column replication and shared domains',text:'A batch owner call still adds transport, security and data work. Messaging cannot avoid waiting for a required answer. Replicated columns need a sole-writer policy, lifecycle synchronization and recovery. Shared domains preserve joins but expose schema contracts, permissions and server failures.',example:'Update stock at t=5 and read at t=10. Change delivery lag to observe when a local version becomes stale. Keep reservation writes at the owner.',cost:'A remote owner result is not a distributed snapshot. Projections exchange runtime availability for synchronization work and defined staleness.',model:'replica-lag'},
+        {title:'Private, external and replicated-local caches',text:'Private memory is not shared; an external cache moves the remote dependency; replicated local copies have writer and lag policies. Warm readers may survive an owner outage, while cold readers need a populated source. Peers may bootstrap later readers if the protocol supports it.',example:'900 records × 1.3 KB ≈ 1.17 MB raw per copy; two owners plus four Assignment copies require about 7.02 MB before overhead. Stop the owner while warm, bootstrap from a peer, then stop every copy and cold-start.',cost:'Memory multiplies per instance. Cache skills, zones and schedule only if their freshness allows it—not a rapidly changing live location by default. Validate discovery, zones, firewalls and current product capabilities.',model:'cache-lifecycle'}
+      ],
+      example:'Sysops Assignment reads an expert-profile cache whose ownership, freshness and restart behavior must be explicit.',
+      misconception:'“Local memory is always fresh and survives every restart.” Warm availability and cold bootstrap are different conditions.',
+      significance:'Calculate memory and expose the source needed to reconstruct a readable cache.',
+      exercise:'Specify one cached field’s writer, staleness bound and bootstrap chain. Simulate an owner outage and a full cold restart.',
+      acceptance:'Distinguish private/external/replicated topology, raw versus overhead memory and read acceptance during stale or missing data.',
+      quiz:[{q:'All local copies are empty and the owner is unavailable. What must a cold reader do?',opts:['Invent a successful cache result','Report unavailable data or use a designed durable bootstrap source','Assume the warm-cache guarantee applies'],ans:1,exp:'An empty copy requires data. Warm availability cannot recreate missing state.'},{q:'An owner updates at t=5; lag is 6 seconds; a replica reads at t=10. Which version is available?',opts:['The old version','The new version at t=11 already','A globally atomic snapshot'],ans:0,exp:'Delivery occurs at t=11, after the read. The model’s freshness boundary is explicit.'}]
+    },
+    {
+      num:11, title:'Managing Distributed Workflows', pages:'pp. 299–321', lesson:'c5_3', theme:'t5',
+      lessonTitle:'Recovery paths & three workflow-state strategies',
+      intro:'Coordination is independent of transport. Compare happy paths, domain failures and the way a user can obtain an honest process status.',
+      topics:[
+        {title:'Semantic versus implementation coupling',text:'Payment-before-fulfillment is a business dependency. Rearranging services cannot remove it. A workflow orchestrator can use synchronous payment and asynchronous fulfillment while domain services retain rules. A global ESB can instead couple unrelated workflows; technical-layer partitioning can spread one domain change unnecessarily.',example:'Order → Payment → Fulfillment → Email. Reject payment, then try a back-order after charging. Compare coordinator commands with distributed recovery events.',cost:'Orchestration can parallelize or replicate; choreography still has serial, broker and state-query bottlenecks. Link count is not measured throughput.',model:'order-recovery'},
+        {title:'Front-controller, stateless and carried state',text:'Front-controller choreography stores progress in the first domain service and adds writeback/pseudo-orchestrator responsibility. Stateless choreography reconstructs status through participant queries. Carried-state choreography grows an envelope as participants update their portions.',example:'Payment succeeded before Fulfillment consumed the work. Compare one front-controller read, three participant queries and carried status. Make Fulfillment unavailable and show partial evidence.',cost:'Carried state still needs a current-status endpoint. Reconstructed concurrent observations are not automatically one atomic snapshot; telemetry is not authoritative process state.',model:'workflow-state'},
+        {title:'The complete Sysops workflow and its ADR',text:'A ticket number is returned before assignment, mobile route, notification, completion and survey. Lost tickets, cancellation and reassignment favor explicit control and recovery in the source decision. Both coordination styles can answer status if a strategy is designed.',example:'Assign a ticket, lose mobile acknowledgement, then cancel or reassign. Compare who detects the stalled step and owns recovery.',cost:'The Sysops ADR accepts coordinator capacity and redundancy obligations. Qualitative complexity/usefulness relationships are not calibrated laws.',model:'ticket-coordination'}
+      ],
+      example:'Sysops chooses orchestration for control and error recovery, not because choreography is incapable of status queries.',
+      misconception:'“Choreography removes semantic dependencies.” It changes where coordination and recovery responsibilities live.',
+      significance:'Choose a coordination model using failure scenarios and observable state, not only the happy-path diagram.',
+      exercise:'Trace one payment failure and compare all three state strategies when a participant is unavailable.',
+      acceptance:'Identify the recovery owner, exact response promise and potentially stale or partial status evidence.',
+      quiz:[{q:'A stateless status query reads Payment now and Fulfillment later. What must it avoid claiming?',opts:['An automatic atomic snapshot','That it made multiple reads','That a participant can be unavailable'],ans:0,exp:'Independent reads can observe different moments. State reconstruction needs explicit semantics.'},{q:'Does choreography remove the rule “charge before fulfillment”?',opts:['Yes, events remove domain rules','No, it redistributes implementation of the rule','Only when JSON is used'],ans:1,exp:'The dependency is semantic. Coordination and transport do not erase the business requirement.'}]
+    },
+    {
+      num:12, title:'Transactional Sagas', pages:'pp. 323–364', lesson:'c5_4', theme:'t5',
+      lessonTitle:'Saga participation, side effects & forward recovery',
+      intro:'The eight saga names classify requirements, not a failure protocol. Keep per-workflow identity, durable state, external effects and unfinished obligations distinct.',
+      topics:[
+        {title:'Eight combinations and concurrent workflow identity',text:'Epic, Phone Tag, Fairy Tale, Time Travel, Fantasy Fiction, Horror Story, Parallel and Anthology combine communication, consistency intent and coordination. Distributed recovery and concurrent mediator state change implementation complexity. Acknowledgements must correlate with the correct workflow.',example:'Start tickets A and B; fail A’s Survey. B’s acknowledgement cannot complete A. Compare caller waiting and centralized versus distributed recovery ownership.',cost:'Atomic is intent, not automatic isolation. Conventional sagas use local transactions and compensations; neither synchronous transport nor orchestration is a universal performance or race-freedom guarantee.',model:'saga-interactions'},
+        {title:'Compensate or repair forward',text:'Reopening a committed ticket cannot unsend an email or erase an already-consumed analytic event. Metric correction and business compensation are new work and can fail. Forward recovery can preserve valid repair work while recording a pending Survey obligation.',example:'Close ticket 42 and count it once; Survey fails. Compare reopen-plus-metric-correction with COMPLETED/NO_SURVEY and a retriable invitation. Reassignment and duplicate replay need legal state transitions.',cost:'Keep waiting, acknowledgement and escalation states honest. Recovery records need durable identity and idempotent effects, not a success-shaped fallback.',model:'forward-recovery'},
+        {title:'Participation metadata and regression scope',text:'Workflow membership tags expose testing scope but execute no coordination. Compare declared participation against observed routes and tests. Missing metadata does not remove a runtime dependency.',example:'Assignment participates in Create and Cancel. A routing change affects both. Remove the Cancel declaration and detect the mismatch.',cost:'Annotations are governance evidence, not proof that tests cover every path or a substitute for observed execution.',model:'saga-membership'}
+      ],
+      example:'The source ticket state machine includes reassignment and NO_SURVEY; survey delivery failure need not undo a completed repair.',
+      misconception:'“Compensation is a global ACID rollback.” External effects and prior observations can persist.',
+      significance:'Choose recovery that preserves valid business work and makes remaining obligations visible.',
+      exercise:'Design a ticket failure after analytics consumption. Compare backward compensation and forward repair, including failed recovery and escalation.',
+      acceptance:'Track ticket, survey, metric and external effect separately; reject a duplicate effect and an acknowledgement for the wrong workflow.',
+      quiz:[{q:'Survey fails after a repair completes and analytics consumed completion. Which recovery is defensible?',opts:['Pretend all effects vanished','Keep completion and record a retriable NO_SURVEY obligation, if the business permits','Declare synchronous transport globally atomic'],ans:1,exp:'Forward repair can preserve valid completed work. Undo requires explicit correction of prior effects and may itself fail.'},{q:'A workflow tag is missing but traces show participation. What changed?',opts:['The runtime dependency disappeared','The declaration is incomplete','The business rule is automatically disabled'],ans:1,exp:'Metadata describes participation; it does not execute or remove it.'}]
+    },
+    {
+      num:13, title:'Contracts', pages:'pp. 365–380', lesson:'c6_4', theme:'t6',
+      lessonTitle:'Contract rollout, payload projections & carried envelopes',
+      intro:'Choose compatibility rules before choosing wire format. Consumer-driven verification checks represented interactions; payload size and semantic dependency require their own analysis.',
+      topics:[
+        {title:'Structural evolution and delayed consumer rollout',text:'Schemas aid structural checks; flexibility moves validation into application logic. Optional additions can remain compatible, while removing required fields or changing their meaning can break consumers. Consumer-driven verification checks expected requests/responses in controlled provider states.',example:'A mobile v1 consumer requires status. Add optional notes, remove status, then keep v1 during delayed store approval. Run checks before retiring the old support window.',cost:'Contract tests complement domain, integration, resilience and performance evidence. JSON is not inherently loose; Protobuf supports compatible evolution; GraphQL has a type system.',model:'contract-evolution'},
+        {title:'Stamp coupling, minimal projections and intentional envelopes',text:'Stamp coupling passes a larger structure than a consumer needs. Waste is not automatic breakage: binding rules and semantic reliance matter. A projection can reduce irrelevant exposure; a carried workflow envelope intentionally accumulates progress and still needs concurrency design.',example:'A consumer needs street and postal code. Vary the payload’s field count: one field is incomplete, two satisfy the shape, extra fields add illustrative bytes. At 2,000 requests/s, 500,000 bytes/request means 1 GB/s per hop; 200 bytes/request means 400 KB/s per hop.',cost:'These decimal byte totals exclude protocol overhead and compression. An envelope’s state does not replace correlation, current-status access or conflict handling.',model:'payload-shape'}
+      ],
+      example:'A delayed mobile rollout requires continued supported contracts; passing consumer tests is not permission to remove an untested old interaction.',
+      misconception:'“A smaller message is always better.” It must still contain required fields and correct behavior.',
+      significance:'Connect concrete field changes to affected consumers and distinguish bandwidth from semantic coupling.',
+      exercise:'Define a v1 interaction, one compatible addition and one incompatible change. Calculate bytes/s across three hops and design a support window.',
+      acceptance:'Keep units explicit, verify the represented request/response and name untested behavior and delayed consumers.',
+      quiz:[{q:'A v1 consumer requires status. Which change is ordinarily structurally compatible?',opts:['Add optional notes while retaining status','Remove status without migration','Rename status without an adapter'],ans:0,exp:'Compatible additions preserve current required interactions. Business semantics still need verification.'},{q:'2,000 requests/s × 200 bytes/request is how much per hop?',opts:['200 bytes/s','400,000 bytes/s','400,000 requests/s'],ans:1,exp:'The request unit cancels, leaving bytes per second. Protocol overhead is additional.'}]
+    },
+    {
+      num:14, title:'Managing Analytical Data', pages:'pp. 381–397', lesson:'c6_5', theme:'t6',
+      lessonTitle:'Warehouses, lakes, cooperative products & honest completeness',
+      intro:'Separate analytical query shape from organizational ownership. Warehouse, lake and mesh approaches can coexist; none removes quality, privacy or platform work.',
+      topics:[
+        {title:'Warehouse facts/dimensions versus native lake data',text:'Warehouse transformations create measurable facts and descriptive dimensions; denormalized mappings evolve with source meaning. Lake consumers transform native records and need discovery, metadata and quality governance. Mesh changes ownership, not storage physics.',example:'Compute average repair time from a fact/dimension model, native records and a domain-owned product. Rename a source field and identify which team repairs the mapping.',cost:'Central storage and platform teams can coexist with domain products. Historical failure and incompatibility claims are not universal product guarantees.',model:'analytical-architectures'},
+        {title:'Source, aggregate and fit-for-purpose DPQs',text:'Source products serve domain data; aggregates combine products; fit-for-purpose products serve reports or models. A DPQ bundles transformation code, data, metadata, infrastructure and ports. Service/DPQ contracts can remain tight despite separate deployment.',example:'Tickets, profiles and surveys feed Expert Supply. Pause Surveys: repairs continue while recommendations disclose stale input and affected lineage.',cost:'The book’s sidecar model is not mandatory for data mesh. Self-service platform and federated computational governance still require ownership, access policy and PII controls. Async source updates differ from synchronous analytical queries.',model:'data-products'},
+        {title:'Count, identity, time-window and source-snapshot policies',text:'Equal counts can conceal missing identities; timestamp gaps can mean either failure or quiet traffic. The source ADR exempts incomplete days from Expert Supply snapshots. Frequent exemptions can bias trends; its one-minute gap heuristic assumes normal traffic volume.',example:'A,B,B,D passes a count of four but lacks C. Compare count and identity checks. A quiet two-minute interval should expose the traffic assumption rather than certify an outage.',cost:'The earlier count slider remains a distinct toy, not the source policy. Quality needs identity, schema, duplicates, windows and lineage; withheld days affect the analyzed population.',model:'completeness'}
+      ],
+      example:'Expert Supply combines analytical products; source-snapshot completeness and asynchronous operational updates are separate contracts.',
+      misconception:'“Data mesh eliminates centralized infrastructure or privacy risk.” Ownership changes do not eliminate either.',
+      significance:'Reveal transformation ownership, stale descendants, policy decisions and completeness assumptions.',
+      exercise:'Design a small fact/dimension model and a product lineage. Inject duplicate/missing identities and a quiet window.',
+      acceptance:'Identify mapping and access owners, show count/identity disagreement and explain how exclusions can bias a trend.',
+      quiz:[{q:'Expected IDs are A,B,C,D; received IDs are A,B,B,D. What does count equality establish?',opts:['Complete data','Only the count; C is still missing','Correct schema and privacy'],ans:1,exp:'Duplicates can hide missing identities. Completeness requires stronger checks.'},{q:'What primarily changes with data mesh?',opts:['Ownership and product/governance responsibilities','The impossibility of using a warehouse','The disappearance of privacy risk'],ans:0,exp:'Mesh can coexist with warehouse/lake storage. Platform, quality and governance work remain.'}]
+    },
+    {
+      num:15, title:'Build Your Own Trade-Off Analysis', pages:'pp. 399–416', lesson:'c6_6', theme:'t6',
+      lessonTitle:'Contextual decisions, split payments & information routing',
+      intro:'Find entangled dimensions, analyze their coupling and assess change impact in concrete scenarios. Record the provisional decision and accepted costs afterward.',
+      topics:[
+        {title:'Feasible options, independent assessment and MECE scope',text:'Enumerate comparable feasible alternatives, assess each independently, then compare. Fixing one dimension constrains other choices. MECE means avoiding duplicate options and important gaps within a stated scope; it is not a claim that a few examples cover every behavior.',example:'Local callers with compatible pinned versions favor a library; four languages and an immediate rollout requirement may favor an API. Expose network cost and reject a global ESB as a mismatched comparison scope.',cost:'One decisive constraint can outweigh many preferences. Do not invent weights, claim statistical proof from qualitative tables or hide unmeasured latency.',model:'decision-workbench'},
+        {title:'Split tender and stakeholder promises',text:'Separate payment methods improve some change scopes, but a split-tender transaction requires cross-method coordination. A stakeholder cares whether payment was accepted, started, approved or completed—not only whether a request was queued.',example:'Reserve 30 rewards and authorize 70 on a card; fail the card and release the reservation. Pause a worker after acceptance: processing has not started.',cost:'A single payment service is not necessarily one ACID boundary when external processors participate.',model:'split-payment'},
+        {title:'Information hiding, routing and bounded evangelism',text:'A shared topic can ease extension; tailored destinations can isolate information and control at routing cost. Verify actual subscription, metrics and policy capabilities. Bound enthusiastic proposals with concrete failure and governance checks.',example:'History must not receive PII while Tracking scales separately. Add a consumer or undeclared project import and identify the routing or dependency-policy obligation.',cost:'A topic can support independent monitoring or scaling depending on its implementation. Repository layout and trunk-based branch workflow are independent decisions.',model:'message-routing'}
+      ],
+      example:'The chapter’s library/service, payment and messaging cases demonstrate contextual analysis rather than a universal winning architecture.',
+      misconception:'“Count the pros and choose the option with more.” Feasibility and decisive constraints come before tallying preferences.',
+      significance:'Produce an explainable provisional decision, honest stakeholder promise and explicit revisit condition.',
+      exercise:'Assess two alternatives independently against a failing domain scenario. Write an ADR and one fitness check; change the decisive assumption and revisit.',
+      acceptance:'State scope, feasible alternatives, accepted costs, measurement gaps and the exact business-response promise.',
+      quiz:[{q:'A design has more advantages but violates a mandatory completion deadline. What should the analysis do?',opts:['Choose it by vote count','Reject or redesign it against the decisive constraint','Ignore the deadline because the diagram is simpler'],ans:1,exp:'Feasibility and critical requirements constrain alternatives. Advantages are not interchangeable votes.'},{q:'A queue acknowledges payment work while its worker is paused. What can be promised?',opts:['Accepted, not yet started','Payment approved','Payment completed'],ans:0,exp:'Transport admission is not processing or business completion. Stakeholder promises need exact states.'}]
+    }
+  ];
+  const frame=(title,nodes,links,explanation,results=[])=>({title,nodes,links,explanation,results});
+  const walkthrough=(id,chapter,title,pages,prompt,assumption,frames)=>({
+    id,chapter,title,pages,prompt,assumption,frames,
+    topic:chapter<=2?'coupling':chapter<=5?'decomposition':chapter<=10?'data':chapter<=12?'sagas':'governance',
+    tradeoff:frames.at(-1).explanation
+  });
+  const models = [
+    walkthrough('ticket-lifecycle',1,'Follow a ticket through people, code and data','pp. 14–21','Step through the ticket path, then compare non-ticket work and two reporting extractions.','Editorial subset of the 18-component system; contention and freshness are qualitative.',[
+      frame('Create and assign',[['Customer','opens ticket','active'],['Ticket component','ticket 42 recorded','ok'],['Assignment','expert match pending','neutral']],[[0,1,'open'],[1,2,'match']],'A ticket is operational data. Returning its number does not mean an expert has received it.'),
+      frame('Route and repair',[['Assignment','expert selected','ok'],['Mobile routing','delivery pending','active'],['Expert','repair not finished','neutral']],[[0,1,'route'],[1,2,'deliver']],'Routing, acknowledgement and repair are distinct obligations. The expert completes work later.'),
+      frame('Complete and survey',[['Expert','repair completed','ok'],['Ticket component','completion recorded','ok'],['Survey','invitation pending','active']],[[0,1,'close'],[1,2,'invite']],'Survey delivery follows valid completed work; a failed invitation need not invalidate the repair.'),
+      frame('Non-ticket work',[['Administration','profiles + billing','active'],['Shared store','operational records','neutral'],['Reporting','analytical queries','active']],[[0,1,'write'],[1,2,'read']],'Profiles, contracts, billing, knowledge and reports belong to the whole system even though they are outside the ticket happy path.'),
+      frame('Code-only reporting move',[['Ticket process','queries shared SQL','error'],['Shared server','reporting contention','error'],['Report process','queries same SQL','active']],[[0,1,'query'],[2,1,'query']],'Moving reporting code changes deployment, but both processes still compete for the same data resource.'),
+      frame('Separate analytical copy',[['Ticket store','operational work','ok'],['Replication','lag / recovery work','active'],['Analytical copy','separate capacity','ok']],[[0,1,'copy'],[1,2,'apply']],'Separately provisioned analytical reads remove this toy shared-server contention and introduce freshness and operational costs.')
+    ]),
+    walkthrough('fitness-check',1,'Make a dependency rule fail visibly','pp. 7–13','Compare an allowed chain, a layer bypass, a cycle and an external review gate.','A browser governance example, not execution of ArchUnit or proof of architecture quality.',[
+      frame('Allowed layers',[['UI','calls Domain','ok'],['Domain','calls Persistence','ok'],['Persistence','no reverse calls','ok']],[[0,1,'call'],[1,2,'call']],'The allowed direction preserves the declared layer boundary.',[['Layer check','PASS'],['Cycle check','PASS']]),
+      frame('Layer bypass',[['UI','direct SQL access','error'],['Domain','bypassed','neutral'],['Persistence','UI dependency','error']],[[0,2,'bypass']],'UI → Persistence violates the explicit rule even if the feature still returns correct output.',[['Layer check','FAIL: UI → Persistence']]),
+      frame('Cycle closes',[['Tickets','needs Assignment','error'],['Assignment','needs Profiles','error'],['Profiles','needs Tickets','error']],[[0,1,'needs'],[1,2,'needs'],[2,0,'cycle']],'The cycle makes all three necessary when reusing one. Break a real dependency, not merely its diagram.',[['Cycle','Tickets → Assignment → Profiles → Tickets']]),
+      frame('Policy changed',[['Code','unchanged','ok'],['Legal policy','new requirement','active'],['Human review','awaiting decision','neutral']],[[1,2,'review']],'A policy trigger can require reassessment without a commit. Manual review reports awaiting assessment, never an invented pass.',[['Gate','AWAITING HUMAN REVIEW']])
+    ]),
+    {id:'quantum-dependencies',chapter:2,title:'Merge explicitly coupled boundary candidates',pages:'pp. 28–44',topic:'coupling',prompt:'Use 0 for absent and 1 for present. Remove one assumed dependency at a time and inspect the remaining boundary candidates.',assumption:'Only the displayed schema, synchronous completion and coordinated-release dependencies are modeled. This is not a universal quantum-detection algorithm.',tradeoff:'Owned stores and independent releases can reduce coupling; required synchronous completion can still merge operational boundaries.',defaults:{database:1,synchronous:1,release:0},ranges:{database:[0,1,'Shared writable schema (0=no, 1=yes)'],synchronous:[0,1,'Required Assignment response (0=no, 1=yes)'],release:[0,1,'All-service release rule (0=no, 1=yes)']},compute:quantumFrame},
+    walkthrough('burst-buffer',2,'Watch arrivals outrun completion','pp. 38–44','Predict the unfinished work after three ticks, then compare sync waiting, async buffering, admission and drain.','Fixed walkthrough: four arrivals and one completion per tick; illustrative queue budget of nine, not measured throughput.',[
+      frame('Start empty',[['Caller','0 accepted','neutral'],['Queue','0 pending','neutral'],['Worker','0 completed','neutral']],[[0,1,'send'],[1,2,'work']],'The model starts with no outstanding work.',[['Arrivals','0'],['Completed','0'],['Pending','0']]),
+      frame('Three async ticks',[['Caller','12 accepted','ok'],['Queue','9 pending','active'],['Worker','3 completed','ok']],[[0,1,'send'],[1,2,'work']],'Twelve arrivals minus three completions leaves nine unfinished jobs. Accepted is not completed.',[['Accepted','12'],['Completed','3'],['Pending','9']]),
+      frame('Sync waiting',[['Caller','9 results outstanding','error'],['Assignment','3 finished','ok'],['Caller capacity','held by waiting','error']],[[0,1,'wait'],[1,2,'reply']],'Synchronous completion retains caller obligations. The same slower worker cannot satisfy sustained faster arrival by changing transport.'),
+      frame('Worker outage',[['Admission','backpressure / reject','error'],['Queue','9 at budget','error'],['Worker','unavailable','error']],[[0,1,'stop']],'At the finite queue budget, admission must stop or reject according to policy. Durable storage does not make an unavailable worker finish.'),
+      frame('Drain after recovery',[['Caller','no new arrivals','neutral'],['Queue','0 pending','ok'],['Worker','12 completed','ok']],[[1,2,'drain']],'With arrivals stopped, nine further completions drain the previous backlog. Recovery must preserve identity and successful effects.',[['Additional ticks','9'],['Completed','12']])
+    ]),
+    walkthrough('business-case',3,'Connect a symptom to a mechanism and accepted cost','pp. 45–62','Compare a modular monolith, code-only reporting extraction and separate analytical reads.','Qualitative domain scenarios, not an ROI calculator or style ranking.',[
+      frame('Observed harm',[['Release bundle','monthly / broad tests','error'],['Survey crash','ticket work affected','error'],['Reporting SQL','shared contention','error']],[],'These are three different symptoms. Name the affected business outcome before prescribing a topology.'),
+      frame('Modular monolith',[['Domain modules','clear responsibility','ok'],['One executable','same deployment','neutral'],['Shared database','contention remains','error']],[[0,1,'build'],[1,2,'query']],'Internal boundaries improve maintainability and test scope without remote calls. They do not promise independent deployment or data capacity.'),
+      frame('Code-only extraction',[['Ticket process','smaller release scope','ok'],['Report process','independent binary','ok'],['Shared database','contention remains','error']],[[0,2,'query'],[1,2,'query']],'A smaller release scope addresses one concern while leaving the reported shared-resource harm unresolved.'),
+      frame('Analytical separation',[['Ticket store','isolated reads','ok'],['Data pipeline','lag + validation','active'],['Reporting store','separate provisioning','ok']],[[0,1,'copy'],[1,2,'apply']],'The data move targets read contention but accepts infrastructure, synchronization, freshness and migration costs. Record those consequences in the ADR.')
+    ]),
+    walkthrough('change-impact',3,'Separate verification, release and failure scope','pp. 50–59','Change C compatibly, break its contract, then fail it in a required synchronous chain.','Reachability is only an impact approximation; actual consumer use and degradation policies matter.',[
+      frame('Compatible change',[['A','current contract valid','ok'],['B','verify C interaction','active'],['C','new optional field','ok']],[[0,1,'call'],[1,2,'call']],'A compatible change can require verification while deployed consumers continue on their existing contracts.',[['Verification','B; A as workflow evidence requires'],['Forced redeployment','not implied']]),
+      frame('Required field removed',[['A','workflow at risk','error'],['B','contract broken','error'],['C','removed required field','error']],[[0,1,'call'],[1,2,'call']],'An incompatible provider change expands migration and release coordination. A new service box does not protect an old consumer.',[['Release obligation','adapter or coordinated consumer migration']]),
+      frame('Required C fails',[['A','cannot complete','error'],['B','waiting / timeout','error'],['C','unavailable','error']],[[0,1,'wait'],[1,2,'wait']],'Required runtime calls propagate workflow failure. A timeout limits waiting but does not manufacture a successful result.'),
+      frame('Optional degraded panel',[['Ticket panel','local success','ok'],['Survey panel','unavailable message','error'],['User experience','explicit partial result','active']],[],'Independent degraded behavior changes the required workflow. It needs a real user contract and independent data/release assumptions.')
+    ]),
+    walkthrough('capacity-burst',3,'Requested capacity is not ready capacity','pp. 56–59','Compare gradual growth with a sudden burst while new resources initialize.','Fixed illustrative load units and two-tick startup; no measured speed or universal service startup guarantee.',[
+      frame('Baseline',[['Demand','100 units','neutral'],['Ready resource','100 capacity','ok'],['New resource','not requested','neutral']],[],'Baseline demand exactly fills one resource.'),
+      frame('Gradual growth',[['Demand','150 units','active'],['Ready resources','200 capacity','ok'],['Headroom','50 units','ok']],[],'Provisioning before demand arrives leaves ready capacity. The extra capacity is paid-for provisioning.'),
+      frame('Burst during startup',[['Demand','200 units now','error'],['Ready resource','100 capacity now','error'],['New resource','ready in 2 ticks','active']],[],'Requested capacity is unavailable during startup. Admission, waiting or rejection policy must cover the 100-unit gap.'),
+      frame('Resource ready',[['Demand','200 units','active'],['Ready resources','200 capacity','ok'],['Startup delay','already paid','neutral']],[],'Later readiness resolves the toy capacity gap, not the earlier waiting or lost requests. Dependency readiness can also delay startup.')
+    ]),
+    walkthrough('decomposition-gates',4,'Use all three decomposition gates','pp. 63–65','Compare the two early negative paths with component extraction, forking and missing evidence.','The source decision tree is guidance; feasibility requires code, data and organizational evidence.',[
+      frame('No justified need',[['Business need','NO','active'],['Feasibility','not evaluated','neutral'],['Decision','retain monolith','ok']],[[0,2,'keep']],'Do not incur decomposition cost when benefits are not justified.'),
+      frame('Not feasible',[['Business need','YES','ok'],['Feasibility','NO','error'],['Decision','retain monolith','ok']],[[0,1,'check'],[1,2,'keep']],'The book’s negative feasibility branch retains the monolith; it does not choose tactical forking.'),
+      frame('Recognizable components',[['Feasibility','YES','ok'],['Components','definable','ok'],['Technique','component extraction','active']],[[0,1,'check'],[1,2,'use']],'Feasible cohesive components support component-based decomposition.'),
+      frame('Feasible tangle',[['Feasibility','YES','ok'],['Components','not definable','error'],['Technique','consider forking','active']],[[0,1,'check'],[1,2,'fork']],'Forking is a technique considered after feasibility is established, not a shortcut around that question.'),
+      frame('Evidence missing',[['Business harm','observed','active'],['Feasibility','UNKNOWN','neutral'],['Next action','investigate evidence','active']],[[0,1,'check'],[1,2,'learn']],'An undefined metric or missing tests is not a positive feasibility result. Gather evidence and revisit the decision.')
+    ]),
+    walkthrough('fork-pruning',4,'Prune a fork without losing required code','pp. 66–79','Follow required dependency closure, an unsafe deletion and a duplicated fix.','Toy source inventory; compilation alone cannot validate reflection, configuration, data or business behavior.',[
+      frame('Choose targets',[['Assignment target','needs ExpertLookup','active'],['Shared Audit','used by both','neutral'],['Survey target','needs Audit','active']],[[0,1,'uses'],[2,1,'uses']],'Choose target responsibilities and teams before cloning. Required shared code is part of each target’s closure.'),
+      frame('Clone and prune',[['Assignment fork','Assignment + Lookup','ok'],['Audit copies','2 retained copies','active'],['Survey fork','SurveyCapture','ok']],[[0,1,'uses'],[2,1,'uses']],'Delete irrelevant code but retain required dependencies. The same Audit responsibility survives in both forks.'),
+      frame('Required code deleted',[['Assignment fork','Lookup missing','error'],['Validation','dependency failure','error'],['Survey fork','unaffected','ok']],[[0,1,'fail']],'Pruning a necessary dependency invalidates the target. Restore it or replace the behavior deliberately.'),
+      frame('Shared fix propagated',[['Assignment fork','Audit fix applied','ok'],['Repair obligation','both copies checked','active'],['Survey fork','Audit fix applied','ok']],[],'Independent copies remove a shared code artifact but duplicate repair and verification work. Latent code and poor quality can remain.')
+    ]),
+    walkthrough('component-sizing',5,'Recompute inventory after a coherent split','pp. 84–93','Compare inventory shares before refactoring, after flattening responsibilities and after new growth.','Fixed 40,000/44,000-statement inventories; size is a review signal, not a universal split threshold.',[
+      frame('Reporting outlier',[['Reporting','12,000 / 30%','active'],['Other components','28,000 / 70%','neutral'],['Total inventory','40,000 statements','neutral']],[],'Inspect whether Reporting has coherent seams. Thirty percent is evidence to investigate, not proof that a split is safe.'),
+      frame('Coherent split',[['Ticket reporting','4,000 / 10%','ok'],['Expert + Finance','3,000 each / 7.5%','ok'],['Shared reporting','2,000 / 5%','active']],[],'The four leaves sum to the original 12,000; total work remains 40,000. Ownership and dependency structure changed.',[['Total work','40,000'],['Removed work','0']]),
+      frame('New component added',[['New analytics leaf','4,000 / 9.09%','active'],['Ticket reporting','4,000 / 9.09%','ok'],['Total inventory','44,000 statements','neutral']],[],'Adding 4,000 statements changes the denominator and triggers an added-component review. Governance should also detect removed components and unusual growth.')
+    ]),
+    walkthrough('common-code',5,'Consolidate real common work, reject false matches','pp. 94–100','Observe duplicate locations, concentrated consumers and a semantic false positive.','Distinct directed consumer counts; matching names do not establish equivalent domain meaning.',[
+      frame('Three notification locations',[['Notification A','2 consumers','active'],['Notification B','2 consumers','active'],['Notification C','1 consumer','active']],[],'Discovery suggests related work. Review semantics before consolidating.'),
+      frame('Common component',[['Five consumers','same responsibility','neutral'],['Notification shared','5 incoming consumers','active'],['Maintenance','one fix location','ok']],[[0,1,'uses']],'The total consumer relationships remain; centralization concentrates them in one dependency.'),
+      frame('Validator false positive',[['Shipping validator','address rules','ok'],['Insurance validator','risk rules','ok'],['Exclusion record','different meanings','active']],[],'Similar names can represent unrelated rules. An explicit exclusion prevents automated discovery from repeatedly demanding a wrong merge.'),
+      frame('Library or service later',[['Common behavior','stable contract','ok'],['Library projection','build dependency','active'],['Service projection','runtime dependency','active']],[],'Choosing a deployable form is a separate decision. Discovery does not imply that all common work belongs in one global artifact.')
+    ]),
+    walkthrough('namespaces',5,'Move every file into a responsible leaf/domain','pp. 101–110, 120–130','Compare parent orphans, downward/upward flattening, domain assignment and extraction.','The book’s namespace convention, not a compiler rule; stakeholder meaning remains essential.',[
+      frame('Unassigned parents',[['Ticket parent','entry + shared files','error'],['Ticket children','maintenance/completion','neutral'],['Survey children','simple templates','neutral']],[],'Parent files are unassigned in this convention. Inspect responsibility and volatility before selecting the flattening direction.',[['Unassigned parent groups','2']]),
+      frame('Flatten down and up',[['Ticket leaves','maintenance / completion','ok'],['Ticket shared leaf','interfaces assigned','ok'],['Survey leaf','templates consolidated','ok']],[],'Preserve Ticket’s distinct functions by moving down; consolidate simple Survey children upward. Shared interfaces receive a named leaf.',[['Unassigned parent groups','0']]),
+      frame('Assign Knowledge',[['Knowledge search','formerly separate','neutral'],['Ticket domain','includes knowledge search','active'],['Domain check','no forgotten component','ok']],[[0,1,'move']],'Domain placement follows validated meaning. A wrong prefix can fail governance, but a correct prefix alone cannot prove responsibility.'),
+      frame('Extract domain service',[['UI','remote Ticket call','active'],['Ticket service','assigned leaves inside','ok'],['Shared database','deliberately retained','neutral']],[[0,1,'call'],[1,2,'SQL']],'Extraction changes UI calls to remote interactions while the shared database can remain a deliberate service-based architecture boundary.')
+    ]),
+    walkthrough('dependency-projection',5,'Keep runtime and build dependency views distinct','pp. 111–120','Compare a heavily reused component, a coherent subset split and a forbidden domain edge.','Distinct component edges, not every repeated method call; counts do not certify migration feasibility.',[
+      frame('Coarse shared component',[['Formatting consumers','14 distinct','neutral'],['Common A','20 incoming consumers','active'],['Core consumers','6 distinct','neutral']],[[0,1,'uses'],[2,1,'uses']],'Fourteen callers need formatting while six need core behavior. Investigate whether the subset is cohesive.'),
+      frame('Coherent subset split',[['Formatting leaf','14 incoming','ok'],['Core leaf','6 incoming','ok'],['Library upgrades','still obligations','active']],[],'The split reduces each consumer set without making shared upgrades disappear. Runtime and library views answer different questions.'),
+      frame('Forbidden edge',[['Ticket Maintenance','calls Expert Profile','error'],['Expert Profile','wrong direct access','error'],['Boundary policy','FAIL','error']],[[0,1,'call']],'Governance rejects the declared forbidden dependency. Choose an allowed owner contract or reconsider the domain boundary.'),
+      frame('Projected service calls',[['Ticket service','runtime owner call','active'],['User Management','profile owner','ok'],['Build view','retains shared libraries','neutral']],[[0,1,'query']],'Filter library edges to understand runtime business calls, then retain the build view to plan version and deployment work.')
+    ]),
+    walkthrough('connection-quotas',6,'Per-instance quotas do not protect a global budget','pp. 138–143','Compare equal caps, demand-based caps, instance scaling and global admission.','Toy simultaneous demands for five services; configured maxima are not actual throughput or concurrent usage.',[
+      frame('Equal starting quotas',[['Shared database','100 connection budget','active'],['Five services','20 slots each','neutral'],['Demand','5 / 27 / 15 / 25 / 14','error']],[],'Equal caps leave idle slots in some pools while demand above twenty waits in others.',[['Demand total','86'],['Over-local-cap demand','12']]),
+      frame('Reallocate by demand',[['Caps','8 / 29 / 20 / 25 / 18','ok'],['Demand','86 total fits caps','ok'],['Budget','100 configured slots','active']],[],'Demand-based allocation fits this observed sample, but must be governed as instances change.',[['Configured maxima','100'],['Unused slots','14']]),
+      frame('Instances multiply',[['Instances','2 / 3 / 3 / 2 / 4','active'],['Projected demand','242 connections','error'],['Configured maxima','285 connections','error']],[],'Per-instance quotas multiply with instances. The cluster can exceed the shared budget even though every instance obeys its local limit.',[['Budget','100'],['Configured excess','185']]),
+      frame('Global admission',[['Database admission','100 active maximum','ok'],['Waiting work','142 toy demand waits','active'],['Application pools','not throughput proof','neutral']],[],'A genuinely enforced global admission budget protects capacity by waiting or rejecting according to policy. It is an alternative to immediately splitting the database.')
+    ]),
+    walkthrough('data-boundaries',6,'A schema boundary is not a server or API boundary','pp. 134–148, 151–159','Rename a column through direct SQL or a translating owner API; compare shared and separate failure domains.','Failure isolation depends on actual mandatory runtime calls and provisioning.',[
+      frame('Direct schema consumers',[['Ticket consumer','reads raw column','active'],['Shared schema','column renamed','error'],['Report consumer','old SQL breaks','error']],[[0,1,'SQL'],[2,1,'SQL']],'A storage change affects direct SQL consumers, including forgotten callers.'),
+      frame('Owner translates',[['Ticket consumer','stable API field','ok'],['Owner service','storage translation','active'],['Owned schema','new column name','ok']],[[0,1,'call'],[1,2,'SQL']],'An owner can translate storage into an independently versioned contract. Returning raw rows would simply relocate the coupling.'),
+      frame('Separate schemas only',[['Ticket schema','same physical server','neutral'],['Reporting schema','same physical server','neutral'],['Server outage','both unavailable','error']],[],'Schemas clarify ownership while sharing capacity and server failure. Internal relational constraints can remain.'),
+      frame('Separate server, required call',[['Ticket store','healthy','ok'],['Reporting store','unavailable','error'],['Ticket workflow','requires Reporting','error']],[[0,1,'needs']],'Separate servers are not sufficient isolation when Ticket still needs the failed domain to complete. Resolve or explicitly accept that workflow requirement.')
+    ]),
+    walkthrough('data-migration',6,'Resolve crossing access before physical cutover','pp. 151–161','Follow all five stages and compare unresolved aliases, validated replication and interrupted restore.','A guided migration plan, not executable migration tooling or a zero-downtime guarantee.',[
+      frame('Discover domains',[['Customer data','candidate domain','active'],['Payment data','candidate domain','active'],['Relationships','joins / FK / views','neutral']],[],'Inventory data and relationships. Combine closely related domains when preserving an invariant is more important than separation.'),
+      frame('Assign schemas',[['Customer schema','customer tables','ok'],['Payment schema','contract + billing','ok'],['Crossing view','reads customer name','error']],[[1,0,'view']],'Assign tables to domains and retain the local Contract/Billing relationship. Mark every crossing dependency.'),
+      frame('Restrict and replace',[['Payment service','one domain connection','ok'],['Customer owner','API / projection','active'],['Old synonym','still crossing if used','error']],[[0,1,'query']],'Restrict connections and replace crossing SQL before separation. A synonym preserves compatibility, not independence.'),
+      frame('Move servers and validate',[['Source schema','still authoritative','neutral'],['Replication','catch-up validated','active'],['Target server','ready copy','ok']],[[0,1,'copy'],[1,2,'apply']],'Validate data, catch-up, cutover and recovery. Unresolved crossings or unvalidated lag are blockers. Backup/restore commonly needs interruption.'),
+      frame('Switch and retire',[['Services','new connection','ok'],['Target servers','traffic switched','ok'],['Old paths','retire after checks','active']],[[0,1,'SQL']],'Switch connections and verify behavior before retiring compatibility paths. Preserve a defined recovery plan; following stages alone cannot guarantee no downtime.')
+    ]),
+    walkthrough('database-families',6,'Compare data mechanisms through query shape','pp. 161–179','Inspect each model’s access path, invariant fit and cost; do not treat the family name as an automatic winner.','Historical family descriptions; current product/version capabilities and workload evidence need separate verification.',[
+      frame('Relational',[['Query','join Profile + Contract','active'],['Records','tables / indexes','neutral'],['Invariant','local transaction','ok']],[[0,1,'join'],[1,2,'check']],'Tables, indexes, joins and transactions suit flexible relationships and local invariants; index maintenance and distributed placement have costs.'),
+      frame('Key-value',[['Query','session by key','active'],['Placement','key → aggregate','neutral'],['Trade-off','secondary access varies','neutral']],[[0,1,'get']],'Known-key aggregate access is direct. Persistence, secondary queries and transaction guarantees vary by product.'),
+      frame('Document',[['Query','whole survey','active'],['Aggregate','embedded questions','ok'],['Trade-off','shared edit fan-out','active']],[[0,1,'read']],'Structured aggregates simplify a retrieval path. Indexes, shard keys, duplicate data and aggregate boundary changes add costs.'),
+      frame('Wide-column',[['Query','partition-key range','active'],['Write path','log / memtable / SST','neutral'],['Placement','hot key concentrates load','error']],[[0,1,'write'],[1,2,'place']],'Query-first partitioning and storage paths support some high-volume access. Hot partitions and coordination matter. Wide-column is not analytical columnar storage.'),
+      frame('Graph',[['Query','expert → skill path','active'],['Records','typed directed edges','ok'],['Trade-off','edge migration / shards','neutral']],[[0,1,'walk']],'A traversal makes relationships explicit. Direction, types, modeling and cross-partition edge placement require design.'),
+      frame('NewSQL',[['Query','distributed SQL','active'],['Partitions','placement / coordination','neutral'],['Invariant','protocol-dependent ACID','ok']],[[0,1,'route'],[1,2,'commit']],'Distributed SQL can retain relational invariants through appropriate protocols, with cross-partition latency, placement and compatibility costs.'),
+      frame('Time-series',[['Query','window by time + tags','active'],['Records','ordered measurements','neutral'],['Trade-off','retention / cardinality','active']],[[0,1,'scan']],'Time windows, tags and retention shape access. Corrections, high-cardinality series and transactional needs require explicit handling.'),
+      frame('Managed/cloud',[['Model choice','SQL / document / other','neutral'],['Operations','provider-managed','active'],['Trade-off','cost / limits / lock-in','neutral']],[],'Managed operation overlaps data models rather than forming an exclusive alternative. Verify limits, consistency and costs for the actual product. Quorum overlap alone never proves linearizability.')
+    ]),
+    walkthrough('survey-aggregate',6,'Embed or reference a reused survey question','pp. 179–184','Compare retrieval, common-question edits and frozen published versions.','Three-survey toy example; batching, joins and caches change actual round trips.',[
+      frame('Embedded retrieval',[['Survey document','Q7 embedded','ok'],['Read path','one aggregate','ok'],['Other surveys','their own Q7 copies','neutral']],[[0,1,'read']],'Embedding creates directly renderable surveys. The same question text may exist in multiple aggregates.'),
+      frame('Common edit fan-out',[['Survey A','Q7 edit needed','active'],['Survey B','Q7 edit needed','active'],['Survey C','Q7 edit needed','active']],[],'One common wording change requires three copy updates unless version semantics intentionally preserve prior wording.',[['Edit locations','3']]),
+      frame('Referenced question',[['Three surveys','Q7 reference','neutral'],['Question collection','one Q7 edit location','ok'],['Read path','assemble linked records','active']],[[0,1,'lookup'],[1,2,'build']],'References centralize reusable questions and require assembly, deletion policy and schema evolution.',[['Edit locations','1']]),
+      frame('Published versions frozen',[['Published survey','Q7 version 1','ok'],['New survey','Q7 version 2','active'],['ADR','read simplicity vs reuse','neutral']],[],'If historical responses depend on original wording, preserve published versions. The Sysops embedding decision follows five survey types and its actual change patterns, while accepting duplication and migration costs.')
+    ]),
+    walkthrough('notification-boundaries',7,'Change the evidence, then revisit Notification boundaries','pp. 187–197','Compare cohesion, postal volatility, channel scaling and email failure.','Alternatives are contextual examples, not an automatic split recommendation.',[
+      frame('Cohesive baseline',[['Notification service','Email / SMS / Letter','active'],['Internal modules','separate responsibilities','ok'],['Deployment','one boundary','neutral']],[],'One service can contain cohesive channel responsibilities without separate network calls.'),
+      frame('Postal changes weekly',[['Email + SMS service','stable work','ok'],['Letter service','frequent postal edits','active'],['Change scope','postal release separated','ok']],[],'Observed postal volatility may justify two boundaries if the remaining responsibilities are cohesive.'),
+      frame('Different scale needs',[['Email service','email capacity','active'],['SMS service','SMS capacity','active'],['Letter service','letter capacity','active']],[],'Independent channel demand can justify three provisioned resources. It adds deployments and operational work.'),
+      frame('Email fails',[['Email service','unavailable','error'],['SMS + Letter','can remain healthy','ok'],['Workflow condition','no mandatory Email wait','active']],[],'Isolation requires the request not to need Email synchronously. Check the cohesion of the remaining service and only design expansion against a confirmed roadmap.')
+    ]),
+    walkthrough('service-dependencies',7,'Trace a mandatory failure and mutual data reads','pp. 198–207','Fail the shared prerequisite, compare serial latency and inspect what splitting table ownership adds.','Twenty-millisecond hop values and table labels are toy examples, not performance measurements.',[
+      frame('Required chain',[['A → B','needs C to complete','active'],['C','shared prerequisite','neutral'],['D → E','also needs C','active']],[[0,1,'needs'],[2,1,'needs']],'Separate deployment does not remove a required workflow dependency.'),
+      frame('C unavailable',[['A → B','workflow fails','error'],['C','unavailable','error'],['D → E','workflow fails','error']],[[0,1,'wait'],[2,1,'wait']],'Both required paths fail. Timeouts limit the wait but cannot report a completed result.'),
+      frame('Serial versus parallel',[['Five serial hops','5 × 20 = 100 ms','active'],['Parallel branches','different critical path','ok'],['Guarantees','must be redesigned','neutral']],[],'Parallelizing independent work changes the critical path. It is invalid if business ordering requires the serial result.'),
+      frame('Mutual read ownership',[['B','writes 3 / reads 5','active'],['C','writes 5 / reads 3','active'],['Split cost','two remote read paths','error']],[[0,1,'read'],[1,0,'read']],'Splitting a tightly related B/C data boundary introduces mutual owner calls. Consolidation, projections or ownership refactoring accept different costs.')
+    ]),
+    walkthrough('assignment-routing',7,'Routing failure brings reassignment back into the boundary','pp. 208–212','Compare split responsibilities with the source’s integrated Assignment/Routing decision.','Mobile delivery remains external and requires acknowledgement and recovery.',[
+      frame('Split happy path',[['Assignment service','expert matched','ok'],['Routing service','mobile delivery','active'],['Expert device','awaiting receipt','neutral']],[[0,1,'route'],[1,2,'send']],'Independent algorithm releases are attractive, but the required routing recovery path must also be evaluated.'),
+      frame('Route fails',[['Assignment service','reassignment needed','active'],['Routing service','delivery failed','error'],['Recovery callback','cross-service work','error']],[[1,0,'retry']],'Routing failure creates a required callback and state reconciliation. Matching throughput and synchronous dependence can outweigh release separation.'),
+      frame('Integrated service',[['Assignment module','select next expert','ok'],['Routing module','retry locally tracked','active'],['One service','separate modules inside','ok']],[[0,1,'route']],'The source keeps one deployment with internal assignment/routing/shared responsibilities. It simplifies this workflow while accepting combined scaling and release scope.')
+    ]),
+    walkthrough('registration',7,'Consolidate local registration without confusing UI and ACID','pp. 212–216','Fail password creation after other responsibilities, then compare local transaction scope and authorization.','Configured local invariants; external systems are not automatically included. Fictional password mechanisms are not recommendations.',[
+      frame('Four independent commits',[['Profile + Contract','committed','ok'],['Password','creation failed','error'],['Registration','partial / incomplete','error']],[],'Independent local commits can expose a partial account even behind one form or API.'),
+      frame('One local transaction',[['Local writes','not committed','neutral'],['Password failure','transaction abort','error'],['Registration data','no partial local rows','ok']],[],'A real local transaction can abort its local Profile/Contract/Billing/password work when the operation fails. One endpoint alone cannot establish this.'),
+      frame('Consolidated with controls',[['Registration service','all four responsibilities','ok'],['Access policy','multilevel authorization','active'],['Accepted costs','broader tests + scaling','neutral']],[],'The source selects consolidation to preserve all-or-nothing registration/unsubscribe and accepts broader release risk and reliance on access controls.')
+    ]),
+    walkthrough('library-rollout',8,'Publishing is not adopting a pinned library','pp. 221–227, 242–244','Compare a coarse dependency, a Price-only change, partial adoption and mandatory repair.','Five-service toy inventory; fine libraries reduce one blast radius while adding dependency edges.',[
+      frame('Coarse Common library',[['Five services','Common v1 pinned','neutral'],['Price implementation','changed inside Common','active'],['Dependency scope','all five carry Common','active']],[],'A coarse library exposes a broad shared artifact even when only two consumers need Price.'),
+      frame('Fine Price library',[['Format + Security','unrelated consumers','ok'],['Two Price consumers','Price v1 pinned','active'],['Price v2 published','not deployed yet','neutral']],[],'Smaller libraries narrow affected consumers. Publishing v2 changes neither deployed pinned v1 binary.'),
+      frame('Partial adoption',[['Consumer A','Price v2 deployed','ok'],['Consumer B','Price v1 remains','active'],['Compatibility','support both versions','neutral']],[],'Adoption is staged. The provider must communicate support windows and test supported behavior.'),
+      frame('Deprecation / critical fix',[['Version policy','mandatory migration','active'],['Consumer B','upgrade + verification','active'],['Operational cost','coordinated repair','neutral']],[],'Deprecation or urgent security policy can require remaining consumers to adopt. Copying volatile rules would instead require fixes in every copy. Do not silently use LATEST.')
+    ]),
+    walkthrough('sidecar-scope',8,'Scope operational reuse and verify adoption','pp. 228–242, 244–247','Compare global packaging, selective adapters, a missing required sidecar and a runtime owner outage.','Eight-service example; footprint values are illustrative and concern per-instance overhead.',[
+      frame('Global package',[['Eight services','telemetry + adapter','active'],['Legacy adapter','needed by only two','neutral'],['Extra copies','six unused adapters','error']],[],'Putting every utility in one global operational package adds unused dependencies and footprint.'),
+      frame('Selective packaging',[['All eight','telemetry sidecar','ok'],['Two legacy clients','adapter included','active'],['Domain contracts','remain separate','ok']],[],'Separate operational/domain concerns and package capabilities according to actual usage.'),
+      frame('Adoption check fails',[['Required service','sidecar missing','error'],['Platform policy','adoption FAIL','error'],['Next action','deploy / assess repair','active']],[],'Platform ownership includes version and adoption checks. The browser reports a failing modeled requirement, not an actual deployment verification.'),
+      frame('Shared runtime outage',[['Caller','requires owner result','error'],['Shared service','unavailable','error'],['Request','cannot complete','error']],[[0,1,'wait']],'Shared runtime reuse replaces some build propagation with availability and latency dependence. Asynchronous request/reply cannot avoid a needed result.')
+    ]),
+    walkthrough('ownership-lifecycle',9,'Validate ownership against lifecycle invariants','pp. 250–263, 279–282','Create while Inventory is unavailable, compare policy choices, then inspect the actual Sysops writers.','Generic Product examples are not attributed to Sysops; lifecycle policy must follow business requirements.',[
+      frame('Split tables, outage',[['Catalog','Product created','ok'],['Inventory','unavailable','error'],['Invariant','stock not initialized','error']],[],'Table ownership is clear but the create workflow still needs a policy for missing related data. Plan backfill and deletion propagation.'),
+      frame('Reject required create',[['Create request','not complete','error'],['Inventory obligation','required before success','active'],['User response','rejected / retryable','neutral']],[],'If the invariant demands immediate initialization, do not promise a complete Product while Inventory cannot establish it.'),
+      frame('Allow pending initialization',[['Catalog','Product pending stock','active'],['Recovery record','durable work remains','active'],['User response','limited promise','neutral']],[],'If business rules permit deferred stock initialization, record pending work, recovery and what reads may show.'),
+      frame('Actual Sysops writers',[['Survey service','writes completion survey','ok'],['Completion payload','expert + time carried','active'],['User Management','writes expert profiles','ok']],[],'Survey owns survey writes through the completion payload. Frequent Assignment reads do not make it the owner of expert profiles.')
+    ]),
+    walkthrough('transaction-scope',9,'Separate committed rows from business completion','pp. 263–268','Compare local abort, independent commit failure and a failed compensation.','Local ACID is scoped to configured transactions; distributed atomic protocols require appropriate coordination.',[
+      frame('One local transaction fails',[['Profile + Contract','uncommitted work','neutral'],['Billing','fails before commit','error'],['Database outcome','local transaction abort','ok']],[],'Atomicity prevents a partial local commit. Consistency, isolation and durability depend on configured rules and failure assumptions.'),
+      frame('Independent commits fail',[['Profile + Contract','visible committed rows','ok'],['Billing','failed independently','error'],['Business registration','incomplete','error']],[],'Each store can be locally ACID while the business operation is incomplete. BASE does not guarantee eventual success.'),
+      frame('Compensation attempted',[['Earlier rows','business reversal pending','active'],['Compensation','new local transaction','active'],['Observers','prior effects seen','neutral']],[],'A compensation is new work. It does not undo observations, emails or every external consequence.'),
+      frame('Compensation also fails',[['Earlier rows','still visible','error'],['Recovery ledger','failed compensation','error'],['Escalation owner','repair required','active']],[],'Preserve durable recovery state and escalate or retry according to policy. Never report a global rollback that did not occur.')
+    ]),
+    walkthrough('convergence',9,'Compare three ways to converge after unsubscribe','pp. 269–279','Inspect background reconciliation, orchestration, durable events and failed-handler repair.','Illustrative lifecycle and retention; outbox/idempotency/replay are implementation caveats, not claimed code from the chapter.',[
+      frame('Background reconciliation',[['Profile','inactive at t=0','ok'],['Batch process','next scan pending','active'],['Billing + Contract','old state until scan','neutral']],[[0,1,'scan'],[1,2,'write']],'A scheduled detector can converge legacy stores later but couples to their schemas and business retention rules.'),
+      frame('Request orchestration',[['Profile','inactive locally','ok'],['Coordinator','commands remaining work','active'],['Billing + Contract','independent commits','neutral']],[[0,1,'then'],[1,2,'apply']],'A coordinator gates and can parallelize work. Failure does not erase earlier local commits; define the initial response promise.'),
+      frame('Event convergence',[['Profile','local commit + event','ok'],['Durable subscribers','pending delivery','active'],['Billing + Contract','catch up when available','neutral']],[[0,1,'event'],[1,2,'apply']],'Persisted work can be replayed after an outage, but publication atomicity, retention, acknowledgement and idempotent effects need engineering.'),
+      frame('Handler failure / DLQ',[['Profile','inactive retained row','ok'],['Billing handler','failure / repair queue','error'],['Business obligation','not yet complete','error']],[],'A DLQ retains unfinished work. Retry, repair and escalation ownership are required; replay itself is not completed processing.')
+    ]),
+    {id:'replica-lag',chapter:10,title:'A local read can be fast and stale',pages:'pp. 284–293',topic:'data',prompt:'The owner updates at t=5 and the consumer reads at t=10. Change delivery lag and predict the visible version.',assumption:'One ordered update, fixed read time and no duplicates; a real protocol needs lifecycle, ordering and recovery policies.',tradeoff:'Local reads remove an interservice read call but add synchronization work and a defined freshness limit.',defaults:{lag:8},ranges:{lag:[0,30,'Replica delivery lag (seconds)']},compute:replicaFrame},
+    walkthrough('cache-lifecycle',10,'Warm availability is not cold-start availability','pp. 288–298','Compare cache topologies, owner failure, peer bootstrap and a completely empty restart.','900 records at 1.3 decimal KB; six copies total 7.02 MB raw, excluding indexes/runtime overhead. Peer bootstrap requires protocol support.',[
+      frame('Private / external / local copies',[['Private memory','only this instance','neutral'],['External cache','remote read dependency','active'],['Replicated local','writer + lag policy','active']],[],'These are different paths. Local memory latency does not describe security, application or total request latency.'),
+      frame('Warm owner outage',[['Owner','unavailable','error'],['Assignment copy','populated, readable','ok'],['Freshness','updates may be stale','active']],[],'A warm local copy may keep serving under the defined stale-data policy. It cannot receive nonexistent updates.'),
+      frame('New reader from peer',[['New Assignment','empty initially','neutral'],['Populated peer','bootstrap source','ok'],['Copy state','load then serve','active']],[[1,0,'copy']],'A supporting protocol can bootstrap a new reader from a populated peer. Discovery, permissions and zones matter.'),
+      frame('All copies cold',[['Owner','unavailable','error'],['All reader copies','empty after restart','error'],['Read result','data unavailable','error']],[],'No populated source exists in this topology. Report unavailable data or use a deliberately designed durable bootstrap source.',[['Raw footprint when loaded','6 × 1.17 MB = 7.02 MB']])
+    ]),
+    walkthrough('order-recovery',11,'Trace rejection and refund—not only checkout success','pp. 300–311','Compare successful order state, rejected payment and a back-order after charging.','Coordination and protocol are independent; refunds and retries require idempotent business operations.',[
+      frame('Happy path',[['Order','created','ok'],['Payment','approved','ok'],['Fulfillment','work authorized','active']],[[0,1,'charge'],[1,2,'ship']],'Payment-before-fulfillment is semantic coupling. A workflow coordinator may mix synchronous and asynchronous steps.'),
+      frame('Payment rejected',[['Order','needs correction','active'],['Payment','rejected','error'],['Fulfillment','must not start','neutral']],[[1,0,'reject']],'Recovery updates order state and notifies the user. Rearranging services does not remove the required payment rule.'),
+      frame('Back-order after charge',[['Payment','charge committed','ok'],['Fulfillment','back-order failure','error'],['Recovery','refund + order update','active']],[[1,2,'repair']],'Prior effects remain after a later failure. Orchestration issues commands; choreography must assign equivalent event/recovery responsibilities.'),
+      frame('Domain versus technical layers',[['Checkout domain','one cohesive change','ok'],['Technical partition','UI / service / data','active'],['Change obligations','spread across layers','neutral']],[],'Implementation partitioning can create extra change coupling; it cannot erase the underlying domain dependency.')
+    ]),
+    walkthrough('workflow-state',11,'Choose where status lives and what a query means','pp. 311–315','Payment has succeeded; Fulfillment has not consumed the work. Compare three status strategies and an unavailable participant.','Illustrative one/three-query comparison; actual query endpoints and payload costs depend on the design.',[
+      frame('Front-controller state',[['Order controller','stores workflow progress','active'],['Participants','send state writebacks','neutral'],['Status query','one owner read','ok']],[[1,0,'state']],'Convenient status queries add writeback and pseudo-orchestrator responsibility to the first domain service.'),
+      frame('Stateless reconstruction',[['Order query','local state now','active'],['Payment query','paid at another time','active'],['Fulfillment query','pending / delayed','neutral']],[],'Three participant queries reconstruct status but may observe different moments. More frequent status queries add load.'),
+      frame('Carried envelope',[['Order envelope','order + payment state','active'],['Fulfillment','updates own portion','neutral'],['Status endpoint','still must be designed','active']],[[0,1,'carry']],'Messages grow as progress is carried. Avoiding some owner reads does not create a current-status endpoint or resolve concurrent updates.'),
+      frame('Participant unavailable',[['Payment evidence','paid, timestamp known','ok'],['Fulfillment query','unavailable','error'],['User status','partial / unknown','active']],[],'Report the unavailable evidence. Telemetry or the last carried envelope is not automatically authoritative current process state.')
+    ]),
+    walkthrough('ticket-coordination',11,'Locate the lost ticket and its recovery owner','pp. 315–321','Follow the initial response, lost mobile acknowledgement and cancellation/reassignment obligations.','Both coordination styles can answer status when designed; this is the source’s contextual orchestration rationale.',[
+      frame('Initial response',[['Customer','ticket number returned','ok'],['Assignment','not yet complete','active'],['Background workflow','routing + notification','neutral']],[[0,1,'start'],[1,2,'work']],'The ticket-number response precedes later assignment, repair and survey. It must not promise those outcomes already happened.'),
+      frame('Mobile acknowledgement lost',[['Assignment','expert chosen','ok'],['Mobile route','acknowledgement missing','error'],['Workflow state','stalled step visible','active']],[[0,1,'route']],'A missing acknowledgement creates a waiting/recovery obligation, not proof that the expert never received the ticket.'),
+      frame('Coordinator recovery',[['Coordinator','detect / cancel / reassign','active'],['Domain services','retain business rules','ok'],['Capacity obligations','redundancy + throughput','neutral']],[[0,1,'repair']],'Explicit control simplifies this case’s recovery and status reasoning while accepting coordinator capacity and redundancy work.'),
+      frame('Choreographed alternative',[['Participants','emit recovery events','active'],['State strategy','status can be queried','ok'],['Ownership','recovery must be assigned','neutral']],[],'A choreographed design can also work. It must specify how stalled work, cancellation and reassignment are discovered and recovered.')
+    ]),
+    walkthrough('saga-interactions',12,'Correlate concurrent sagas and distinguish the three axes','pp. 324–351','Start workflows A/B, fail A and compare centralized versus distributed recovery and required waits.','Names express consistency intent; no state here implements distributed ACID or proves scalability.',[
+      frame('Synchronous atomic intent',[['Epic / Phone Tag','caller waits','active'],['Consistency requirement','all-or-nothing intent','neutral'],['Recovery ownership','central / distributed','active']],[],'Epic is orchestrated; Phone Tag distributes coordination. Both still need a real protocol for the intended consistency.'),
+      frame('Other combinations',[['Fairy Tale / Time Travel','sync + eventual','active'],['Fantasy / Horror','async + atomic intent','active'],['Parallel / Anthology','async + eventual','active']],[],'Each pair differs by orchestration/choreography. Eventual consistency does not remove recovery; async atomic intent can add concurrent state complexity.'),
+      frame('Concurrent A and B',[['Workflow A','survey pending','active'],['Workflow B','acknowledged','ok'],['Correlation ledger','A remains pending','active']],[],'B’s acknowledgement cannot complete A. Durable identity and per-workflow pending/commit records prevent cross-workflow confusion.'),
+      frame('A participant fails',[['Workflow A','failure recorded','error'],['Orchestrated recovery','coordinator owns action','active'],['Choreographed recovery','assigned participant owns','active']],[],'Transport determines waiting, coordination determines state/recovery ownership, and consistency describes the required outcome. None of the labels supplies failure handling automatically.')
+    ]),
+    walkthrough('forward-recovery',12,'Keep completed repair and repair the failed obligation','pp. 351–355, 359–364','Close ticket 42, consume analytics, fail Survey and compare backward correction with forward repair.','A business-state walkthrough; idempotency and durable recovery require implementation beyond the browser.',[
+      frame('Completion consumed',[['Ticket 42','COMPLETED','ok'],['Analytics','completion counted once','ok'],['External email','already sent','ok']],[],'Completion effects can already be observed outside the transaction.'),
+      frame('Survey failed',[['Ticket 42','valid repair complete','ok'],['Survey','invitation failed','error'],['Recovery obligation','NO_SURVEY recorded','active']],[],'A failed invitation is unfinished work. The business may preserve completed repair and retry forward.'),
+      frame('Backward compensation',[['Ticket 42','reopen action','active'],['Analytics','correction needed','active'],['External email','cannot be unsent','error']],[],'Compensation creates new transactions and corrections. It cannot erase every prior observation and may fail itself.'),
+      frame('Forward repair fails',[['Ticket 42','COMPLETED / NO_SURVEY','ok'],['Retry record','attempt failed','error'],['Escalation','pending obligation owner','active']],[],'Keep the legal state and durable obligation visible. Retry or escalate instead of pretending recovery succeeded.'),
+      frame('Retry and duplicate replay',[['Ticket 42','COMPLETED','ok'],['Survey','invitation delivered once','ok'],['Analytics replay','duplicate not recounted','ok']],[],'Idempotent effects use durable identity. Reassignment belongs to allowed earlier workflow transitions, not an arbitrary mutation of a completed ticket.')
+    ]),
+    walkthrough('saga-membership',12,'Compare declared and observed workflow participation','pp. 356–358','Change Assignment, then remove a declaration while its route still participates.','Membership metadata exposes test scope but neither executes coordination nor proves coverage.',[
+      frame('Declared participation',[['Assignment','Create + Cancel tags','active'],['Create workflow','Assignment observed','ok'],['Cancel workflow','Assignment observed','ok']],[[0,1,'joins'],[0,2,'joins']],'A change to Assignment can require both workflow regressions.'),
+      frame('Declaration removed',[['Assignment','Create tag only','error'],['Cancel route','still invokes Assignment','active'],['Governance result','declaration mismatch','error']],[[1,0,'calls']],'Deleting a tag does not remove a real runtime dependency. Compare metadata with routes, traces and tests.'),
+      frame('Scope repaired',[['Assignment','both tags restored','ok'],['Regression scope','Create + Cancel','active'],['Remaining evidence','failure paths still tested','neutral']],[],'Repair the declared scope and verify behavior. An annotation is evidence of intent, not evidence that every regression test passed.')
+    ]),
+    walkthrough('contract-evolution',13,'Keep delayed consumers compatible during rollout','pp. 367–375, 379–380','Compare optional addition, required-field removal and a supported mobile v1 while v2 rolls out.','Represented interaction verification only; provider states, semantics and untested consumers need additional evidence.',[
+      frame('v1 interaction',[['Mobile v1','requires status','active'],['Provider state','ticket exists','ok'],['Response','status present','ok']],[[0,1,'query'],[1,2,'reply']],'The consumer expectation describes a concrete request and response in a controlled provider state.'),
+      frame('Optional field added',[['Mobile v1','still reads status','ok'],['Provider response','status + optional notes','ok'],['Contract check','compatible shape','ok']],[],'An optional addition can preserve the existing shape. Business meaning and client binding rules still need tests.'),
+      frame('Required field removed',[['Mobile v1','expects status','error'],['Provider response','notes only','error'],['Contract check','missing status FAIL','error']],[],'Removing a required field breaks the represented interaction; a transport or encoding change does not repair it.'),
+      frame('Delayed store rollout',[['Mobile v1','supported during delay','ok'],['Mobile v2','approval / adoption pending','active'],['Provider versions','support window retained','active']],[],'Keep old supported interactions until real rollout evidence allows retirement. Consumer-driven tests do not cover every domain or failure behavior.')
+    ]),
+    {id:'payload-shape',chapter:13,title:'Shrink a payload without deleting required data',pages:'pp. 376–379',topic:'governance',prompt:'This consumer needs two fields. Vary the sent field count, then compare completeness and irrelevant exposure.',assumption:'Fixed 40-byte fields, decimal units and no protocol overhead/compression. Payload shape is not proof of correct business semantics.',tradeoff:'A projection reduces unused structure only while preserving the represented consumer contract; a workflow envelope can intentionally carry more state.',defaults:{fields:10},ranges:{fields:[1,20,'Sent fields (two required)']},compute:payloadFrame},
+    walkthrough('analytical-architectures',14,'Move transformations without losing their owner','pp. 382–389, 394','Compare a repair-time fact model, native lake records and domain-owned analytical products.','Representative architectures can coexist; these are not mutually exclusive storage products or performance rankings.',[
+      frame('Warehouse',[['Source repairs','transactional records','neutral'],['ETL mapping','fact + dimensions','active'],['Analysis','average repair time','ok']],[[0,1,'map'],[1,2,'query']],'Facts contain measures; dimensions describe entities such as expert, device and time. A source rename changes transformation obligations.'),
+      frame('Lake',[['Native records','source-shaped data','neutral'],['Consumer transform','interpret + validate','active'],['Metadata / quality','discovery required','active']],[[0,1,'read']],'Consumers can transform native data, but meaning, discovery and quality still need owners. Native format is not self-explanatory.'),
+      frame('Domain products',[['Domain owner','data + transformation','active'],['Product contract','metadata + access','ok'],['Analytical consumer','known meaning','ok']],[[0,1,'serve'],[1,2,'use']],'Mesh changes product ownership and governance. A product may still use a warehouse or lake and shared infrastructure.'),
+      frame('Source field renamed',[['Source domain','new field meaning','active'],['Mapping owner','repair contract/transform','error'],['Consumer query','blocked or adapted','active']],[[0,1,'change'],[1,2,'impact']],'Identify who repairs the transformation and compatibility contract. Changing ownership does not eliminate source coupling or privacy obligations.')
+    ]),
+    walkthrough('data-products',14,'Trace product lineage and a paused analytical source','pp. 390–396','Follow source products into an aggregate, pause Survey and compare operational progress with analytical freshness and access policy.','The source’s DPQ/sidecar model is one implementation; mesh does not require sidecars or eliminate PII risk.',[
+      frame('Source products',[['Tickets product','completion data','ok'],['Profiles product','expert attributes','ok'],['Survey product','feedback data','ok']],[],'Domain products own analytical meaning, metadata, code, data, infrastructure and ports. Operational source updates can be asynchronous.'),
+      frame('Aggregate and fit-for-purpose',[['Source products','three input contracts','active'],['Expert Supply aggregate','join + transform','ok'],['Recommendation product','purpose-specific view','ok']],[[0,1,'feed'],[1,2,'serve']],'An aggregate combines products; a fit-for-purpose view serves a report or model. The lineage exposes inherited dependencies.'),
+      frame('Survey feed paused',[['Operational repairs','continue locally','ok'],['Survey input','stale / incomplete','error'],['Supply recommendations','staleness disclosed','active']],[],'Pausing analytical input need not gate repairs. Affected descendants must disclose missing/stale evidence rather than inventing current recommendations.'),
+      frame('Access policy denies PII',[['Consumer request','unauthorized field','error'],['Federated policy','DENY / audited','error'],['Product owner','contract + lineage owner','active']],[[0,1,'check']],'Self-service infrastructure and federated computational governance still require enforceable access, lineage and privacy policy.')
+    ]),
+    walkthrough('completeness',14,'Equal counts can hide missing identities','pp. 396–397','Compare count-only, identity, time-gap and source-snapshot exemption policies.','A known-ID toy batch; the source’s one-minute gap heuristic assumes normal traffic and is not a proof of completeness.',[
+      frame('Count check passes',[['Expected IDs','A / B / C / D','neutral'],['Received IDs','A / B / B / D','error'],['Count check','4 = 4 PASS','active']],[],'Count equality hides duplicated B and missing C. It does not prove complete identities.'),
+      frame('Identity check fails',[['Missing identity','C absent','error'],['Duplicate identity','B repeated','error'],['Publication policy','withhold / repair','active']],[],'Compare expected identities and duplicate handling. Schema, window and lineage checks may still be necessary.'),
+      frame('Quiet time window',[['Observed gap','two minutes','active'],['Expected traffic','quiet period possible','neutral'],['Gap heuristic','not conclusive','error']],[],'A timestamp gap can indicate quiet traffic or a failure. The fictional one-minute rule assumes normal volume; display that assumption.'),
+      frame('Source day exempted',[['Expert Supply snapshot','incomplete day omitted','active'],['Retained population','fewer analyzed days','neutral'],['Trend interpretation','possible selection bias','error']],[],'The source ADR exempts incomplete input days. Frequent omissions can bias trends. This is a source-snapshot policy, not a universal output completeness guarantee.')
+    ]),
+    walkthrough('decision-workbench',15,'Let decisive context change a library/service decision','pp. 400–407, 416','Compare feasible alternatives, change callers and rollout constraints, then record the costs rather than counting advantages.','Qualitative scenarios with explicit assumptions; no invented weighted optimum or measured latency.',[
+      frame('Scope alternatives',[['Reusable concern','one defined function','active'],['Library alternative','local compatible callers','neutral'],['Service alternative','remote owner contract','neutral']],[],'Assess each feasible option independently within the same scope. A global ESB is not a comparable replacement for one function.'),
+      frame('Local pinned callers',[['Caller stack','one language','ok'],['Adoption policy','staged compatible updates','ok'],['Library rationale','local calls; upgrade work','active']],[],'A library can suit this scenario. Accept pinned-version rollout and repair obligations; do not infer a universal winner.'),
+      frame('Polyglot immediate rollout',[['Caller stack','four languages','active'],['Required policy','immediate owner rollout','active'],['Service rationale','network + availability cost','active']],[],'Changed context can make a versioned API more plausible. The decisive rollout/caller constraints outweigh counting earlier library advantages.'),
+      frame('Deadline not measured',[['Network option','latency evidence missing','error'],['Decisive deadline','must be checked','active'],['ADR status','provisional / measure','neutral']],[],'Do not certify the deadline without measurement. Record accepted costs, uncertainty, a fitness check and the assumption that should trigger revisiting the decision.')
+    ]),
+    walkthrough('split-payment',15,'Accepted payment work is not approved split tender','pp. 408–411','Reserve rewards, fail the card, recover the reservation and pause work after admission.','External payment processors are outside a local ACID transaction even if one service coordinates them.',[
+      frame('Split tender starts',[['Rewards','30 reserved','active'],['Card','70 authorization pending','neutral'],['Payment total','100 not yet approved','active']],[[0,1,'then']],'Method-specific services can improve change scope, but split tender creates cross-method coordination.'),
+      frame('Card fails',[['Rewards','30 still reserved','active'],['Card','authorization rejected','error'],['Business payment','incomplete','error']],[],'The prior reservation remains until a recovery action releases it. Do not report a paid total.'),
+      frame('Reservation released',[['Rewards','30 release recorded','ok'],['Card','no approval','neutral'],['Payment outcome','failed / no paid total','neutral']],[],'Release is a business recovery operation with identity, retries and escalation. One coordinating service does not make external processors atomic.'),
+      frame('Worker paused after accept',[['Transport','request accepted','ok'],['Worker','not started','error'],['Stakeholder promise','accepted only','active']],[],'Admission is not started, approved or completed processing. State the precise promise even if asynchronous acceptance is operationally useful.')
+    ]),
+    walkthrough('message-routing',15,'Hide irrelevant information while preserving extensibility','pp. 412–415','Compare shared and tailored delivery, a new consumer and an undeclared project dependency.','Actual subscription, access and metric capabilities depend on the broker/product; repository layout does not dictate branch workflow.',[
+      frame('Shared topic',[['Producer event','full payload','active'],['History consumer','must not see PII','error'],['Tracking consumer','separate scale need','neutral']],[],'Shared publication eases extension but needs actual subscription, information and access policies. A topic can support independent consumer scaling.'),
+      frame('Tailored destinations',[['History projection','PII removed','ok'],['Tracking destination','own contract / scale','ok'],['Router owner','extra routing work','active']],[],'Tailored delivery can isolate information and control while adding routing ownership and contract maintenance.'),
+      frame('New consumer added',[['New consumer','required fields declared','active'],['Broker capability','verify subscription policy','active'],['Producer coupling','contract impact assessed','neutral']],[],'Validate the real product’s capabilities and the new consumer’s requirements rather than declaring pub/sub universally better or worse than queues.'),
+      frame('Undeclared project import',[['Project A','imports forbidden B','error'],['Dependency policy','fitness check FAIL','error'],['Repair action','allowed seam or ADR','active']],[[0,1,'check']],'Bound enthusiastic structural proposals with consequential checks. A monorepo and trunk-based workflow are independent choices; neither excuses an undeclared dependency.')
+    ])
+  ];
+  const esc = escapeHtml;
+  const tones = {neutral:'var(--surface-container)',active:'var(--primary-container)',ok:'var(--positive-bg)',error:'var(--error-bg)'};
+
+  function model(id) {
+    const found=models.find(item=>item.id===id);
+    if (!found) throw new Error(`Unknown source model: ${id}`);
+    return found;
+  }
+  function settings(item) {
+    return appState.diagramState.bookModels?.[item.id] || {step:0,...item.defaults};
+  }
+  function validateModels(value) {
+    if (!value || typeof value!=='object' || Array.isArray(value)) throw new Error('Invalid source-model state');
+    const next={};
+    for (const [id,saved] of Object.entries(value)) {
+      const item=model(id);
+      if (!saved || typeof saved!=='object' || Array.isArray(saved)) throw new Error('Invalid model settings');
+      const valid={step:0,...item.defaults};
+      for (const [key,n] of Object.entries(saved)) {
+        const range=key==='step'?[0,(item.frames?.length || 1)-1]:item.ranges?.[key];
+        if (!range || !Number.isInteger(n) || n<range[0] || n>range[1]) throw new Error(`Invalid ${id} ${key}`);
+        valid[key]=n;
+      }
+      next[id]=valid;
+    }
+    return next;
+  }
+  function graph(frame,prefix) {
+    const nodes=frame.nodes;
+    const cols=nodes.length<=3?nodes.length:3;
+    const rows=Math.ceil(nodes.length/cols);
+    const positions=nodes.map((node,i)=>({x:20+(i%cols)*250,y:30+Math.floor(i/cols)*155}));
+    const height=rows*155+30;
+    return `<svg viewBox="0 0 760 ${height}" role="img" aria-label="${esc(frame.title)}">
+      <defs><marker id="${prefix}-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="var(--secondary)"/></marker></defs>
+      ${(frame.links || []).map(([from,to,label])=>{
+        const a=positions[from],b=positions[to];
+        const sameRow=a.y===b.y,forward=b.x>a.x;
+        const x1=sameRow?a.x+(forward?215:0):a.x+107;
+        const x2=sameRow?b.x+(forward?0:215):b.x+107;
+        const y1=sameRow?a.y+45:a.y+90,y2=sameRow?b.y+45:b.y;
+        const feedback=sameRow&&!forward,skip=sameRow&&forward&&to-from>1;
+        const path=feedback?`M${a.x+107} ${a.y+90}v25H${b.x+107}V${b.y+90}`:skip?`M${a.x+107} ${a.y}V8H${b.x+107}V${b.y}`:`M${x1} ${y1}L${x2} ${y2}`;
+        return `<path d="${path}" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#${prefix}-arrow)"/><text x="${feedback||skip?(a.x+b.x)/2+107:(x1+x2)/2}" y="${feedback?a.y+140:skip?23:sameRow?y1-12:(y1+y2)/2}" text-anchor="middle" font-size="10">${esc(label)}</text>`;
+      }).join('')}
+      ${nodes.map(([title,detail,tone='neutral'],i)=>`<rect x="${positions[i].x}" y="${positions[i].y}" width="215" height="90" rx="4" fill="${tones[tone]}" stroke="var(--outline)"/><text x="${positions[i].x+107}" y="${positions[i].y+33}" text-anchor="middle" font-size="14" font-weight="700" fill="${tone==='active'?'var(--on-primary-container)':'var(--on-surface)'}">${esc(title)}</text><text x="${positions[i].x+107}" y="${positions[i].y+61}" text-anchor="middle" font-size="12" fill="${tone==='active'?'var(--on-primary-container)':'var(--on-surface)'}">${esc(detail)}</text>`).join('')}
+    </svg>`;
+  }
+  function frameFor(item,s) {
+    if (item.compute) return item.compute(s);
+    return item.frames[s.step];
+  }
+  function quantumFrame(s) {
+    const groups=[0,1,2];
+    const join=(a,b)=>{const source=groups[b],target=groups[a];for(let i=0;i<groups.length;i++)if(groups[i]===source)groups[i]=target;};
+    if (s.database) {join(0,1);join(0,2);}
+    if (s.synchronous) join(0,1);
+    if (s.release) {join(0,1);join(0,2);}
+    const count=new Set(groups).size;
+    return {title:`${count} independent boundary candidate${count===1?'':'s'}`,nodes:['Ticket','Assignment','Reporting'].map((title,i)=>[title,`Boundary ${groups[i]+1}`,groups[i]===0?'active':'ok']),links:s.synchronous?[[0,1,'waits']]:[],explanation:`${s.database?'All three depend on one writable schema.':'Each service has an owned store.'} ${s.synchronous?'Ticket completion requires Assignment to respond synchronously.':'Ticket commits locally and sends a durable assignment request.'} ${s.release?'A release rule additionally requires all three to change together.':'No coordinated release is assumed.'} The model merges explicitly dependent services; removing a drawn edge does not prove real-world independence.`,results:[['Shared writable schema',s.database?'yes':'no'],['Synchronous completion',s.synchronous?'yes':'no'],['Coordinated release',s.release?'yes':'no']]};
+  }
+  function replicaFrame(s) {
+    const updated=s.lag<=5;
+    return {title:updated?'Local copy has received version 2':'Local copy still serves version 1',nodes:[['Owner at t=5','v2: stock = 3','ok'],['Replica at t=10',updated?'v2: stock = 3':'v1: stock = 10',updated?'ok':'error'],['Read consumer',updated?'sees 3 available':'sees 10 available','active']],links:[[0,1,'event'],[1,2,'read']],explanation:`The owner changed stock from 10 to 3 at t=5. With ${s.lag}s illustrative delivery lag, that update reaches the replica at t=${5+s.lag}. A read at t=10 ${updated?'has received it':'has not received it'}. A faster local query is not automatically a fresh query. Define acceptable staleness and keep reservation writes at the owner.`,results:[['Version at read',updated?2:1],['Stale stock difference',updated?0:7],['Delivery time',`t=${5+s.lag}`]]};
+  }
+  function payloadFrame(s) {
+    const used=2,bytesPerField=40,sent=s.fields*bytesPerField,useful=Math.min(s.fields,used)*bytesPerField;
+    const compatible=s.fields>=used;
+    return {title:compatible?'Consumer has its required fields':'Required field is missing',nodes:[['Provider payload',`${s.fields} fields / ${sent} bytes`,'active'],['Consumer needs','street + postal code','neutral'],['Delivered result',compatible?`${sent-useful} unused bytes`:'missing postal code',compatible?'ok':'error']],links:[[0,1,'send'],[1,2,'check']],explanation:`In this fixed-width toy payload, the consumer needs two fields. Sending ${s.fields} fields ${compatible?'satisfies the shape but may expose irrelevant structure':'does not satisfy the contract'}. Reducing payload size is useful only if required data and behavior remain correct. A consumer contract verifies expectations; it does not make unused fields semantically coupled by itself.`,results:[['Toy request size',`${sent} bytes`],['Required data delivered',compatible?'yes':'no'],['Unused portion',`${sent?Math.round((sent-useful)/sent*100):0}%`]]};
+  }
+  function content(item,location) {
+    const s=settings(item),frame=frameFor(item,s),prefix=`book-${location}-${item.id}`;
+    const tabs=item.frames?.map((f,i)=>`<button class="btn" type="button" aria-pressed="${s.step===i}" onclick="BookStudy.change('${item.id}','step',${i})">${i+1}. ${esc(f.title)}</button>`).join('') || '';
+    const sliders=Object.entries(item.ranges || {}).map(([key,[min,max,label]])=>`<div class="slider-control"><label for="${prefix}-${key}">${esc(label)}: <output>${s[key]}</output></label><input id="${prefix}-${key}" type="range" min="${min}" max="${max}" value="${s[key]}" oninput="BookStudy.change('${item.id}','${key}',Number(this.value))"></div>`).join('');
+    return `<h3>${esc(item.title)}</h3><p>${esc(item.prompt)}</p>
+      <p class="model-note">${item.frames?'Guided comparison: fixed scenario states with observable changes, not a running distributed system.':'Interactive model: changing an input recomputes the displayed result.'}</p>
+      <div class="model-choices" role="group" aria-label="${esc(item.title)} states">${tabs}</div>
+      ${sliders?`<div class="slider-row">${sliders}</div>`:''}
+      <p class="model-note">On narrow screens, swipe the diagram or focus it and use arrow keys to scroll. Use All diagrams → Enlarge for a larger reading area.</p>
+      <div class="book-model-output">${graph(frame,prefix)}</div>
+      <div class="state-explanation" role="status"><strong>${esc(frame.title)}.</strong> ${esc(frame.explanation)}</div>
+      <div class="state-results">${(frame.results || []).map(([label,value])=>`<p><strong>${esc(label)}:</strong> ${esc(value)}</p>`).join('')}</div>
+      <div class="action-row">${item.frames?`<button class="btn" type="button" ${s.step===0?'disabled':''} onclick="BookStudy.change('${item.id}','step',${s.step-1})">Previous state</button><button class="btn" type="button" ${s.step===item.frames.length-1?'disabled':''} onclick="BookStudy.change('${item.id}','step',${s.step+1})">Next state</button>`:''}<button class="btn" type="button" onclick="BookStudy.reset('${item.id}')">Reset model</button></div>
+      <p class="model-note"><strong>Assumptions:</strong> ${esc(item.assumption)} Source: chapter ${item.chapter}, ${esc(item.pages)}. Original illustration, not a reproduced figure.</p>`;
+  }
+  function render(id,location='lesson') {
+    const item=model(id);
+    return `<section class="source-model" data-book-model="${id}" data-location="${location}" aria-label="${esc(item.title)}">${content(item,location)}</section>`;
+  }
+  function refresh(id) {
+    document.querySelectorAll(`.source-model[data-book-model="${id}"]`).forEach(host=>Guide.updateModel(host,content(model(id),host.dataset.location)));
+  }
+  function change(id,key,value) {
+    const item=model(id),candidate={...settings(item),[key]:value};
+    const valid=validateModels({[id]:candidate})[id];
+    appState.diagramState.bookModels ||= {};
+    appState.diagramState.bookModels[id]=valid;
+    persistState();refresh(id);
+  }
+  function reset(id) {
+    appState.diagramState.bookModels ||= {};
+    appState.diagramState.bookModels[id]={step:0,...model(id).defaults};
+    persistState();refresh(id);
+  }
+  function chapterMarkup(chapter) {
+    return `<section class="source-lesson"><h3>Source-backed chapter companion</h3><p>${esc(chapter.intro)}</p>
+      ${chapter.topics.map(topic=>`<section><h4>${esc(topic.title)}</h4><p>${esc(topic.text)}</p><p><strong>Work through it:</strong> ${esc(topic.example)}</p><p><strong>Cost or boundary:</strong> ${esc(topic.cost)}</p>${topic.model?render(topic.model):''}</section>`).join('')}
+      <p class="model-note">Read alongside chapter ${chapter.num}, printed ${esc(chapter.pages)}, in the supplied 2021 first edition. This is an original explanation of the chapter's major mechanisms, not a substitute for every example or figure.</p></section>`;
+  }
+  function coverageMarkup() {
+    return `<details class="source-coverage" id="book-chapter-coverage"><summary>Book coverage: all 15 chapters &amp; appendices</summary>
+      <p>Four readers checked the supplied first-edition PDF in nonoverlapping chapter groups. These destinations cover the major topics and repair the identified gaps. The six themes are editorial; chapter numbers below follow the book.</p>
+      <div class="model-scroll"><table><thead><tr><th scope="col">Source chapter</th><th scope="col">Added teaching &amp; interactive destination</th></tr></thead><tbody>${chapters.map(ch=>`<tr><th scope="row">${ch.num}. ${esc(ch.title)}<p>${esc(ch.pages)}</p></th><td><button class="btn" type="button" onclick="Guide.lesson('${ch.lesson}')">${esc(ch.lessonTitle)}</button><p>${ch.topics.map(t=>esc(t.title)).join(' · ')}</p></td></tr>`).join('')}</tbody></table></div>
+      <p><strong>Appendices A–C (pp. 417–423):</strong> Reference indexes for concepts, ADRs and trade-offs, not additional technical chapters. This map, the glossary and the chapter 15 decision exercise provide companion retrieval routes. The book retains its full reference lists.</p>
+      <p><strong>Scope limit:</strong> Major-topic coverage was audited against the full PDF. Not every source figure, code listing, vendor rating or fictional conversation is reproduced. Models are original teaching examples, with their assumptions visible; historical vendor comparisons and numeric heuristics are not current guarantees.</p></details>`;
+  }
+  function showCoverage() {
+    Guide.show('learn');goHome();
+    const details=document.getElementById('book-chapter-coverage');
+    details.open=true;details.querySelector('summary').focus({preventScroll:true});
+    details.scrollIntoView({block:'start'});
+  }
+  function auditedText(value,ch) {
+    return value
+      .replace(/\b(?:Fig\.|Figure|Table)\s+\d+-\d+(?:\s*(?:&|–)\s*\d+-\d+)*/g,`chapter ${ch.num} study reference`)
+      .replace(/\bpp?\.\s*\d+(?:[–-]\d+)?(?:,\s*\d+)*/g,ch.pages);
+  }
+  function install() {
+    for (const lesson of CONCEPTS) {
+      const ch=chapters.find(item=>item.num===Number(lesson.pages.match(/Ch\. (\d+)/)[1]));
+      lesson.pages=`Ch. ${ch.num} (${ch.pages})`;
+      for (const key of ['plain','sysops','misconception','significance','deeperHtml']) lesson[key]=auditedText(lesson[key],ch);
+      for (const question of lesson.quiz) {
+        question.q=auditedText(question.q,ch);
+        question.exp=auditedText(question.exp,ch);
+      }
+    }
+    for (const entry of GLOSSARY) {
+      const ch=chapters.find(item=>item.num===Number(entry.page.match(/Ch\. (\d+)/)[1]));
+      entry.page=`Ch. ${ch.num}, ${ch.pages}`;
+    }
+    for (const figure of Atlas.FIGURES) {
+      const ch=chapters.find(item=>item.num===figure.chapter);
+      figure.ref=`Supplied first-edition PDF, chapter ${ch.num}, ${ch.pages}`;
+      for (const key of ['tradeoff','watchout']) figure[key]=auditedText(figure[key],ch);
+      for (const annotation of figure.annotations) annotation.text=auditedText(annotation.text,ch);
+      const original=figure.render;
+      figure.render=detail=>auditedText(original(detail),ch);
+    }
+    for (const ch of chapters) {
+      const lesson={id:ch.lesson,themeId:ch.theme,title:ch.lessonTitle,pages:`Ch. ${ch.num} (${ch.pages})`,plain:ch.intro,diagramType:'source_chapter',diagramCitation:`Supplied PDF · printed ${ch.pages}`,sysops:ch.example,misconception:ch.misconception,significance:ch.significance,deeperHtml:`<h4>Independent transfer exercise</h4><p>${esc(ch.exercise)}</p><p><strong>Acceptance criteria:</strong> ${esc(ch.acceptance)}</p>`,quiz:ch.quiz,ideas:ch.topics.map(t=>[t.title,t.text]),bookChapter:ch.num};
+      CONCEPTS.push(lesson);
+    }
+    CONCEPTS.sort((a,b)=>Number(a.pages.match(/Ch\. (\d+)/)[1])-Number(b.pages.match(/Ch\. (\d+)/)[1]));
+    const original=buildInteractiveDiagram;
+    buildInteractiveDiagram=function(concept) {
+      if (concept.diagramType!=='source_chapter') return auditedText(original(concept),chapters.find(ch=>ch.num===Number(concept.pages.match(/Ch\. (\d+)/)[1])));
+      const ch=chapters.find(c=>c.lesson===concept.id);
+      return chapterMarkup(ch);
+    };
+    for (const item of models) {
+      Atlas.FIGURES.push({id:`book-${item.id}`,chapter:item.chapter,ref:item.pages,title:item.title,topics:[item.topic],keywords:`${item.title} ${item.prompt} ${item.assumption} ${(item.frames || []).map(f=>`${f.title} ${f.explanation} ${f.nodes.flat().join(' ')}`).join(' ')}`,tradeoff:item.tradeoff,watchout:item.assumption,annotations:[{title:'What to observe',text:item.prompt},{title:'Model limits',text:item.assumption}],bookModel:true,render:detail=>render(item.id,detail?'detail':'card')});
+      Atlas.lessonMapping[`book-${item.id}`]=[chapters.find(ch=>ch.num===item.chapter).lesson];
+    }
+    document.querySelector('.dossier-meta').textContent=`Ford · Richards · Sadalage · Dehghani — 15 chapters · ${CONCEPTS.length} lessons`;
+    document.getElementById('nav-atlas').innerHTML=`All diagrams <span aria-hidden="true">· ${Atlas.FIGURES.length}</span>`;
+  }
+  return {chapters,models,install,render,change,reset,validateModels,coverageMarkup,showCoverage,settings,frameFor,quantumFrame,replicaFrame,payloadFrame};
+})();
+BookStudy.install();
 Guide.boot();
 </script>
 <script src="../assets/course/links.js" defer></script>

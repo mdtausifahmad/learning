@@ -929,7 +929,7 @@ details > summary { cursor: pointer; min-height: 44px; font-weight: 600; padding
 .lab-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 16px 0; border-block: 1px solid var(--outline-variant); margin-bottom: 20px; }
 .lab-control { display: grid; gap: 6px; min-width: 180px; flex: 1 1 180px; max-width: 400px; }
 .lab-control label, .lab-control legend { font-weight: 600; font-size: .9rem; }
-.lab-control input[type=range] { width: 100%; accent-color: var(--secondary); min-height: 30px; }
+.lab-control input[type=range] { width: 100%; margin-inline: 0; accent-color: var(--secondary); min-height: 30px; }
 .lab-control select, .lab-control input[type=number] { width: 100%; background: var(--background); color: var(--on-surface); border: 1px solid var(--outline-variant); padding: 10px; min-height: 44px; border-radius: 4px; }
 fieldset.lab-control { border: 0; padding: 0; margin: 0; max-width: none; }
 .lab-button-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1054,7 +1054,7 @@ button.mm-root:hover { background: var(--secondary); color: white; }
   .coverage-table { min-width: 540px; }
   .lab-control { max-width: none; }
   .book-controls-capacity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .book-controls-capacity .lab-control { width: auto; }
+  .book-controls-capacity .lab-control { width: auto; min-width: 0; }
   .book-controls-capacity .lab-control:has(select) { grid-column: 1 / -1; }
   .book-seat-mobile { display: block; }
   .book-seat-desktop { display: none; }
@@ -1204,7 +1204,7 @@ button.mm-root:hover { background: var(--secondary); color: white; }
   <footer class="source-footer">
     <details><summary>Source, attribution &amp; coverage limits</summary>
     <p>Independent learning companion to <em>Code That Fits in Your Head</em> by Mark Seemann (Addison-Wesley; published 2021, copyright 2022). Read alongside your own copy. All illustrations are original or retained schematic teaching aids, not reproductions of the book’s artwork.</p>
-    <p>The supplied 408-page PDF was reviewed in three chapter batches, covering printed pp. 3–338, with its contents and 65 numbered figure captions inventoried. The chapter, subsection, practice, and figure maps distinguish learning coverage from reproduction: this is not a substitute for the book’s full prose, listings, or runnable C# application. No PDF text, images, or private attachment paths are embedded. All simulations run locally.</p>
+    <p>The supplied 408-page PDF was reviewed in three chapter batches, covering printed pp. 3–338, with its contents and 65 numbered figure captions inventoried. The chapter, subsection, practice, and figure maps distinguish learning coverage from reproduction: this is not a substitute for the book’s full prose, listings, or runnable C# application. No PDF pages, book passages, images, or private attachment paths are embedded. All simulations run locally.</p>
     </details>
   </footer>
 </div>
@@ -5360,7 +5360,7 @@ const bookLabState = {
   maintenance:{box:30,elapsed:10,action:'continue',task:'backup'},
   schedule:{mutation:'none'},
   coupling:{history:'semantic'},
-  navigation:{task:'configuration',boundary:'clean'},
+  navigation:{task:'configuration',boundary:'clean',packaging:'actual'},
   'hex-source':{view:'original'},
   'tpp-source':{step:0}
 };
@@ -5380,7 +5380,7 @@ const BOOK_CONTROLS = {
   maintenance:[['box','Time box in minutes',10,60],['elapsed','Minutes elapsed',0,90],['action','Tactic at the checkpoint',[['continue','Repeat same attempt'],['explain','Explain / change hypothesis'],['break','Take a break']]],['task','Maintenance evidence',[['dependency','Dependency update'],['certificate','Certificate renewal'],['domain','Domain renewal'],['backup','Backup restore drill'],['learning','Deliberate learning / typing']]]],
   schedule:[['mutation','Schedule implementation',[['none','Baseline'],['count','Add duplicate entry'],['order','Reverse entry order'],['table','Inject unknown table'],['relevance','Inject unrelated reservation']]]],
   coupling:[['history','Commit history included',[['semantic','Behavior changes only'],['all','Include bulk formatting']]]],
-  navigation:[['task','What are you trying to understand?',[['configuration','Composition and configuration'],['files','Finding a file / symbol'],['cycles','Package dependencies'],['tests','Usage and test feedback']]],['boundary','Domain port',[['clean','Returns domain Reservation'],['leak','Returns adapter ORM entity']]]],
+  navigation:[['task','Choose a codebase view',[['configuration','Composition and configuration'],['files','Finding a file / symbol'],['cycles','Dependency cycle'],['packages','Actual versus proposed packages'],['tests','Usage and test feedback']]],['boundary','Domain port',[['clean','Returns domain Reservation'],['leak','Returns adapter ORM entity']]],['packaging','Package layout',[['actual','Actual: one production package'],['split','Proposed: separate production packages']]]],
   'hex-source':[['view','Source local context',[['original','Original Post: 7 outcomes'],['controller','After extraction: 4 outcomes'],['validate','Inside Validate: 5 outcomes']]]],
   'tpp-source':[['step','Transformation position (earlier first)',0,9]]
 };
@@ -5388,7 +5388,7 @@ function renderBookControls(id, prefix) {
   return `<div class="lab-controls book-controls-${id}">${BOOK_CONTROLS[id].map(([key,label,choices,max,type]) => {
     const controlId=`book-${prefix}-${key}`, value=bookLabState[id][key];
     const handler=`updateBookLab('${id}','${key}',this.value,'${prefix}')`;
-    if (Array.isArray(choices)) return `<div class="lab-control"><label for="${controlId}">${escapeHtml(label)}</label><select id="${controlId}" aria-controls="book-scene-${prefix}" onchange="${handler}">${choices.map(([v,text])=>`<option value="${escapeHtml(v)}" ${String(value)===String(v)?'selected':''}>${escapeHtml(text)}</option>`).join('')}</select></div>`;
+    if (Array.isArray(choices)) return `<div class="lab-control" ${id==='navigation'&&key==='packaging'&&bookLabState.navigation.task!=='packages'?'style="display:none"':''}><label for="${controlId}">${escapeHtml(label)}</label><select id="${controlId}" aria-controls="book-scene-${prefix}" onchange="${handler}">${choices.map(([v,text])=>`<option value="${escapeHtml(v)}" ${String(value)===String(v)?'selected':''}>${escapeHtml(text)}</option>`).join('')}</select></div>`;
     return `<div class="lab-control"><label for="${controlId}">${escapeHtml(label)}</label><input id="${controlId}" class="${choices==='text'?'text-input':''}" type="${choices==='text'?'text':type||'range'}" ${choices==='text'?'':`min="${choices}" max="${max}" step="1"`} value="${escapeHtml(value ?? '')}" aria-controls="book-scene-${prefix}" oninput="${handler}"></div>`;
   }).join('')}</div>`;
 }
@@ -5404,6 +5404,7 @@ function updateBookLab(id,key,raw,prefix) {
   const scene=document.getElementById(`book-scene-${prefix}`);
   if (!scene) throw new Error(`Missing book lab scene: ${prefix}`);
   scene.innerHTML=renderBookScene(id);
+  if(id==='navigation'&&key==='task') document.getElementById(`book-${prefix}-packaging`).closest('.lab-control').style.display=bookLabState.navigation.task==='packages'?'':'none';
 }
 function renderBookLab(id,prefix) {
   return renderBookControls(id,prefix)+`<div id="book-scene-${prefix}" class="lab-scene">${renderBookScene(id)}</div>`;
@@ -5490,7 +5491,7 @@ function renderBookScene(id) {
     ];
     const query=s.operation==='query',mixed=s.operation==='mixed',after=query?3:4;
     const levels=channels.map((name,i)=>`<rect x="25" y="${20+i*48}" width="315" height="38" fill="${i===s.channel?'var(--positive-soft)':'var(--surface-container)'}" stroke="${i===s.channel?'var(--positive)':'var(--outline-variant)'}"/>${svgText(182.5,45+i*48,`${i+1}. ${name}`,17,i===s.channel?'var(--positive)':'var(--on-surface-variant)')}`).join('');
-    return labSvg('Six channels and an observable command/query contract',`${channels[s.channel]} selected. ${s.operation} changes 3 bookings to ${after}.`,levels+svgNode(410,35,315,85,query?'ReadAvailability()':mixed?'GetAvailability()':'CreateBooking()',query?'Before: 3 bookings':'Before: 3 bookings')+svgArrow(567,120,567,190)+svgNode(410,190,315,85,`After: ${after} bookings`,query?'No observable mutation':mixed?'Surprise: read also writes':'Intentional command',mixed?'bad':'good'),325)+
+    return labSvg('Six channels and an observable command/query contract',`${channels[s.channel]} selected. ${s.operation} changes 3 bookings to ${after}.`,levels+svgNode(410,35,315,85,query?'ReadAvailability()':mixed?'GetAvailability()':'CreateBooking()','Before: 3 bookings')+svgArrow(567,120,567,190)+svgNode(410,190,315,85,`After: ${after} bookings`,query?'No observable mutation':mixed?'Surprise: read also writes':'Intentional command',mixed?'bad':'good'),325)+
       bookObservation(`${channels[s.channel]}: ${explanations[s.channel]} ${query?'The query keeps observable booking state unchanged.':mixed?'A method presented as a read unexpectedly writes.':'The command intentionally changes booking state.'} This is a bounded browser illustration of the contract, not compiler verification of C# purity.`);
   }
   if (id==='purpose') {
@@ -5674,6 +5675,7 @@ function renderBookScene(id) {
       configuration:'Follow entry point → Configure → ConfigureServices → ConfigureRepository. These are separate local contexts, not one mandatory seven-object count.',
       files:'The source generally favors keeping files together and using IDE symbols/references. Feature-folder organization is an alternative editorial choice, not the book’s recommendation.',
       cycles:'The actual sample has one production package and test packages. A proposed package split can make forbidden references build-time errors; a folder alone cannot enforce this.',
+      packages:'Compare the actual monolith with a schematic proposed split. Package references can enforce boundaries; merely adding folders cannot.',
       tests:'Read an API’s tests for construction and usage examples. Unrelated setup or many doubles can signal a broad responsibility; investigate rather than apply a test-length law.'
     };
     const leak=s.boundary==='leak';
@@ -5681,7 +5683,10 @@ function renderBookScene(id) {
     const configuration=['Entry point','Configure','ConfigureServices','ConfigureRepository'].map((name,i)=>svgNode(25+i*185,60,170,85,name,i===3?'Select actual adapter':'Local context')).join('')+Array.from({length:3},(_,i)=>svgArrow(195+i*185,102,210+i*185,102)).join('');
     const files=svgNode(30,40,215,85,'Symbol search','Find implementation')+svgArrow(245,82,285,82)+svgNode(285,40,220,85,'References','Who uses this type?')+svgArrow(505,82,545,82)+svgNode(545,40,185,85,'Usage tests','How is it called?','good');
     const tests=svgNode(30,50,210,85,'Construct API','Explicit inputs')+svgArrow(240,92,280,92)+svgNode(280,50,210,85,'Exercise one use','Observe its contract','good')+svgArrow(490,92,530,92)+svgNode(530,50,205,85,'Setup pressure?','Inspect responsibilities');
-    return labSvg('Navigate a selected codebase view',descriptions[s.task],s.task==='cycles'?cycle:s.task==='configuration'?configuration:s.task==='files'?files:tests,s.task==='cycles'?270:180)+
+    const packages=s.packaging==='actual'?
+      svgNode(265,35,230,85,'Production monolith','One production package','good')+svgNode(30,185,240,85,'Unit tests','Reference production')+svgNode(485,185,245,85,'Integration tests','Reference production')+svgArrow(150,185,300,120)+svgArrow(605,185,460,120):
+      svgNode(30,40,210,85,'HTTP / shell','Production package')+svgNode(275,40,210,85,'Domain','Owns contracts','good')+svgNode(530,40,210,85,'SQL adapter','Production package')+svgArrow(240,82,275,82)+svgArrow(530,82,485,82)+svgNode(140,185,220,85,'Unit tests','Domain usage')+svgNode(400,185,250,85,'Integration tests','Adapter + boundary usage')+svgArrow(250,185,335,125)+svgArrow(525,185,625,125);
+    return labSvg('Navigate a selected codebase view',descriptions[s.task],s.task==='cycles'?cycle:s.task==='configuration'?configuration:s.task==='files'?files:s.task==='packages'?packages:tests,['cycles','packages'].includes(s.task)?300:180)+
       bookObservation(`${descriptions[s.task]} ${leak?'The ORM-type leak can create a reverse dependency.':'Domain-owned data avoids that adapter-type leak.'}`)+
       bookCheckTable([['Actual package view','Production monolith; unit and integration test packages.'],['Hypothetical split','Separate production packages constrain legal dependency directions.'],['Runtime flow','Read → decide → save describes operations, not source-type references.']]);
   }
@@ -6157,7 +6162,7 @@ function renderBookCoverage() {
     <p>The earlier guide already had 28 lessons and 32 schematic reference diagrams. Three parallel readers compared the supplied PDF in chapter batches (printed pp. 3–128, 129–234, and 235–338), followed by targeted clarifications. The contents and all 65 numbered figure captions were separately inventoried.</p>
     <p><strong>Added 16 substantive lessons and interactive models:</strong> purpose/value, warning ratchets, deployment milestones, full boundary parsing, daily capacity, cohesion, time/table fit, CI/review practice, calendar discovery, test sabotage, races, replayable logs, maintenance, schedule properties, change coupling, and monolith navigation. Each includes a worked example, limits, a recall question, and an independent task.</p>
     <p><strong>Corrected:</strong> the calendar flag controls link discovery, not a date timer; TPP has ten rough transformations; the communication hierarchy has six channels; source hex contexts are 7/4/5; the source generally favors flat files and IDE navigation; coordinated safe IDE edits are not forbidden; a reproducing test does not prove root cause.</p>
-    <p><strong>Coverage is not reproduction:</strong> every numbered contents section, all 28 Appendix A practices, and every source figure concept has a learning destination below. Conclusions link to synthesis lessons. This does not reproduce the book’s artwork, full prose/listings, or all C# implementation details. Browser models are deliberately bounded and illustrative; the book’s .NET application was not executed. The PDF and its private contents stay out of this public HTML.</p>
+    <p><strong>Coverage is not reproduction:</strong> every numbered contents section, all 28 Appendix A practices, and every source figure concept has a learning destination below. Conclusions link to synthesis lessons. This does not reproduce the book’s artwork, full prose/listings, or all C# implementation details. Browser models are deliberately bounded and illustrative; the book’s .NET application was not executed. The PDF file and its extracted passages stay private.</p>
     <p>Earlier public references remain available as background: <a href="https://www.informit.com/store/code-that-fits-in-your-head-heuristics-for-software-engineering-9780137464401" target="_blank" rel="noopener noreferrer">publisher</a>, <a href="https://www.informit.com/articles/article.aspx?p=3127766" target="_blank" rel="noopener noreferrer">method names</a>, <a href="https://www.informit.com/articles/article.aspx?p=3145755" target="_blank" rel="noopener noreferrer">troubleshooting</a>. This update’s primary source is your supplied PDF; those websites were not re-audited for this update.</p>
   </details>
   <details id="coverage" class="coverage-section">

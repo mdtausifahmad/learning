@@ -103,6 +103,10 @@ def build():
     p2_engine = p2_engine.replace("R3 digest differs! Coordinator issues full read to R3 (sees stale v1), returns v2 to client, and sends v2 repair to R3.", "R3 differs → fetch v1, reconcile to v2, repair R3.")
     p2_engine = p2_engine.replace('x="30" y="34" class="svg-head"', 'x="30" y="22" class="svg-head"')
     p2_engine = p2_engine.replace('x="650" y="34"', 'x="650" y="46"')
+    p2_engine = p2_engine.replace("Returns to P2 → Max is P5! Circulate Coordinator(5)", "P1 appends ID: [2, 3, 5, 1] → forwards to P2")
+    p2_engine = p2_engine.replace("`P1 appends ID: [2, 3, 5, 1] → forwards to P2`\n", "`P1 appends ID: [2, 3, 5, 1] → forwards to P2`,\n            `Returns to P2 → Max is P5! Circulate Coordinator(5)`\n")
+    p2_engine = p2_engine.replace("(${v.ringStep} + 1) % 4", "(${v.ringStep} + 1) % 5")
+    p2_engine = p2_engine.replace("${v.ringStep}/3", "${v.ringStep}/4").replace("v.ringStep === 3 && n.id === 5", "v.ringStep === 4 && n.id === 5")
 
     gallery = parts["figures"]
     gallery_data = gallery[gallery.index("const CHAPTERS"):gallery.index("const state")]
@@ -124,6 +128,7 @@ def build():
     # The input's illustrative merge invents k4 and puts two heads from one iterator in the heap.
     gallery_engine = gallery_engine.replace("pq: '{k1:v1, k2:v2, k2:v4}'", "pq: '{k1:v1, k2:v4}'")
     gallery_engine = gallery_engine.replace("it2: '{k4:v2}'", "it2: '{k3:v5}'").replace("pq: '{k3:v5, k4:v2}'", "pq: '{k3:v5}'")
+    gallery_engine = gallery_engine.replace("3: { it1: '{}', it2: '{k3:v5}', pq: '{k3:v5}', out: '{k1:v1, k2:v4}' }", "3: { it1: '{}', it2: '{k3:v5}', pq: '{k3:v5}', out: '{k1:v1, k2:v4}' },\n          4: { it1: '{}', it2: '{}', pq: '{}', out: '{k1:v1, k2:v4, k3:v5}' }")
     modules = f"""
 window.DBI = {{}};
 DBI.p1 = (() => {{
@@ -155,7 +160,7 @@ return {{state: state.figState, render: id => RENDERERS[id](id)}};
     }
     template = (SOURCE / "layout.html.txt").read_text()
     css = "/* Embedded assets/navigation.css for standalone reading. */\n" + (ROOT / "assets/navigation.css").read_text() + "\n" + (SOURCE / "companion.css").read_text()
-    js = (SOURCE / "additions.js").read_text() + "\n" + (SOURCE / "companion.js").read_text()
+    js = "\n".join((SOURCE / name).read_text() for name in ("additions.js", "interactive-models.js", "interactions.js", "companion.js"))
     html = template.replace("<!-- INLINE_STYLE -->", f"<style>\n{css}\n</style>")
     links = "/* Embedded assets/course/links.js. */\n" + (ROOT / "assets/course/links.js").read_text()
     html = html.replace("<!-- INLINE_APP -->", f"<script>\n{modules}\nDBI.provenance = {json.dumps(provenance)};\n{js}\n{links}\n</script>")

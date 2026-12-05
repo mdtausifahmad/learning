@@ -6,7 +6,7 @@
   <meta name="artifact-type" content="narrative">
   <meta name="design-style" content="briefing">
   <meta name="description" content="An offline visual study companion: explore software architecture through a big-picture map, focused lessons and interactive experiments.">
-  <title>Software Architecture — Complete Visual Learning Atlas</title>
+  <title>Software Architecture — Interactive Learning Atlas</title>
   <style>
     :root {
       color-scheme: light;
@@ -1007,9 +1007,113 @@
     .map-reading-mode #mind-map { position: fixed; inset: 0; z-index: 100; overflow: auto; padding: clamp(16px, 3vw, 40px); background: var(--background); }
     .map-reading-mode .map-viewport { height: max(320px, calc(100dvh - 300px)); }
     .lab-svg [role="button"] { cursor: pointer; }
+    .figure-canvas svg.lab-svg, .supplied-diagram svg.lab-svg { max-height: none; }
     .lab-svg [role="button"]:focus-visible > rect, .lab-svg .is-traced > rect { stroke: var(--on-surface); stroke-width: 3; }
     .lab-svg path.is-traced { stroke: var(--tertiary); stroke-width: 4; }
     .diagram-inspection { font-size: .85rem; color: var(--on-surface-variant); }
+    .supplied-diagram [data-comp].is-selected > rect { stroke: var(--on-surface); stroke-width: 3; }
+
+    /* Interactive Step & Play Walkthrough Bar */
+    .step-player-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 14px;
+      padding: 10px 12px;
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+    }
+    .step-player-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 8px;
+    }
+    .step-player-bar .btn { min-height: 36px; padding: 0.3rem 0.65rem; font-size: 0.82rem; }
+    .step-player-bar .step-btn-play.is-playing {
+      background: var(--secondary);
+      color: #fff;
+      border-color: var(--secondary);
+    }
+    .step-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0 4px;
+      flex-wrap: wrap;
+    }
+    .step-dot {
+      width: 11px;
+      height: 11px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1.5px solid var(--outline);
+      background: #fffefa;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .step-dot:hover { border-color: var(--secondary); transform: scale(1.18); }
+    .step-dot.is-past { background: var(--secondary-soft); border-color: var(--secondary); }
+    .step-dot.is-active { background: var(--secondary); border-color: var(--secondary); transform: scale(1.25); }
+    .step-counter {
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    .step-speed {
+      font-family: var(--font-label);
+      font-size: 0.76rem;
+      min-width: 44px;
+    }
+    .step-narration {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      border-top: 1px solid var(--outline-variant);
+      padding-top: 8px;
+    }
+    .step-narration strong { color: var(--secondary); }
+    @keyframes step-dash-flow {
+      from { stroke-dashoffset: 26; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes step-node-pulse {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(31, 78, 95, 0)); }
+      50% { filter: drop-shadow(0 0 6px rgba(31, 78, 95, 0.35)); }
+    }
+    .step-node-active > rect,
+    .step-node-active > polygon,
+    .step-node-active > ellipse,
+    .step-node-active > circle {
+      stroke: var(--secondary) !important;
+      stroke-width: 3px !important;
+      animation: step-node-pulse 1.6s ease-in-out infinite;
+    }
+    .step-node-dim { opacity: 0.42; transition: opacity 0.2s ease; }
+    .step-edge-flow {
+      stroke: var(--secondary) !important;
+      stroke-width: 3.5px !important;
+      stroke-dasharray: 8 5 !important;
+      animation: step-dash-flow 0.9s linear infinite;
+    }
+    .step-edge-flow-bad {
+      stroke: var(--error) !important;
+      stroke-width: 3.5px !important;
+      stroke-dasharray: 8 5 !important;
+      animation: step-dash-flow 0.9s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .step-node-active > rect,
+      .step-node-active > polygon,
+      .step-node-active > ellipse,
+      .step-node-active > circle,
+      .step-edge-flow,
+      .step-edge-flow-bad { animation: none !important; }
+    }
     @media (max-width: 1000px) {
       .app-shell { padding: 24px; grid-template-columns: 1fr; }
       .sidebar { position: static; max-height: none; overflow: visible; }
@@ -1060,7 +1164,7 @@
       .map-outline-concept { margin-left: 12px; }
     }
     @media print {
-      .toolbar, .depth-track, .sidebar, .guided-footer, .search-wrap, .sim-controls, .predict, .book-footer button { display: none !important; }
+      .toolbar, .depth-track, .sidebar, .guided-footer, .search-wrap, .sim-controls, .step-player-bar, .predict, .book-footer button { display: none !important; }
       .app-shell { display: block; padding: 0; }
       .diagram-scroll { overflow: visible; }
       .lab-svg { min-width: 0; }
@@ -1357,7 +1461,7 @@
         </section>
         <details class="related-diagrams" id="related-diagrams" ontoggle="diagramLibrary.toggleRelated(this.open)" hidden>
           <summary id="related-diagrams-summary">More visual detail from your diagram collection</summary>
-          <p class="library-notice">Select a supplied diagram below. Its component descriptions and alternate views complement the lesson above; supplied figure references are unverified.</p>
+          <p class="library-notice">Inspect a linked diagram or alternate view. Models are original or supplied schematics, not verified reproductions of book figures.</p>
           <div id="related-diagram-links" class="related-diagram-links"></div>
           <div id="related-figure"></div>
           <button type="button" class="btn btn-sm" data-diagram-total onclick="diagramLibrary.open()">All diagrams →</button>
@@ -1440,8 +1544,10 @@
       </div>
 
       <div class="aside-box">
-        <span class="triad-label">Jump to a concept</span>
+        <details>
+        <summary>Jump to a concept</summary>
         <div class="minimap-list" id="minimap-list"></div>
+        </details>
       </div>
     </aside>
     <footer class="book-footer">A visual companion to <em>Fundamentals of Software Architecture</em>, Mark Richards &amp; Neal Ford. Includes original study schematics and your supplied 31-diagram collection; no affiliation implied. Works offline; progress stays in this browser when storage is available. <button type="button" class="btn btn-sm" onclick="toggleUtilityPanel('coverage'); window.scrollTo({top:0,behavior:'auto'});">Read coverage &amp; limitations</button></footer>
@@ -2356,15 +2462,12 @@
         ]
       },
       {
-        id: 'c1_7', themeId: 't1', chapter: 2, pages: '20–29', title: 'Technology Radar: Evidence Before Adoption',
+        id: 'c1_7', themeId: 't1', chapter: 2, pages: '20–29', title: 'Technology Radar: Evidence Before Adoption', live: 'radar',
         explanation: 'Technical breadth means knowing alternatives exist; selective depth means being able to test their costs. A radar separates techniques, tools, platforms, and languages/frameworks, then records contextual postures such as Assess, Trial, Adopt, and Hold. These are decisions with evidence, not maturity scores.',
         example: 'A hosted queue begins at Assess. A bounded recovery experiment moves it to Trial for a booking workload. A successful trial does not prove every workload should adopt it. Personal learning priorities and an organization’s production recommendations are different views.',
         tradeoff: 'Protect a short recurring learning block without turning the radar into novelty chasing. An old failure is evidence, not a permanent veto: recheck its likelihood and impact under current conditions. Conversely, a fashionable technology is not a reason to skip a failure experiment.',
         practice: 'Place one item in each quadrant. Write one falsifiable experiment, its workload, and the evidence that would leave the item at Assess or move it to Trial. Give every entry a review date.',
-        states: [
-          {label: 'Old incident becomes a veto', nodes: [['Old failure','Different deployment context','muted'],['Current proposal','Rejected without a trial','bad'],['Radar: Hold','No current evidence','bad']], edges: [[0,1,'prior-incidence bias'],[1,2,'unexamined veto']], takeaway: 'Outdated knowledge and over-weighting a remembered incident are different problems; both need current evidence.'},
-          {label: 'Run a bounded experiment', nodes: [['Assess: queue','Recovery hypothesis','core'],['Trial','Restart + backlog test','active'],['Contextual posture','Adopt here; assess elsewhere','good']], edges: [[0,1,'test a risk'],[1,2,'record limits']], takeaway: 'The experiment changes the evidence and adoption posture for this workload, not the learner’s mastery or a universal technology ranking.'}
-        ]
+        states: [{label:'Place a blip with evidence',nodes:[],edges:[],takeaway:'The four categories organize alternatives; rings record contextual posture, not an objective maturity score.'}]
       },
       {
         id: 'c1_8', themeId: 't1', chapter: 2, pages: '33–35', title: 'Stay Hands-On Without Becoming a Bottleneck',
@@ -2663,7 +2766,7 @@
         ]
       },
       {
-        id: 'c7_14', themeId: 't7', chapter: 26, pages: '402–403, 484–485', title: 'AI Suggestions Are Hypotheses, Not Architecture Evidence',
+        id: 'c7_14', themeId: 't7', chapter: 26, pages: '484–485', title: 'AI Suggestions Are Hypotheses, Not Architecture Evidence',
         explanation: 'Separate AI used inside the product from AI assisting an architect. Product use needs provider, quality, latency, cost, and failure contracts. Architectural assistance needs supplied context, evidence checking, confidentiality controls, and accountable decisions.',
         example: 'An assistant proposes replicas as an availability fix. Inspect placement and failover: both replicas may share one failure domain. A plausible answer is not the recovery experiment.',
         tradeoff: 'The book’s AI observations reflect early-2025 experiments, not verified claims about current models. Do not send private architecture or book content to an external service without permission. Task-specific evaluation and human accountability remain necessary.',
@@ -2744,7 +2847,7 @@
       c.sourceReviewed = true;
       c.figType = 'bookReview';
       c.figTitle = c.title;
-      c.figCaption = 'Change a case or step forward. Select a box to inspect its state.';
+      c.figCaption = c.live === 'radar' ? 'Click a blip. Choose a ring; record the evidence behind the posture.' : 'Solid arrows: direct dependency. Dashed arrows: asynchronous transfer.';
       c.caseExample = c.example;
       c.misconception = 'Treating the illustrated choice as a guarantee, or ignoring the assumptions and costs that make it useful.';
       c.significance = c.practice;
@@ -2754,7 +2857,35 @@
       CONCEPTS.push(c);
     });
     CONCEPTS.sort((a, b) => Number(a.themeId.slice(1)) - Number(b.themeId.slice(1)) || Number(a.code.split('.')[1]) - Number(b.code.split('.')[1]));
-    const BOOK_REVIEW = [];
+    const BOOK_REVIEW = [
+      {chapter:1,title:'Introduction',pages:'1–13',links:[['c1_1','Four dimensions and laws'],['c1_6','Architect responsibilities and feedback']]},
+      {chapter:2,title:'Architectural Thinking',pages:'17–36',links:[['c1_2','Breadth and depth'],['c1_3','Contextual messaging trade-offs'],['c1_5','Architectural significance'],['c1_7','Technology radar'],['c1_8','Hands-on contribution']]},
+      {chapter:3,title:'Modularity',pages:'37–54',links:[['c2_1','Modularity and granularity'],['c2_6','Cohesion and metric limitations'],['c2_3','Main sequence'],['c2_5','Incoming and outgoing dependencies'],['c2_7','Naming versus encapsulation'],['c2_8','Connascence locality and degree']]},
+      {chapter:4,title:'Architectural Characteristics Defined',pages:'55–65',links:[['c3_1','Three criteria and categories'],['c3_8','Quality vocabulary and failure scenarios'],['c3_5','Scalability and elasticity']]},
+      {chapter:5,title:'Identifying Architectural Characteristics',pages:'67–79',links:[['c1_4','Business evidence'],['c3_9','Composite goals and unordered priorities'],['c3_2','Customization choices']]},
+      {chapter:6,title:'Measuring and Governing Architecture Characteristics',pages:'81–93',links:[['c3_7','Measurement contracts'],['c3_10','Control-flow complexity'],['c3_3','Fitness checks and drift']]},
+      {chapter:7,title:'The Scope of Architectural Characteristics',pages:'95–106',links:[['c3_4','Cohesion, deployment and coupling scope'],['c3_11','Accepted work, capacity and backlog']]},
+      {chapter:8,title:'Component-Based Thinking',pages:'107–128',links:[['c4_1','Identification and refinement'],['c4_6','Workflow, actor and physical mappings'],['c4_2','Relocating workflow knowledge']]},
+      {chapter:9,title:'Foundations',pages:'131–152',links:[['c4_3','Technical versus domain partitioning'],['c4_4','Deployment and remote boundaries'],['c4_5','Network fallacies'],['c6_19','Compensation can fail']]},
+      {chapter:10,title:'Layered Architecture Style',pages:'153–164',links:[['c5_1','Closed Business, open Services and sinkholes']]},
+      {chapter:11,title:'The Modular Monolith Architecture Style',pages:'165–180',links:[['c5_2','Packaging and one deployment'],['c5_5','Public seams, data ownership and dependency checks']]},
+      {chapter:12,title:'Pipeline Architecture Style',pages:'181–192',links:[['c5_3','Pipes and filter roles'],['c5_6','Routing, transformation, contracts and failed sinks']]},
+      {chapter:13,title:'Microkernel Architecture Style',pages:'193–208',links:[['c5_4','Core and plug-in contracts'],['c5_7','Lookup, invocation, loading and adapters']]},
+      {chapter:14,title:'Service-Based Architecture Style',pages:'209–226',links:[['c6_1','Coarse service topology and shared dependencies'],['c6_12','Transaction scope and schema-change reach']]},
+      {chapter:15,title:'Event-Driven Architecture Style',pages:'227–281',links:[['c6_13','Commands, facts, payload context and feedback'],['c6_14','Loss boundaries, recovery and redelivery'],['c6_21','Correlation, replies and deadlines'],['c6_2','Mediator workflow ownership'],['c6_19','Coordination, transport and failed compensation']]},
+      {chapter:16,title:'Space-Based Architecture Style',pages:'283–314',links:[['c6_3','Processing units and asynchronous persistence'],['c6_15','Grid state, collision, writer and cold-recovery barriers'],['c3_11','Arrival, drain and backlog limits']]},
+      {chapter:17,title:'Orchestration-Driven Service-Oriented Architecture',pages:'315–328',links:[['c6_5','Service categories, reuse and central coordination']]},
+      {chapter:18,title:'Microservices Architecture',pages:'329–357',links:[['c6_4','Domain, data and workflow boundaries'],['c6_16','Invariants, gateways and operational evidence'],['c6_7','Local commits and compensation'],['c6_10','Transport responsibilities']]},
+      {chapter:19,title:'Choosing the Appropriate Architecture Style',pages:'359–370',links:[['c6_6','Compare forces, not ratings'],['c6_20','Katas and changed constraints']]},
+      {chapter:20,title:'Architectural Patterns',pages:'371–384',links:[['c6_17','Ports/adapters versus mesh'],['c6_19','Communication and coordination patterns'],['c6_8','CQRS and optional projections'],['c6_18','Domain-broker infrastructure boundaries']]},
+      {chapter:21,title:'Architectural Decisions',pages:'387–403',links:[['c7_1','Context, rationale and consequences'],['c7_8','Timing, review, storage and supersession'],['c7_14','AI suggestion evidence limits']]},
+      {chapter:22,title:'Analyzing Architecture Risk',pages:'405–422',links:[['c7_2','Risk-storming phases'],['c7_9','Ordinal scoring, independent evidence and mitigation']]},
+      {chapter:23,title:'Diagramming Architecture',pages:'423–431',links:[['c7_3','Levels of architectural detail'],['c7_10','Scope, notation, tools and semantic relationships']]},
+      {chapter:24,title:'Making Teams Effective',pages:'433–452',links:[['c7_11','Adaptive guidance, warnings, checklists and decision rights'],['c7_5','Supplement: team interaction modes']]},
+      {chapter:25,title:'Negotiation and Leadership Skills',pages:'453–468',links:[['c7_4','Rationale-led negotiation'],['c3_6','Availability objectives and measurement windows'],['c7_11','Ownership, evidence and useful meetings'],['c7_7','Deliberate practice']]},
+      {chapter:26,title:'Architectural Intersections',pages:'469–485',links:[['c7_12','Nine intersections and change consequences'],['c7_6','Implementation and deployment evidence'],['c7_14','Product AI versus architectural assistance']]},
+      {chapter:27,title:'The Laws of Software Architecture, Revisited',pages:'487–496',links:[['c1_1','Three reasoning laws'],['c7_13','Contextual library/service trade-offs'],['c6_20','Revisit a decision when constraints change']]}
+    ];
     const CHECKED_REFERENCES = {
       c1_1: [1, '1–13'], c1_2: [2, '20–24'], c1_3: [2, '30–33'], c1_4: [2, '33'],
       c1_5: [2, '17–20'], c2_1: [3, '37–40'], c2_2: [3, '41–44'], c2_3: [3, '44–48'],
@@ -2765,7 +2896,7 @@
       c5_3: [12,'181–192'], c5_4: [13,'193–208'], c6_1: [14,'209–226'], c6_4: [18,'329–357'],
       c6_5: [17,'315–328'], c6_6: [19,'359–370'], c6_7: [18,'345–347'], c6_8: [20,'378–379'],
       c6_10: [20,'371–375'], c7_1: [21,'387–403'], c7_2: [22,'405–422'], c7_3: [23,'423–431'],
-      c7_4: [25,'457–465'], c7_6: [26,'469–485']
+      c7_4: [25,'457–465'], c7_6: [26,'469–485'], c6_2: [15,'227–281'], c6_3: [16,'283–314']
     };
     Object.entries(CHECKED_REFERENCES).forEach(([id, [chapter, pages]]) => {
       amend(id, {cite: `Ch. ${chapter} · pp. ${pages}`, sourceReviewed: true,
@@ -2774,6 +2905,7 @@
     amend('c1_3', {explanation: 'Compare routing, subscriber independence, privacy, contract evolution, and backlog observability in the actual broker topology. In the pictured per-consumer queue design, another consumer changes producer wiring; the pictured topic design permits subscription without that change. Brokers can also route published messages into independent subscriber queues, so queues and publish/subscribe are not mutually exclusive.',
       deeperNuance: 'Channel authorization and broker policy determine privacy; monitoring depends on available backlog, lag, and consumer-group metrics. A topic does not guarantee safe contracts or superior extensibility in every topology.'});
     amend('c1_4', {explanation: 'Business pressure identifies quality targets, not a mandatory style. For a flash sale, inspect spike shape, available capacity, provisioning delay, data contention, and acceptable completion delay before selecting scaling or queue policies. A sufficiently provisioned monolith may still be a useful candidate.'});
+    amend('c1_4', {caseExample: 'Original booking example: a flash sale motivates capacity and completion targets; an audit motivates traceable records. Measure the actual workload before choosing a structural response.'});
     amend('c2_1', {explanation: 'Modularity concerns cohesive, controlled boundaries. Granularity is the size or scope of the units chosen, including logical modules and deployed services; deployment is a separate axis. The slider shows three illustrative scenarios, not validated percentages of architectural quality.'});
     amend('c2_3', {deeperNuance: 'State the counted population. Abstractness is undefined for an empty population; instability is undefined when Ca + Ce is zero, and then D is undefined too. D = |A + I − 1| is a normalized deviation, not the signed expression or the geometric perpendicular distance. A graph position suggests investigation, not proven breakage or unused code.'});
     amend('c2_4', {explanation: 'Connascence is a vocabulary for required agreements and change coupling. Inspect strength, locality, and degree separately. The nine forms describe what must remain compatible, not a numerical coupling score; stronger coordination may be useful inside one cohesive module and costly across deployments.'});
@@ -2796,8 +2928,8 @@
     GLOSSARY.find(g => g.term === 'Architecture Quantum').def = 'A scope of characteristics considering functional cohesion, independent deployment, external implementation coupling, and required synchronous communication. Protocol choice alone does not establish its boundary.';
     THEMES[0].quiz[1] = {
       q: 'In the illustrated topology, which change lets Bid History receive events without changing the producer’s destinations?',
-      opts: ['Add a topic subscription', 'Assume topics deliver with zero latency', 'Assume queues cannot carry JSON'],
-      ans: 0, exp: 'Subscription avoids a producer wiring change in this particular example (Ch. 2, pp. 30–33). Exchanges can route publications to subscriber queues too; actual topology and broker capabilities matter.'
+      opts: ['Assume topics deliver with zero latency', 'Add a topic subscription', 'Assume queues cannot carry JSON'],
+      ans: 1, exp: 'Subscription avoids a producer wiring change in this particular example (Ch. 2, pp. 30–33). Exchanges can route publications to subscriber queues too; actual topology and broker capabilities matter.'
     };
     const STORAGE_KEY = 'software-architecture-visual-atlas-v1';
 
@@ -2870,9 +3002,621 @@
         growthStep: 0,
         ccBranches: 1, arrivalRate: 8, processingRate: 5, bufferTicks: 1,
         pipelineRecord: 'duration', pipelineSinkFailed: false,
-        eventDedupe: true, riskImpact: 3, riskLikelihood: 2, soaCategory: 0
+        eventDedupe: true, riskImpact: 3, riskLikelihood: 2, soaCategory: 0,
+        spaceReplicas: 2, spaceWriterHealthy: true, spaceSafeOwnership: true,
+        replyCorrelated: true, replyReversed: true, radarQuadrant: 2, radarRing: 2
       }
     };
+
+    // Transient per-diagram walkthrough positions (never persisted to localStorage)
+    let traceSteps = {};
+
+    const STEP_SPEEDS = [
+      { ms: 2200, label: '1×' },
+      { ms: 1350, label: '1.5×' },
+      { ms: 3400, label: '0.7×' }
+    ];
+
+    function lessonHasTrace(type) {
+      return Number.isInteger(traceSteps[type]);
+    }
+    function getTraceStep(type) {
+      return Number.isInteger(traceSteps[type]) ? traceSteps[type] : -1;
+    }
+
+    const LESSON_WALKS = {
+      // ---- Tier 1: Core Lessons (5) ----
+      compCycle: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Identify candidates', desc: 'Start with coarse initial candidates; Order currently holds too many responsibilities.' },
+          { title: '2. Assign stories', desc: 'Map user stories onto candidates to expose which component absorbs unrelated changes.' },
+          { title: '3. Analyze responsibility', desc: 'Order splits into focused Order, Stock, and Pay components as overlapping roles surface.' },
+          { title: '4. Evaluate qualities', desc: 'Check boundaries against target "-ilities" and feed findings back into the next iteration.' }
+        ],
+        get: () => appState.sim.compStep || 0,
+        set: i => { appState.sim.compStep = i; }
+      },
+      edaSim: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Initiating event arrives', desc: 'An Order event enters the Mediator, which owns durable workflow state.' },
+          { title: '2. Parallel fan-out', desc: 'The Mediator dispatches parallel commands to Payment, Inventory, and Email queues.' },
+          { title: '3. Acknowledgments & completion', desc: 'All three processors acknowledge completion so the Mediator can finalize the workflow.' }
+        ],
+        get: () => Math.max(0, (appState.sim.edaStep || 1) - 1),
+        set: i => { appState.sim.edaStep = i + 1; }
+      },
+      riskBoard: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Identification', desc: 'Participants independently locate candidate failure points on the architecture topology.' },
+          { title: '2. Consensus scoring', desc: 'The group aligns on ordinal impact × likelihood scores (Diagnostics = 9, Database = 6).' },
+          { title: '3. Mitigation focus', desc: 'Focus mitigation discussion on the highest-priority bottlenecks before lower scores.' },
+          { title: '4. Propose & test mitigations', desc: 'Failover and replication proposals are attached; residual risk must still be verified.' }
+        ],
+        get: () => appState.sim.riskPhase === 3 && appState.sim.riskMitigated ? 3 : Math.max(0, (appState.sim.riskPhase || 1) - 1),
+        set: i => {
+          appState.sim.riskPhase = i >= 2 ? 3 : i + 1;
+          appState.sim.riskMitigated = i === 3;
+        }
+      },
+      c4Zoom: {
+        persistent: true,
+        steps: () => [
+          { title: 'Level 1: System Context', desc: 'Start wide: Bidder and external Payments around the Auction System boundary.' },
+          { title: 'Level 2: Containers', desc: 'Zoom into deployable runtime units: Web App, Auction Engine, and Auction Database.' },
+          { title: 'Level 3: Components', desc: 'Zoom inside Auction Engine: Bid API, Bid Validator, and Lot Repository.' },
+          { title: 'Level 4: Code', desc: 'Zoom into code contracts only when the audience needs class-level detail.' }
+        ],
+        get: () => Math.max(0, (appState.sim.c4Level || 1) - 1),
+        set: i => { appState.sim.c4Level = i + 1; }
+      },
+      connascence: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Name (Static · Weakest)', desc: 'Multiple components agree on a symbol name; safe and easily refactored.' },
+          { title: '2. Type (Static)', desc: 'Components agree on the type of an entity or parameter.' },
+          { title: '3. Meaning (Static)', desc: 'Magic values like status=42 carry hidden shared meaning.' },
+          { title: '4. Position (Static)', desc: 'Order of positional arguments must match across callers.' },
+          { title: '5. Algorithm (Static)', desc: 'Two components must agree on an identical hashing or checksum algorithm.' },
+          { title: '6. Execution (Dynamic)', desc: 'Order of method calls at runtime changes correctness.' },
+          { title: '7. Timing (Dynamic)', desc: 'Concurrent execution timing can trigger race conditions.' },
+          { title: '8. Value (Dynamic)', desc: 'Distributed values must stay synchronized across components.' },
+          { title: '9. Identity (Dynamic · Strongest)', desc: 'Multiple components must reference the exact same mutable instance or lock.' }
+        ],
+        get: () => appState.sim.connRung || 0,
+        set: i => { appState.sim.connRung = i; }
+      },
+
+      // ---- Tier 1: Extra Lessons (5) ----
+      sagaLab: {
+        persistent: true,
+        steps: () => appState.sim.sagaFail ? [
+          { title: '0. Not started', desc: 'No local service databases have committed yet.' },
+          { title: '1. Inventory reserved', desc: 'Inventory commits its local reservation transaction.' },
+          { title: '2. Payment charged', desc: 'Payment commits its local charge transaction.' },
+          { title: '3. Shipping failed', desc: 'Shipping rejects the order; earlier local commits cannot be rolled back atomically.' },
+          { title: '4. Payment refunded', desc: 'Saga issues a new explicit compensating transaction to refund Payment.' },
+          { title: '5. Stock released', desc: 'Saga issues a compensating release so Inventory returns to consistent state.' }
+        ] : [
+          { title: '0. Not started', desc: 'No local service databases have committed yet.' },
+          { title: '1. Inventory reserved', desc: 'Inventory commits its local reservation transaction.' },
+          { title: '2. Payment charged', desc: 'Payment commits its local charge transaction.' },
+          { title: '3. Shipping accepted', desc: 'All three local transactions succeed; no compensations are required.' }
+        ],
+        get: () => Math.min(appState.sim.sagaStep || 0, appState.sim.sagaFail ? 5 : 3),
+        set: i => { appState.sim.sagaStep = Math.min(i, appState.sim.sagaFail ? 5 : 3); }
+      },
+      cqrsLab: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Models in sync ($100)', desc: 'Both Write model and Read projection agree on the baseline $100 price.' },
+          { title: '2. Command writes $120 (Read lags)', desc: 'Write model commits $120 immediately, while Query still sees stale $100.' },
+          { title: '3. Projection event delivered', desc: 'Asynchronous projection applies the event; Query now sees $120.' }
+        ],
+        get: () => !appState.sim.cqrsWritten ? 0 : appState.sim.cqrsDelivered ? 2 : 1,
+        set: i => {
+          appState.sim.cqrsWritten = i >= 1;
+          appState.sim.cqrsDelivered = i >= 2;
+        }
+      },
+      breakerLab: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Closed (healthy)', desc: 'Circuit is closed; requests flow normally to the dependency.' },
+          { title: '2. Failure 1 of 3', desc: 'First dependency error recorded; circuit stays closed.' },
+          { title: '3. Failure 2 of 3', desc: 'Second consecutive error recorded; nearing failure threshold.' },
+          { title: '4. Failure 3 → Open (fail fast)', desc: 'Threshold reached: breaker trips Open and fails callers fast without hammering the dependency.' },
+          { title: '5. Wait expires → Half-open', desc: 'Cooldown elapsed: breaker allows a limited probe request to test recovery.' },
+          { title: '6. Probe succeeds → Closed', desc: 'Dependency recovered and probe succeeded, closing the circuit again.' }
+        ],
+        get: () => {
+          const s = appState.sim;
+          if (s.breakerState === 'open') return 3;
+          if (s.breakerState === 'half-open') return 4;
+          if (s.breakerFailures === 1) return 1;
+          if (s.breakerFailures >= 2) return 2;
+          return s.breakerHealthy ? 5 : 0;
+        },
+        set: i => {
+          const s = appState.sim;
+          if (i === 0) { s.breakerState = 'closed'; s.breakerFailures = 0; s.breakerHealthy = false; }
+          else if (i === 1) { s.breakerState = 'closed'; s.breakerFailures = 1; s.breakerHealthy = false; }
+          else if (i === 2) { s.breakerState = 'closed'; s.breakerFailures = 2; s.breakerHealthy = false; }
+          else if (i === 3) { s.breakerState = 'open'; s.breakerFailures = 3; s.breakerHealthy = false; }
+          else if (i === 4) { s.breakerState = 'half-open'; s.breakerFailures = 3; s.breakerHealthy = true; }
+          else { s.breakerState = 'closed'; s.breakerFailures = 0; s.breakerHealthy = true; }
+        }
+      },
+      stranglerLab: {
+        persistent: true,
+        steps: () => [
+          { title: '0 / 4 migrated', desc: 'Routing facade sends all four capabilities to the Legacy system.' },
+          { title: '1 / 4: Catalog migrated', desc: 'Catalog slice moves to Replacement with its own data contract.' },
+          { title: '2 / 4: Ordering migrated', desc: 'Ordering traffic shifts incrementally while Payment and Shipping stay on Legacy.' },
+          { title: '3 / 4: Payment migrated', desc: 'Three slices now run on Replacement; rollback remains scoped per slice.' },
+          { title: '4 / 4: Shipping migrated', desc: 'All four capabilities route to Replacement; legacy slice can retire.' }
+        ],
+        get: () => appState.sim.migrated || 0,
+        set: i => { appState.sim.migrated = i; }
+      },
+      growthLab: {
+        persistent: true,
+        steps: () => [
+          { title: '1. Learn', desc: 'Discover at least two viable architectural alternatives for a problem.' },
+          { title: '2. Practice', desc: 'Draw and exercise a small scenario to test how each structure behaves.' },
+          { title: '3. Explain', desc: 'Articulate the decision, its assumptions, and what it sacrifices.' },
+          { title: '4. Revise', desc: 'Change one constraint and reconsider whether the architecture should change.' }
+        ],
+        get: () => appState.sim.growthStep || 0,
+        set: i => { appState.sim.growthStep = i; }
+      },
+
+      // ---- Tier 2: Core Lessons (9, transient visual flow traces) ----
+      topicQueue: {
+        steps: () => appState.sim.auctionMode === 'topic' ? [
+          { title: '1. Producer publishes bid', desc: 'Bid Producer emits a single bid event without knowing who listens.' },
+          { title: '2. Enters bid-topic', desc: 'One single producer connection delivers the message to the Pub/Sub topic.' },
+          { title: '3. Fan-out to subscribers', desc: 'Bid Capture, Bid Tracking, and Analytics each receive their own copy.' },
+          { title: '4. Add Bid History (zero producer change)', desc: 'New Bid History service subscribes to bid-topic—Bid Producer stays untouched!' }
+        ] : [
+          { title: '1. Producer emits bid', desc: 'Bid Producer must know every downstream destination queue.' },
+          { title: '2. Sends to Q1, Q2, and Q3', desc: 'Producer opens and manages three separate point-to-point queue connections.' },
+          { title: '3. Consumers drain queues', desc: 'Bid Capture, Bid Tracking, and Analytics each read from their dedicated queue.' },
+          { title: '4. Add Bid History (forces rewire)', desc: 'Adding Bid History requires provisioning Q4 and modifying Bid Producer code!' }
+        ],
+        get: () => Math.max(0, getTraceStep('topicQueue')),
+        set: i => { traceSteps.topicQueue = i; }
+      },
+      fitnessSim: {
+        steps: () => [
+          { title: '1. Clean import A → B', desc: 'Module A depends on Module B in an acyclic dependency graph.' },
+          { title: '2. Clean import B → C', desc: 'Module B depends on Module C; CI fitness check passes.' },
+          { title: '3. Accidental import C → A', desc: 'An IDE auto-import quietly closes a cycle (A → B → C → A).' },
+          { title: '4. CI Fitness Function blocks build', desc: 'ArchUnit detects the cycle automatically and fails the build before merge.' }
+        ],
+        get: () => Math.max(0, getTraceStep('fitnessSim')),
+        set: i => { traceSteps.fitnessSim = i; }
+      },
+      quantumSim: {
+        steps: () => appState.sim.quantumMode === 'sync' ? [
+          { title: '1. Request enters Service A', desc: 'Caller invokes an operation on Service A while both services are healthy.' },
+          { title: '2. Synchronous REST call to B', desc: 'Service A blocks waiting for Service B over synchronous HTTP.' },
+          { title: '3. Service B crashes', desc: 'Service B goes down while Service A depends on it synchronously.' },
+          { title: '4. Service A blocked (1 Quantum)', desc: 'Dynamic coupling pulls A and B into one quantum—the operation fails together.' }
+        ] : [
+          { title: '1. Request enters Service A', desc: 'Caller submits work to Service A.' },
+          { title: '2. Enqueues into durable Queue', desc: 'Service A hands off asynchronously to a durable broker without blocking.' },
+          { title: '3. Service B crashes', desc: 'Service B goes offline while messages wait safely in the queue.' },
+          { title: '4. Service A stays up (2 Quanta)', desc: 'Service A continues accepting work; completion catches up when B recovers.' }
+        ],
+        get: () => Math.max(0, getTraceStep('quantumSim')),
+        set: i => { traceSteps.quantumSim = i; }
+      },
+      demeterSim: {
+        steps: () => appState.sim.demeterMode === 'coupled' ? [
+          { title: '1. Order placement starts', desc: 'Order Placement orchestrates every downstream domain detail itself.' },
+          { title: '2. Knows Inventory & Restocking', desc: 'Order Placement directly invokes inventory decrement and restock thresholds.' },
+          { title: '3. Knows Pricing & Email', desc: 'Order Placement also calls pricing rules and customer notifications directly.' },
+          { title: '4. Ripple coupling', desc: 'Any downstream contract change forces Order Placement to change too.' }
+        ] : [
+          { title: '1. Order placement validates locally', desc: 'Order Placement handles only its own core responsibility.' },
+          { title: '2. Publishes OrderPlaced event', desc: 'Emits a single domain fact with zero knowledge of downstream workflows.' },
+          { title: '3. Consumers react independently', desc: 'Inventory, Restocking, Pricing, and Email subscribe and act autonomously.' },
+          { title: '4. Isolated evolution', desc: 'New consumers or internal rule changes do not leak back into Order Placement.' }
+        ],
+        get: () => Math.max(0, getTraceStep('demeterSim')),
+        set: i => { traceSteps.demeterSim = i; }
+      },
+      layerFlow: {
+        steps: () => appState.sim.layerMode === 'open' ? [
+          { title: '1. Request enters Presentation', desc: 'UI request starts at the top Presentation layer.' },
+          { title: '2. Enters closed Business layer', desc: 'Presentation must pass through the closed Business boundary.' },
+          { title: '3. Bypasses open Services layer', desc: 'Because Services is marked Open, Business is permitted to route around it.' },
+          { title: '4. Reaches Persistence directly', desc: 'Bypass avoids pass-through overhead, at the cost of coupling Business to Persistence.' }
+        ] : [
+          { title: '1. Request enters Presentation', desc: 'UI request starts at the top Presentation layer.' },
+          { title: '2. Passes through Business', desc: 'Business enforces domain rules behind a closed boundary.' },
+          { title: '3. Passes through closed Services', desc: 'Closed Services isolates changes from layers above it.' },
+          { title: '4. Reaches Persistence', desc: 'Every closed layer preserves change isolation along the traversal path.' }
+        ],
+        get: () => Math.max(0, getTraceStep('layerFlow')),
+        set: i => { traceSteps.layerFlow = i; }
+      },
+      pipelineSim: {
+        steps: () => appState.sim.pipeFilterAdded ? [
+          { title: '1. Producer emits record', desc: 'Telemetry record { uptime: 99.9, dbWaitMs: 40 } enters the pipeline.' },
+          { title: '2. Normalize transformer', desc: 'Transformer standardizes fields into the shared pipe contract.' },
+          { title: '3. Uptime test filter', desc: 'Evaluates uptime threshold without knowing upstream or downstream filters.' },
+          { title: '4. DB-wait test filter (inserted)', desc: 'New filter checks dbWaitMs cleanly because pipe contracts match.' },
+          { title: '5. Consumer sink', desc: 'Verified telemetry record reaches the final sink.' }
+        ] : [
+          { title: '1. Producer emits record', desc: 'Telemetry record { uptime: 99.9, dbWaitMs: 40 } enters the pipeline.' },
+          { title: '2. Normalize transformer', desc: 'Transformer standardizes fields into the shared pipe contract.' },
+          { title: '3. Uptime test filter', desc: 'Evaluates uptime threshold independently.' },
+          { title: '4. Consumer sink', desc: 'Normalized record arrives at the sink.' }
+        ],
+        get: () => Math.min(Math.max(0, getTraceStep('pipelineSim')), appState.sim.pipeFilterAdded ? 4 : 3),
+        set: i => { traceSteps.pipelineSim = i; }
+      },
+      microkernelSim: {
+        steps: () => {
+          const active = appState.sim.mkPlugins;
+          const names = active.length ? active.map(x => x.toUpperCase()).join(', ') : 'none (core happy path only)';
+          return [
+            { title: '1. Core receives work', desc: 'Stable core workflow runs without region-specific branching logic.' },
+            { title: '2. Queries Plug-in Registry', desc: 'Core consults the registry through a stable versioned extension contract.' },
+            { title: `3. Dispatches to enabled plug-ins (${names})`, desc: 'Only loaded plug-ins execute; disabled extensions remain isolated and unloaded.' },
+            { title: '4. Returns result through contract', desc: 'Core stays untouched even as regional plug-ins evolve independently.' }
+          ];
+        },
+        get: () => Math.max(0, getTraceStep('microkernelSim')),
+        set: i => { traceSteps.microkernelSim = i; }
+      },
+      spaceSim: {
+        steps: () => [
+          { title: '1. Request distribution', desc: `Virtualized routing spreads burst traffic across ${appState.sim.spaceLoad} active Processing Unit(s).` },
+          { title: '2. Local RAM read/write', desc: 'Processing Units execute directly in RAM—zero synchronous SQL bottleneck.' },
+          { title: '3. In-memory grid replication', desc: 'Changes synchronize across peer Processing Units according to grid policy.' },
+          { title: '4. Async Data Pump persistence', desc: 'Data Pump flushes mutations asynchronously to the Persistent Store.' }
+        ],
+        get: () => Math.max(0, getTraceStep('spaceSim')),
+        set: i => { traceSteps.spaceSim = i; }
+      },
+      microSim: {
+        steps: () => appState.sim.microCoord === 'choreo' ? [
+          { title: '1. Order service commits locally', desc: 'Order writes to its own private data store with no shared DB lock.' },
+          { title: '2. Emits event to Domain Broker', desc: 'Order broadcasts an event without calling downstream services directly.' },
+          { title: '3. Payment service reacts', desc: 'Payment consumes the event and updates its own private store.' },
+          { title: '4. Inventory service reacts', desc: 'Inventory consumes the event independently—high decoupling, decentralized workflow.' }
+        ] : [
+          { title: '1. Coordinator starts workflow', desc: 'Localized Workflow Coordinator tracks multi-service state explicitly.' },
+          { title: '2. Commands Order service', desc: 'Order executes and commits to its own private data store.' },
+          { title: '3. Commands Payment service', desc: 'Coordinator invokes Payment and records outcome in workflow state.' },
+          { title: '4. Commands Inventory service', desc: 'Coordinator completes Inventory step while keeping DB-per-Service isolation.' }
+        ],
+        get: () => Math.max(0, getTraceStep('microSim')),
+        set: i => { traceSteps.microSim = i; }
+      },
+
+      // ---- Tier 2: Extra Lessons (3, transient visual flow traces) ----
+      fallaciesLab: {
+        steps: () => {
+          const f = FALLACIES[appState.sim.fallacyIndex] || FALLACIES[0];
+          return [
+            { title: `1. Caller sends remote request`, desc: `Caller starts a remote call assuming "${f[0]}".` },
+            { title: `2. Traverses Network`, desc: 'While healthy, a passing call hides the fragile network assumption.' },
+            { title: `3. Fault strikes: ${f[1]}`, desc: `The "${f[0]}" assumption breaks across the network boundary!` },
+            { title: `4. Explicit resilience response`, desc: f[2] }
+          ];
+        },
+        get: () => Math.max(0, getTraceStep('fallaciesLab')),
+        set: i => { traceSteps.fallaciesLab = i; }
+      },
+      soaLab: {
+        steps: () => [
+          { title: '1. Business service starts workflow', desc: 'Top-level Business service coordinates a composite enterprise workflow.' },
+          { title: '2. Calls shared Enterprise service', desc: 'Multiple workflows reuse the same shared Enterprise entity contract.' },
+          { title: '3. Shared contract changes', desc: 'A change to the reused Enterprise contract alters expectations across consumers.' },
+          { title: '4. Compatibility ripple spreads', desc: 'Application and Infrastructure tiers must inspect and align with the changed contract.' }
+        ],
+        get: () => Math.max(0, getTraceStep('soaLab')),
+        set: i => { traceSteps.soaLab = i; }
+      },
+      sidecarLab: {
+        steps: () => appState.sim.sidecarEnabled ? [
+          { title: '1. Mesh Control Plane configures proxies', desc: 'Control plane pushes mTLS, routing, and telemetry policy to sidecars asynchronously.' },
+          { title: '2. Order App sends local call', desc: 'Order application stays focused on domain logic and calls its local proxy.' },
+          { title: '3. Order Sidecar applies mTLS / policy', desc: 'Local proxy handles encryption, retries, and observability on the data plane.' },
+          { title: '4. Payment Sidecar verifies & forwards', desc: 'Receiving proxy validates policy and forwards locally to Payment.' },
+          { title: '5. Payment App runs domain logic', desc: 'Cross-cutting operational concerns stay decoupled from both business services.' }
+        ] : [
+          { title: '1. Order App handles domain + transport', desc: 'Without sidecars, transport, retries, and TLS live inside application code.' },
+          { title: '2. Direct remote call', desc: 'Order calls Payment directly across the network.' },
+          { title: '3. Payment App handles domain + transport', desc: 'Every service must maintain consistent operational libraries independently.' }
+        ],
+        get: () => Math.min(Math.max(0, getTraceStep('sidecarLab')), appState.sim.sidecarEnabled ? 4 : 2),
+        set: i => { traceSteps.sidecarLab = i; }
+      }
+    };
+
+    function bookLessonHasWalk(lesson) {
+      return !!lesson && (lesson.states.length >= 3 || lesson.live === 'buffer');
+    }
+
+    function getBookWalkMeta(lesson, gallery = false) {
+      if (!bookLessonHasWalk(lesson)) return null;
+      if (lesson.live === 'buffer') {
+        const s = appState.sim;
+        const steps = Array.from({ length: 11 }, (_, ticks) => {
+          const accepted = s.arrivalRate * ticks;
+          const completed = Math.min(s.arrivalRate, s.processingRate) * ticks;
+          const backlog = accepted - completed;
+          return {
+            title: `Tick ${ticks} of 10`,
+            desc: `${accepted} accepted = ${completed} completed + ${backlog} pending in buffer (arrival ${s.arrivalRate}/tick vs capacity ${s.processingRate}/tick).`
+          };
+        });
+        return {
+          steps,
+          current: Math.max(0, Math.min(10, s.bufferTicks || 0)),
+          set: idx => { appState.sim.bufferTicks = idx; }
+        };
+      }
+      const current = gallery
+        ? Number(appState.suppliedFigures.modes[`review-${lesson.id}`] || 0)
+        : (appState.bookModes[lesson.id] || 0);
+      return {
+        steps: lesson.states.map((st, idx) => ({
+          title: st.label,
+          desc: st.takeaway || `State ${idx + 1} of ${lesson.states.length}`
+        })),
+        current: Math.max(0, Math.min(lesson.states.length - 1, current)),
+        set: (idx, hostId) => {
+          appState.bookModes[lesson.id] = idx;
+          appState.suppliedFigures.modes[`review-${lesson.id}`] = String(idx);
+        }
+      };
+    }
+
+    const stepPlayer = (() => {
+      let state = {
+        hostId: null,
+        kind: null,
+        key: null,
+        timerId: null,
+        token: 0,
+        speedIdx: 0,
+        applying: false,
+        timerTick: false
+      };
+
+      function isPlaying(hostId, key) {
+        return state.timerId !== null && state.hostId === hostId && state.key === key;
+      }
+      function isApplying() { return state.applying; }
+      function isTimerTick() { return state.timerTick; }
+      function currentSpeed() { return STEP_SPEEDS[state.speedIdx] || STEP_SPEEDS[0]; }
+
+      function syncPlayButtonsInDom(hostId, key) {
+        if (typeof document === 'undefined' || !hostId) return;
+        const host = document.getElementById(hostId);
+        if (!host) return;
+        const bar = host.querySelector('.step-player-bar');
+        if (!bar || bar.dataset.stepKey !== key) return;
+        const playing = isPlaying(hostId, key);
+        const btn = bar.querySelector('[data-step-action="play"]');
+        if (btn) {
+          btn.innerHTML = playing ? '&#10073;&#10073;&nbsp;Pause' : '&#9654;&nbsp;Play';
+          btn.setAttribute('aria-label', playing ? 'Pause walkthrough' : 'Play walkthrough');
+          btn.setAttribute('aria-pressed', String(playing));
+          btn.classList.toggle('is-playing', playing);
+        }
+        const spd = bar.querySelector('[data-step-action="speed"]');
+        if (spd) spd.textContent = currentSpeed().label;
+      }
+
+      function stop() {
+        const prevHost = state.hostId;
+        const prevKey = state.key;
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        state.token++;
+        state.hostId = null;
+        state.kind = null;
+        state.key = null;
+        if (prevHost && prevKey) syncPlayButtonsInDom(prevHost, prevKey);
+      }
+
+      function stopIfManual() {
+        if (!state.applying && state.timerId !== null) stop();
+      }
+
+      function getWalkInfo(hostId, kind, key) {
+        if (kind === 'lesson') {
+          const walk = LESSON_WALKS[key];
+          if (!walk) return null;
+          const steps = walk.steps();
+          const current = Math.max(0, Math.min(steps.length - 1, walk.get()));
+          return { steps, current, total: steps.length };
+        }
+        if (kind === 'book') {
+          const lesson = BOOK_LESSONS.find(c => c.id === key);
+          const meta = getBookWalkMeta(lesson, hostId !== 'l2-fig-interactive');
+          if (!meta) return null;
+          return { steps: meta.steps, current: meta.current, total: meta.steps.length };
+        }
+        if (kind === 'schematic' && typeof diagramLibrary !== 'undefined' && diagramLibrary.getWalkInfo) {
+          return diagramLibrary.getWalkInfo(hostId, key);
+        }
+        return null;
+      }
+
+      function stepTo(hostId, kind, key, rawIndex, fromTimer = false) {
+        const info = getWalkInfo(hostId, kind, key);
+        if (!info || !info.total) return;
+        const idx = Math.max(0, Math.min(info.total - 1, rawIndex));
+        if (!fromTimer) stop();
+        state.applying = true;
+        state.timerTick = fromTimer;
+        try {
+          if (kind === 'lesson') {
+            const walk = LESSON_WALKS[key];
+            walk.set(idx);
+            renderInteractiveFigure(key);
+            if (walk.persistent && !fromTimer) persistState();
+          } else if (kind === 'book') {
+            const lesson = BOOK_LESSONS.find(c => c.id === key);
+            const meta = getBookWalkMeta(lesson, hostId !== 'l2-fig-interactive');
+            meta.set(idx, hostId);
+            if (hostId === 'l2-fig-interactive') {
+              renderInteractiveFigure('bookReview');
+              const relDetails = typeof document !== 'undefined' ? document.getElementById('related-diagrams') : null;
+              const relHost = typeof document !== 'undefined' ? document.getElementById('related-figure') : null;
+              if (relDetails?.open && relHost?.dataset.diagram === `review-${lesson.id}`) {
+                diagramLibrary.refresh('related-figure');
+              }
+            } else {
+              diagramLibrary.refresh(hostId);
+              if (hostId === 'related-figure' && getConcept(appState.currentConceptId)?.id === lesson.id) {
+                renderInteractiveFigure('bookReview');
+              }
+            }
+            if (!fromTimer) persistState();
+          } else if (kind === 'schematic') {
+            diagramLibrary.applyWalkStep(hostId, key, idx, fromTimer);
+          }
+        } finally {
+          state.applying = false;
+          state.timerTick = false;
+        }
+      }
+
+      function play(hostId, kind, key) {
+        if (isPlaying(hostId, key)) {
+          stop();
+          return;
+        }
+        const info = getWalkInfo(hostId, kind, key);
+        if (!info || info.total < 2) return;
+        stop();
+        const myToken = ++state.token;
+        state.hostId = hostId;
+        state.kind = kind;
+        state.key = key;
+
+        // Restart from step 0 if already at end (or start trace at 0 if untouched)
+        const untouchedTrace = (kind === 'lesson' && !LESSON_WALKS[key]?.persistent && !lessonHasTrace(key)) ||
+          (kind === 'schematic' && !Number.isInteger(traceSteps[`${hostId}:${key}`]));
+        if (untouchedTrace || info.current >= info.total - 1) {
+          stepTo(hostId, kind, key, 0, true);
+        }
+
+        const runTick = () => {
+          if (state.token !== myToken) return;
+          const cur = getWalkInfo(hostId, kind, key);
+          if (!cur || cur.current >= cur.total - 1) {
+            stop();
+            if (kind === 'book' || (kind === 'lesson' && LESSON_WALKS[key]?.persistent)) persistState();
+            return;
+          }
+          stepTo(hostId, kind, key, cur.current + 1, true);
+        };
+
+        state.timerId = setInterval(runTick, currentSpeed().ms);
+        syncPlayButtonsInDom(hostId, key);
+      }
+
+      function cycleSpeed(hostId, kind, key) {
+        state.speedIdx = (state.speedIdx + 1) % STEP_SPEEDS.length;
+        if (isPlaying(hostId, key)) {
+          const myToken = state.token;
+          clearInterval(state.timerId);
+          state.timerId = setInterval(() => {
+            if (state.token !== myToken) return;
+            const cur = getWalkInfo(hostId, kind, key);
+            if (!cur || cur.current >= cur.total - 1) {
+              stop();
+              return;
+            }
+            stepTo(hostId, kind, key, cur.current + 1, true);
+          }, currentSpeed().ms);
+        }
+        syncPlayButtonsInDom(hostId, key);
+      }
+
+      function renderBarHtml({ hostId, kind, key, steps, current }) {
+        const total = steps.length;
+        const safeCur = Math.max(0, Math.min(total - 1, current));
+        const playing = isPlaying(hostId, key);
+        const step = steps[safeCur] || { title: '', desc: '' };
+        const idPrefix = `sp-${hostId}-${key}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const dots = steps.map((s, idx) =>
+          `<button type="button" class="step-dot${idx === safeCur ? ' is-active' : idx < safeCur ? ' is-past' : ''}" id="${idPrefix}-dot-${idx}" data-step-action="goto" data-step-index="${idx}" aria-label="Go to step ${idx + 1}: ${escapeHTML(s.title)}" aria-current="${idx === safeCur ? 'step' : 'false'}" title="${escapeHTML(s.title)}"></button>`
+        ).join('');
+        return `
+          <div class="step-player-bar" data-step-host="${escapeHTML(hostId)}" data-step-kind="${escapeHTML(kind)}" data-step-key="${escapeHTML(key)}" data-step-current="${safeCur}" data-step-total="${total}" role="group" aria-label="Step-by-step walkthrough controls">
+            <div class="step-player-row">
+              <button type="button" class="btn btn-sm" id="${idPrefix}-prev" data-step-action="prev" aria-label="Previous step"${safeCur <= 0 ? ' disabled' : ''}>&lsaquo;&nbsp;Back</button>
+              <button type="button" class="btn btn-sm step-btn-play${playing ? ' is-playing' : ''}" id="${idPrefix}-play" data-step-action="play" aria-label="${playing ? 'Pause walkthrough' : 'Play walkthrough'}" aria-pressed="${playing}">${playing ? '&#10073;&#10073;&nbsp;Pause' : '&#9654;&nbsp;Play'}</button>
+              <button type="button" class="btn btn-sm" id="${idPrefix}-next" data-step-action="next" aria-label="Next step"${safeCur >= total - 1 ? ' disabled' : ''}>Next&nbsp;&rsaquo;</button>
+              <button type="button" class="btn btn-sm" id="${idPrefix}-replay" data-step-action="replay" aria-label="Replay from step 1">&#8635;&nbsp;Replay</button>
+              <button type="button" class="btn btn-sm step-speed" id="${idPrefix}-speed" data-step-action="speed" aria-label="Playback speed" title="Toggle playback speed">${currentSpeed().label}</button>
+              <span class="step-dots" role="group" aria-label="Walkthrough steps">${dots}</span>
+              <span class="step-counter" data-step-counter>Step ${safeCur + 1} / ${total}</span>
+            </div>
+            <p class="step-narration" aria-live="polite" aria-atomic="true"><strong>${escapeHTML(step.title)}:</strong> ${escapeHTML(step.desc)}</p>
+          </div>
+        `;
+      }
+
+      function handleAction(bar, actionBtn) {
+        const hostId = bar.dataset.stepHost;
+        const kind = bar.dataset.stepKind;
+        const key = bar.dataset.stepKey;
+        const cur = Number(bar.dataset.stepCurrent || 0);
+        const action = actionBtn.dataset.stepAction;
+        if (action === 'play') play(hostId, kind, key);
+        else if (action === 'prev') stepTo(hostId, kind, key, cur - 1, false);
+        else if (action === 'next') stepTo(hostId, kind, key, cur + 1, false);
+        else if (action === 'replay') {
+          stepTo(hostId, kind, key, 0, false);
+          play(hostId, kind, key);
+        }
+        else if (action === 'speed') cycleSpeed(hostId, kind, key);
+        else if (action === 'goto') stepTo(hostId, kind, key, Number(actionBtn.dataset.stepIndex || 0), false);
+      }
+
+      function bind(container) {
+        if (!container) return;
+        const bar = container.querySelector('.step-player-bar');
+        if (!bar || bar.dataset.stepBound === 'true') return;
+        bar.dataset.stepBound = 'true';
+        bar.addEventListener('click', event => {
+          const btn = event.target.closest('[data-step-action]');
+          if (!btn || btn.disabled) return;
+          event.stopPropagation();
+          handleAction(bar, btn);
+        });
+        bar.addEventListener('keydown', event => {
+          if (event.target.matches('input, select, textarea')) return;
+          if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            const cur = Number(bar.dataset.stepCurrent || 0);
+            stepTo(bar.dataset.stepHost, bar.dataset.stepKind, bar.dataset.stepKey, cur + 1, false);
+          } else if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            const cur = Number(bar.dataset.stepCurrent || 0);
+            stepTo(bar.dataset.stepHost, bar.dataset.stepKind, bar.dataset.stepKey, cur - 1, false);
+          }
+        });
+      }
+
+      return { isPlaying, isApplying, isTimerTick, stop, stopIfManual, getWalkInfo, stepTo, play, cycleSpeed, renderBarHtml, bind };
+    })();
 
     function getConceptIndex(id) {
       return CONCEPTS.findIndex(c => c.id === id);
@@ -2949,6 +3693,7 @@
     }
 
     function selectTheme(themeId) {
+      stepPlayer.stop();
       const firstConcept = CONCEPTS.find(c => c.themeId === themeId);
       if (firstConcept) {
         appState.view = 'learn';
@@ -2965,6 +3710,7 @@
 
     function selectConcept(conceptId, autoVisit) {
       if (!CONCEPTS.some(c => c.id === conceptId)) return;
+      stepPlayer.stop();
       appState.view = 'learn';
       document.getElementById('library-figure').replaceChildren();
       appState.currentConceptId = conceptId;
@@ -3021,6 +3767,8 @@
       }
       btn.dataset.armed = `false`;
       btn.textContent = `Reset Progress`;
+      stepPlayer.stop();
+      traceSteps = {};
       appState.visitedIds = [];
       appState.understoodIds = [];
       appState.currentConceptId = `c1_1`;
@@ -3164,12 +3912,12 @@
 
     function renderLevel2And3(c) {
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      setTxt(`l2-citation`, c.cite === 'Added conceptual lesson' ? c.cite : `Guide reference: ${c.cite}`);
+      setTxt(`l2-citation`, c.cite === 'Added conceptual lesson' ? c.cite : `${c.sourceReviewed ? 'Book context' : 'Guide reference'}: ${c.cite}`);
       document.getElementById('l2-citation').title = c.sourceReviewed ? 'Chapter and printed-page range checked against the supplied second-edition PDF. The diagram is an original teaching model.' : 'Original guide references are retained for orientation and have not been independently checked against the book.';
       setTxt(`l2-concept-code`, c.code);
       setTxt(`l2-title`, c.title);
       setTxt(`l2-explanation`, c.explanation);
-      setTxt(`l2-fig-title`, VISUAL_NAMES[c.figType] || c.title);
+      setTxt(`l2-fig-title`, c.figType === 'bookReview' ? (c.live ? 'Change inputs. Observe the outcome.' : 'Change a case. Trace the difference.') : VISUAL_NAMES[c.figType] || c.title);
       setTxt(`l2-fig-cite`, 'Original teaching schematic');
       setTxt(`l2-fig-caption`, c.figCaption);
       setTxt(`l2-case`, c.caseExample);
@@ -3292,16 +4040,33 @@
     }
 
     // INTERACTIVE SVG/HTML FIGURES ENGINE
+    function refreshVisibleSurfacesForSim() {
+      if (appState.view === 'diagrams') {
+        diagramLibrary.refresh('library-figure');
+        return;
+      }
+      renderInteractiveFigure(getConcept(appState.currentConceptId).figType);
+      const relatedDetails = document.getElementById('related-diagrams');
+      const relatedHost = document.getElementById('related-figure');
+      if (relatedDetails?.open && relatedHost?.dataset.diagram?.startsWith('review-')) {
+        diagramLibrary.refresh('related-figure');
+      }
+    }
+
     function setSim(key, val) {
+      stepPlayer.stopIfManual();
+      const curType = getConcept(appState.currentConceptId)?.figType;
+      if (!stepPlayer.isApplying() && curType && curType in traceSteps) delete traceSteps[curType];
       appState.sim[key] = val;
       if (key === 'sagaFail') appState.sim.sagaStep = 0;
       if (key === 'riskPhase' && val !== 3) appState.sim.riskMitigated = false;
-      if (appState.view === 'diagrams') diagramLibrary.refresh();
-      else renderInteractiveFigure(getConcept(appState.currentConceptId).figType);
-      persistState();
+      refreshVisibleSurfacesForSim();
+      if (!stepPlayer.isTimerTick()) persistState();
     }
 
     function toggleMkPlugin(id) {
+      stepPlayer.stopIfManual();
+      if (!stepPlayer.isApplying()) delete traceSteps['microkernelSim'];
       const arr = appState.sim.mkPlugins;
       const i = arr.indexOf(id);
       if (i >= 0) arr.splice(i, 1);
@@ -3376,45 +4141,53 @@
         `;
       } else if (type === `topicQueue`) {
         const isTopic = s.auctionMode === `topic`;
-        const addSvc = s.auctionNewService;
+        const tr = getTraceStep('topicQueue');
+        const addSvc = tr === 3 ? true : s.auctionNewService;
+        const pCls = tr === 0 ? ' class="step-node-active"' : '';
+        const bCls = tr === 1 ? ' class="step-node-active"' : '';
+        const cCls = tr === 2 ? ' class="step-node-active"' : '';
+        const nCls = tr === 3 ? ' class="step-node-active"' : '';
+        const e1Cls = tr === 1 ? ' class="step-edge-flow"' : '';
+        const e2Cls = tr === 2 ? ' class="step-edge-flow"' : '';
+        const e3Cls = tr === 3 ? (isTopic ? ' class="step-edge-flow"' : ' class="step-edge-flow-bad"') : '';
         el.innerHTML = `
           <div class="sim-controls">
             <button type="button" class="btn btn-sm ${isTopic ? `btn-active` : ``}" onclick="setSim('auctionMode', 'topic')">Fig 2-9: Pub/Sub Topic</button>
             <button type="button" class="btn btn-sm ${!isTopic ? `btn-active` : ``}" onclick="setSim('auctionMode', 'queue')">Fig 2-10: Point-to-Point Queues</button>
-            <button type="button" class="btn btn-sm btn-gold" onclick="setSim('auctionNewService', ${!addSvc})">${addSvc ? `Remove` : `+ Add`} Bid History Service</button>
+            <button type="button" class="btn btn-sm btn-gold" onclick="setSim('auctionNewService', ${!s.auctionNewService})">${s.auctionNewService ? `Remove` : `+ Add`} Bid History Service</button>
           </div>
           <svg viewBox="0 0 640 210" width="100%" style="max-height:210px;" role="img" aria-label="Topics vs Queues Diagram">
-            <rect x="20" y="75" width="130" height="54" rx="4" fill="var(--secondary)" />
-            <text x="85" y="106" text-anchor="middle" fill="var(--on-primary)" font-size="13" font-weight="600">Bid Producer</text>
+            <g${pCls}><rect x="20" y="75" width="130" height="54" rx="4" fill="var(--secondary)" />
+            <text x="85" y="106" text-anchor="middle" fill="var(--on-primary)" font-size="13" font-weight="600">Bid Producer</text></g>
             ${isTopic ? `
-              <line x1="150" y1="102" x2="245" y2="102" stroke="var(--outline)" stroke-width="2.5"/>
-              <ellipse cx="290" cy="102" rx="45" ry="26" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
-              <text x="290" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="var(--on-surface)">bid-topic</text>
-              <line x1="335" y1="90" x2="450" y2="40" stroke="var(--secondary)" stroke-width="2"/>
-              <line x1="335" y1="102" x2="450" y2="95" stroke="var(--secondary)" stroke-width="2"/>
-              <line x1="335" y1="114" x2="450" y2="145" stroke="var(--secondary)" stroke-width="2"/>
-              ${addSvc ? `<line x1="335" y1="120" x2="450" y2="188" stroke="var(--positive)" stroke-width="2.5" stroke-dasharray="4 3"/>` : ``}
+              <line${e1Cls} x1="150" y1="102" x2="245" y2="102" stroke="var(--outline)" stroke-width="2.5"/>
+              <g${bCls}><ellipse cx="290" cy="102" rx="45" ry="26" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="1.5"/>
+              <text x="290" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="var(--on-surface)">bid-topic</text></g>
+              <line${e2Cls} x1="335" y1="90" x2="450" y2="40" stroke="var(--secondary)" stroke-width="2"/>
+              <line${e2Cls} x1="335" y1="102" x2="450" y2="95" stroke="var(--secondary)" stroke-width="2"/>
+              <line${e2Cls} x1="335" y1="114" x2="450" y2="145" stroke="var(--secondary)" stroke-width="2"/>
+              ${addSvc ? `<line${e3Cls} x1="335" y1="120" x2="450" y2="188" stroke="var(--positive)" stroke-width="2.5" stroke-dasharray="4 3"/>` : ``}
             ` : `
-              <line x1="150" y1="88" x2="255" y2="40" stroke="var(--outline)" stroke-width="2"/>
-              <line x1="150" y1="102" x2="255" y2="95" stroke="var(--outline)" stroke-width="2"/>
-              <line x1="150" y1="116" x2="255" y2="145" stroke="var(--outline)" stroke-width="2"/>
-              ${addSvc ? `<line x1="150" y1="122" x2="255" y2="188" stroke="var(--error)" stroke-width="2.5"/>` : ``}
-              <rect x="255" y="25" width="90" height="28" fill="var(--surface-container)" stroke="var(--outline)"/>
+              <line${e1Cls} x1="150" y1="88" x2="255" y2="40" stroke="var(--outline)" stroke-width="2"/>
+              <line${e1Cls} x1="150" y1="102" x2="255" y2="95" stroke="var(--outline)" stroke-width="2"/>
+              <line${e1Cls} x1="150" y1="116" x2="255" y2="145" stroke="var(--outline)" stroke-width="2"/>
+              ${addSvc ? `<line${e3Cls} x1="150" y1="122" x2="255" y2="188" stroke="var(--error)" stroke-width="2.5"/>` : ``}
+              <g${bCls}><rect x="255" y="25" width="90" height="28" fill="var(--surface-container)" stroke="var(--outline)"/>
               <rect x="255" y="80" width="90" height="28" fill="var(--surface-container)" stroke="var(--outline)"/>
               <rect x="255" y="132" width="90" height="28" fill="var(--surface-container)" stroke="var(--outline)"/>
               <text x="300" y="43" text-anchor="middle" font-size="11">Q1</text>
               <text x="300" y="98" text-anchor="middle" font-size="11">Q2</text>
-              <text x="300" y="150" text-anchor="middle" font-size="11">Q3</text>
-              ${addSvc ? `<rect x="255" y="174" width="90" height="26" fill="var(--error-soft)" stroke="var(--error)"/><text x="300" y="191" text-anchor="middle" font-size="11" fill="var(--error)">New Q4!</text>` : ``}
-              <line x1="345" y1="40" x2="450" y2="40" stroke="var(--secondary)" stroke-width="2"/>
-              <line x1="345" y1="95" x2="450" y2="95" stroke="var(--secondary)" stroke-width="2"/>
-              <line x1="345" y1="145" x2="450" y2="145" stroke="var(--secondary)" stroke-width="2"/>
-              ${addSvc ? `<line x1="345" y1="188" x2="450" y2="188" stroke="var(--error)" stroke-width="2"/>` : ``}
+              <text x="300" y="150" text-anchor="middle" font-size="11">Q3</text></g>
+              ${addSvc ? `<g${nCls}><rect x="255" y="174" width="90" height="26" fill="var(--error-soft)" stroke="var(--error)"/><text x="300" y="191" text-anchor="middle" font-size="11" fill="var(--error)">New Q4!</text></g>` : ``}
+              <line${e2Cls} x1="345" y1="40" x2="450" y2="40" stroke="var(--secondary)" stroke-width="2"/>
+              <line${e2Cls} x1="345" y1="95" x2="450" y2="95" stroke="var(--secondary)" stroke-width="2"/>
+              <line${e2Cls} x1="345" y1="145" x2="450" y2="145" stroke="var(--secondary)" stroke-width="2"/>
+              ${addSvc ? `<line${e3Cls} x1="345" y1="188" x2="450" y2="188" stroke="var(--error)" stroke-width="2"/>` : ``}
             `}
-            <rect x="450" y="20" width="160" height="36" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/><text x="530" y="43" text-anchor="middle" font-size="12">Bid Capture</text>
-            <rect x="450" y="76" width="160" height="36" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/><text x="530" y="99" text-anchor="middle" font-size="12">Bid Tracking</text>
-            <rect x="450" y="128" width="160" height="36" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/><text x="530" y="151" text-anchor="middle" font-size="12">Analytics</text>
-            ${addSvc ? `<rect x="450" y="172" width="160" height="32" rx="4" fill="${isTopic ? `var(--positive-soft)` : `var(--error-soft)`}" stroke="${isTopic ? `var(--positive)` : `var(--error)`}"/><text x="530" y="192" text-anchor="middle" font-size="12" font-weight="600">Bid History (New)</text>` : ``}
+            <g${cCls}><rect x="450" y="20" width="160" height="36" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/><text x="530" y="43" text-anchor="middle" font-size="12">Bid Capture</text></g>
+            <g${cCls}><rect x="450" y="76" width="160" height="36" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/><text x="530" y="99" text-anchor="middle" font-size="12">Bid Tracking</text></g>
+            <g${cCls}><rect x="450" y="128" width="160" height="36" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)"/><text x="530" y="151" text-anchor="middle" font-size="12">Analytics</text></g>
+            ${addSvc ? `<g${nCls}><rect x="450" y="172" width="160" height="32" rx="4" fill="${isTopic ? `var(--positive-soft)` : `var(--error-soft)`}" stroke="${isTopic ? `var(--positive)` : `var(--error)`}"/><text x="530" y="192" text-anchor="middle" font-size="12" font-weight="600">Bid History (New)</text></g>` : ``}
           </svg>
           <p class="law-note">${isTopic ? `Bid Producer keeps 1 single connection. Adding Bid History requires zero changes to Bid Producer.` : `Bid Producer must open and maintain ${addSvc ? `4` : `3`} separate queue connections—${addSvc ? `adding Bid History forced infrastructure & producer code changes!` : `tighter coupling to consumers.`}`}</p>
         `;
@@ -3555,7 +4328,8 @@
           <p style="margin:0;">${isMk ? `<strong>Structural Support:</strong> Store customizations deploy as independent plug-in jars/packages—higher upfront architecture complexity, high runtime isolation.` : `<strong>Internal Design:</strong> Parent workflow class delegates steps to overridden subclasses inside one codebase—lower structural cost, coupled deployment.`}</p>
         `;
       } else if (type === `fitnessSim`) {
-        const brk = s.fitnessBroken;
+        const tr = getTraceStep('fitnessSim');
+        const brk = tr >= 2 ? true : (tr >= 0 ? false : s.fitnessBroken);
         el.innerHTML = `
           <div class="sim-controls">
             <button type="button" class="btn btn-sm ${!brk ? `btn-active` : ``}" onclick="setSim('fitnessBroken', false)">Clean Acyclic Graph (Pass)</button>
@@ -3563,32 +4337,38 @@
             <span class="metric-pill" style="color:${brk ? `var(--error)` : `var(--positive)`};">${brk ? `CI Fitness Check: FAILED (Cycle A→B→C→A)` : `CI Fitness Check: PASSED`}</span>
           </div>
           <svg viewBox="0 0 540 160" width="100%" style="max-height:170px;" role="img" aria-label="Cyclic Dependency Graph">
-            <rect x="60" y="55" width="90" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline)"/><text x="105" y="82" text-anchor="middle" font-weight="600">Module A</text>
-            <rect x="225" y="18" width="90" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline)"/><text x="270" y="45" text-anchor="middle" font-weight="600">Module B</text>
-            <rect x="390" y="55" width="90" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline)"/><text x="435" y="82" text-anchor="middle" font-weight="600">Module C</text>
-            <line x1="150" y1="68" x2="225" y2="44" stroke="var(--secondary)" stroke-width="2"/>
-            <line x1="315" y1="44" x2="390" y2="68" stroke="var(--secondary)" stroke-width="2"/>
-            ${brk ? `<path d="M 390 95 Q 270 155 150 95" fill="none" stroke="var(--error)" stroke-width="3" stroke-dasharray="5 3"/><text x="270" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="var(--error)">Illegal Import C → A Blocked by ArchUnit!</text>` : `<text x="270" y="135" text-anchor="middle" font-size="12" fill="var(--positive)">Zero cyclic dependencies detected.</text>`}
+            <g${tr === 0 || tr === 3 ? ' class="step-node-active"' : ''}><rect x="60" y="55" width="90" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline)"/><text x="105" y="82" text-anchor="middle" font-weight="600">Module A</text></g>
+            <g${tr === 0 || tr === 1 ? ' class="step-node-active"' : ''}><rect x="225" y="18" width="90" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline)"/><text x="270" y="45" text-anchor="middle" font-weight="600">Module B</text></g>
+            <g${tr === 1 || tr === 2 ? ' class="step-node-active"' : ''}><rect x="390" y="55" width="90" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline)"/><text x="435" y="82" text-anchor="middle" font-weight="600">Module C</text></g>
+            <line${tr === 0 ? ' class="step-edge-flow"' : ''} x1="150" y1="68" x2="225" y2="44" stroke="var(--secondary)" stroke-width="2"/>
+            <line${tr === 1 ? ' class="step-edge-flow"' : ''} x1="315" y1="44" x2="390" y2="68" stroke="var(--secondary)" stroke-width="2"/>
+            ${brk ? `<path${tr >= 2 ? ' class="step-edge-flow-bad"' : ''} d="M 390 95 Q 270 155 150 95" fill="none" stroke="var(--error)" stroke-width="3" stroke-dasharray="5 3"/><text x="270" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="var(--error)">Illegal Import C → A Blocked by ArchUnit!</text>` : `<text x="270" y="135" text-anchor="middle" font-size="12" fill="var(--positive)">Zero cyclic dependencies detected.</text>`}
           </svg>
         `;
       } else if (type === `quantumSim`) {
         const isSync = s.quantumMode === `sync`;
-        const out = s.quantumOutage;
+        const tr = getTraceStep('quantumSim');
+        const out = tr >= 2 ? true : (tr >= 0 ? false : s.quantumOutage);
+        const aCls = tr === 0 || tr === 3 ? ' class="step-node-active"' : '';
+        const qCls = tr === 1 || (tr === 3 && !isSync) ? ' class="step-node-active"' : '';
+        const bCls = tr === 2 ? ' class="step-node-active"' : '';
+        const e1Cls = tr === 1 ? ' class="step-edge-flow"' : (tr === 3 && isSync ? ' class="step-edge-flow-bad"' : '');
+        const e2Cls = tr === 1 && !isSync ? ' class="step-edge-flow"' : '';
         el.innerHTML = `
           <div class="sim-controls">
             <button type="button" class="btn btn-sm ${isSync ? `btn-active` : ``}" onclick="setSim('quantumMode', 'sync')">Synchronous HTTP Coupling</button>
             <button type="button" class="btn btn-sm ${!isSync ? `btn-active` : ``}" onclick="setSim('quantumMode', 'async')">Asynchronous Event Queue</button>
-            <button type="button" class="btn btn-sm btn-gold" onclick="setSim('quantumOutage', ${!out})">${out ? `Restore` : `Crash`} Service B</button>
+            <button type="button" class="btn btn-sm btn-gold" onclick="setSim('quantumOutage', ${!s.quantumOutage})">${s.quantumOutage ? `Restore` : `Crash`} Service B</button>
           </div>
           <svg viewBox="0 0 600 170" width="100%" style="max-height:180px;" role="img" aria-label="Architecture Quantum Boundary">
             <rect x="30" y="15" width="${isSync ? `540` : `210`}" height="140" rx="6" fill="none" stroke="${isSync ? `var(--error)` : `var(--positive)`}" stroke-width="2.5" stroke-dasharray="6 4"/>
             <text x="45" y="34" font-size="11" font-weight="700" fill="${isSync ? `var(--error)` : `var(--positive)`}">Quantum 1</text>
             ${!isSync ? `<rect x="360" y="15" width="210" height="140" rx="6" fill="none" stroke="var(--positive)" stroke-width="2.5" stroke-dasharray="6 4"/><text x="375" y="34" font-size="11" font-weight="700" fill="var(--positive)">Quantum 2</text>` : ``}
-            <rect x="60" y="60" width="140" height="55" rx="4" fill="${out && isSync ? `var(--error-soft)` : `var(--secondary)`}" stroke="var(--outline)"/>
-            <text x="130" y="92" text-anchor="middle" fill="${out && isSync ? `var(--error)` : `var(--on-primary)`}" font-weight="600">Service A ${out && isSync ? `(BLOCKED)` : `(OK)`}</text>
-            ${isSync ? `<line x1="200" y1="88" x2="390" y2="88" stroke="var(--error)" stroke-width="2.5"/><text x="295" y="80" text-anchor="middle" font-size="11">Sync REST</text>` : `<rect x="260" y="68" width="80" height="36" fill="var(--primary-container)" stroke="var(--outline)"/><text x="300" y="90" text-anchor="middle" font-size="11" font-weight="700">Queue</text><line x1="200" y1="86" x2="260" y2="86" stroke="var(--positive)" stroke-width="2"/><line x1="340" y1="86" x2="390" y2="86" stroke="var(--positive)" stroke-width="2" stroke-dasharray="4 3"/>`}
-            <rect x="390" y="60" width="150" height="55" rx="4" fill="${out ? `var(--error-soft)` : `var(--surface-container)`}" stroke="${out ? `var(--error)` : `var(--outline)`}"/>
-            <text x="465" y="92" text-anchor="middle" fill="${out ? `var(--error)` : `var(--on-surface)`}" font-weight="600">Service B ${out ? `(DOWN)` : `(OK)`}</text>
+            <g${aCls}><rect x="60" y="60" width="140" height="55" rx="4" fill="${out && isSync ? `var(--error-soft)` : `var(--secondary)`}" stroke="var(--outline)"/>
+            <text x="130" y="92" text-anchor="middle" fill="${out && isSync ? `var(--error)` : `var(--on-primary)`}" font-weight="600">Service A ${out && isSync ? `(BLOCKED)` : `(OK)`}</text></g>
+            ${isSync ? `<line${e1Cls} x1="200" y1="88" x2="390" y2="88" stroke="var(--error)" stroke-width="2.5"/><text x="295" y="80" text-anchor="middle" font-size="11">Sync REST</text>` : `<g${qCls}><rect x="260" y="68" width="80" height="36" fill="var(--primary-container)" stroke="var(--outline)"/><text x="300" y="90" text-anchor="middle" font-size="11" font-weight="700">Queue</text></g><line${e1Cls} x1="200" y1="86" x2="260" y2="86" stroke="var(--positive)" stroke-width="2"/><line${e2Cls} x1="340" y1="86" x2="390" y2="86" stroke="var(--positive)" stroke-width="2" stroke-dasharray="4 3"/>`}
+            <g${bCls}><rect x="390" y="60" width="150" height="55" rx="4" fill="${out ? `var(--error-soft)` : `var(--surface-container)`}" stroke="${out ? `var(--error)` : `var(--outline)`}"/>
+            <text x="465" y="92" text-anchor="middle" fill="${out ? `var(--error)` : `var(--on-surface)`}" font-weight="600">Service B ${out ? `(DOWN)` : `(OK)`}</text></g>
           </svg>
           <p class="law-note">${out ? (isSync ? `The request path needs B, so the demonstrated operation in A cannot complete while B is down. Other operations in A may still work.` : `A accepts work into a durable, available queue. Completion is delayed until B recovers; accepted does not mean completed.`) : `Crash Service B to compare request-time coupling.`}</p>
           <p class="lab-assumption">Assumes independent storage/deployment, sufficient durable broker capacity, no fallback on the synchronous path, and a business deadline that permits deferred completion.</p>
@@ -3797,6 +4577,15 @@
         el.replaceChildren(...controls);
         el.insertAdjacentHTML('beforeend', visual);
       }
+      if (LESSON_WALKS[type]) {
+        const info = stepPlayer.getWalkInfo('l2-fig-interactive', 'lesson', type);
+        if (info && info.total >= 2) {
+          const barHtml = stepPlayer.renderBarHtml({ hostId: 'l2-fig-interactive', kind: 'lesson', key: type, steps: info.steps, current: info.current });
+          const controlsEl = el.querySelector('.sim-controls');
+          if (controlsEl) controlsEl.insertAdjacentHTML('afterend', barHtml);
+          else el.insertAdjacentHTML('afterbegin', barHtml);
+        }
+      }
       el.querySelectorAll('svg').forEach(svg => {
         if (!svg.parentElement.classList.contains('diagram-scroll')) {
           const wrap = document.createElement('div');
@@ -3978,6 +4767,7 @@
       if (location.hash !== hash) location.hash = hash;
     }
     function showDepth(depth) {
+      stepPlayer.stop();
       appState.view = 'learn';
       document.getElementById('library-figure').replaceChildren();
       appState.depth = depth;
@@ -4022,6 +4812,7 @@
       selectConcept(id, true);
     }
     function routeFromHash() {
+      stepPlayer.stop();
       const [kind, id] = location.hash.slice(1).split('/');
       if (kind === 'mindmap') {
         if (appState.view !== 'mindmap') mindMap.open(true);
@@ -4065,7 +4856,7 @@
       results.hidden = !q;
       input.setAttribute('aria-expanded', String(Boolean(q)));
       results.innerHTML = found.map(c => `<button type="button" onclick="selectConcept('${c.id}',true)">${escapeHTML(c.title)}<small>Theme ${getTheme(c.themeId).num} · Lesson ${c.code}</small></button>`).join('') +
-        diagrams.map(({ chapter, diagram }) => `<button type="button" onclick="diagramLibrary.open('${diagram.id}')">${escapeHTML(diagram.title)}<small>Supplied diagram · Chapter ${chapter.num}</small></button>`).join('') ||
+        diagrams.map(({ chapter, diagram }) => `<button type="button" onclick="diagramLibrary.open('${diagram.id}')">${escapeHTML(diagram.title)}<small>Interactive diagram · Chapter ${chapter.num}</small></button>`).join('') ||
         '<p class="law-note" style="padding:8px;">No matching lessons or diagrams. Try “data”, “team”, “saga”, or “coupling”.</p>';
       document.getElementById('search-status').textContent = q ? `${found.length} matching lessons, ${diagrams.length} matching diagrams` : '';
     }
@@ -4079,28 +4870,142 @@
         event.preventDefault();
       }
     }
+    function syncStepPlayerBarInPlace(oldBar, newBar) {
+      oldBar.dataset.stepHost = newBar.dataset.stepHost;
+      oldBar.dataset.stepKind = newBar.dataset.stepKind;
+      oldBar.dataset.stepKey = newBar.dataset.stepKey;
+      oldBar.dataset.stepCurrent = newBar.dataset.stepCurrent;
+      oldBar.dataset.stepTotal = newBar.dataset.stepTotal;
+
+      ['prev', 'play', 'next', 'replay', 'speed'].forEach(act => {
+        const o = oldBar.querySelector(`[data-step-action="${act}"]`);
+        const n = newBar.querySelector(`[data-step-action="${act}"]`);
+        if (!o || !n) return;
+        o.id = n.id;
+        o.disabled = n.disabled;
+        o.className = n.className;
+        o.innerHTML = n.innerHTML;
+        ['aria-label', 'aria-pressed', 'title'].forEach(attr => {
+          const val = n.getAttribute(attr);
+          if (val === null) o.removeAttribute(attr);
+          else o.setAttribute(attr, val);
+        });
+      });
+
+      const oldDots = oldBar.querySelector('.step-dots');
+      const newDots = newBar.querySelector('.step-dots');
+      if (oldDots && newDots) {
+        const oldList = Array.from(oldDots.children);
+        const newList = Array.from(newDots.children);
+        if (oldList.length === newList.length) {
+          oldList.forEach((od, idx) => {
+            const nd = newList[idx];
+            od.id = nd.id;
+            od.className = nd.className;
+            od.setAttribute('aria-label', nd.getAttribute('aria-label') || '');
+            od.setAttribute('aria-current', nd.getAttribute('aria-current') || 'false');
+            od.setAttribute('title', nd.getAttribute('title') || '');
+          });
+        } else {
+          oldDots.replaceChildren(...newList);
+        }
+      }
+
+      const oldCounter = oldBar.querySelector('[data-step-counter]');
+      const newCounter = newBar.querySelector('[data-step-counter]');
+      if (oldCounter && newCounter) oldCounter.textContent = newCounter.textContent;
+
+      const oldNar = oldBar.querySelector('.step-narration');
+      const newNar = newBar.querySelector('.step-narration');
+      if (oldNar && newNar && oldNar.innerHTML !== newNar.innerHTML) {
+        oldNar.innerHTML = newNar.innerHTML;
+      }
+    }
+
     function commitFigure(target, fresh, type) {
-      const focused = document.activeElement;
+      const focused = typeof document !== 'undefined' ? document.activeElement : null;
+      const hadFocusInside = !!(focused && target.contains(focused));
+      const oldScroll = target.querySelector('.diagram-scroll, .supplied-svg-scroll');
+      const savedScrollLeft = oldScroll ? oldScroll.scrollLeft : 0;
       const oldControls = target.querySelector('.sim-controls');
       const newControls = fresh.querySelector('.sim-controls');
-      const keepingRange = focused?.matches('input[type="range"]') && target.contains(focused) && target.dataset.figure === type && oldControls && newControls;
+      const sameFigure = target.dataset.figure === type;
+      const oldBar = sameFigure ? target.querySelector('.step-player-bar') : null;
+      const newBar = sameFigure ? fresh.querySelector('.step-player-bar') : null;
+      const keepingRange = focused?.matches('input[type="range"]') && hadFocusInside && sameFigure && oldControls && newControls;
+
       if (keepingRange) {
         newControls.querySelectorAll('label[for]').forEach(label => {
           const previous = oldControls.querySelector(`label[for="${label.htmlFor}"]`);
           if (previous) previous.textContent = label.textContent;
         });
+        newControls.querySelectorAll('input[type="range"][id]').forEach(rng => {
+          const previous = oldControls.querySelector(`input[type="range"][id="${rng.id}"]`);
+          if (previous && previous !== focused) previous.value = rng.value;
+        });
         const oldMetrics = oldControls.querySelectorAll('.metric-pill');
         newControls.querySelectorAll('.metric-pill').forEach((metric, i) => { if (oldMetrics[i]) oldMetrics[i].replaceWith(metric.cloneNode(true)); });
-        Array.from(target.children).forEach(child => { if (child !== oldControls) child.remove(); });
-        newControls.remove();
-        target.append(...Array.from(fresh.childNodes));
+        if (oldBar && newBar) {
+          syncStepPlayerBarInPlace(oldBar, newBar);
+          newBar.remove();
+          Array.from(target.children).forEach(child => { if (child !== oldControls && child !== oldBar) child.remove(); });
+          newControls.remove();
+          target.append(...Array.from(fresh.childNodes));
+        } else {
+          Array.from(target.children).forEach(child => { if (child !== oldControls) child.remove(); });
+          newControls.remove();
+          target.append(...Array.from(fresh.childNodes));
+        }
+      } else if (oldBar && newBar && oldBar.parentElement === target && newBar.parentElement === fresh) {
+        const focusId = hadFocusInside ? focused.id : '';
+        const focusInBar = hadFocusInside && oldBar.contains(focused);
+        const buttons = Array.from(target.querySelectorAll('button'));
+        const focusIndex = hadFocusInside ? buttons.indexOf(focused) : -1;
+        syncStepPlayerBarInPlace(oldBar, newBar);
+        const beforeBar = [];
+        const afterBar = [];
+        let seenBar = false;
+        Array.from(fresh.childNodes).forEach(node => {
+          if (node === newBar) { seenBar = true; return; }
+          (seenBar ? afterBar : beforeBar).push(node);
+        });
+        Array.from(target.childNodes).forEach(node => { if (node !== oldBar) node.remove(); });
+        beforeBar.forEach(node => target.insertBefore(node, oldBar));
+        afterBar.forEach(node => target.appendChild(node));
+        if (hadFocusInside) {
+          if (focusInBar && focused.disabled) {
+            oldBar.querySelector('[data-step-action="play"]')?.focus({ preventScroll: true });
+          } else if (!focusInBar) {
+            const byId = focusId ? target.querySelector(`[id="${focusId}"]`) : null;
+            if (byId && !byId.disabled) byId.focus({ preventScroll: true });
+            else if (focusIndex >= 0) {
+              const cand = target.querySelectorAll('button')[focusIndex];
+              if (cand && !cand.disabled) cand.focus({ preventScroll: true });
+              else oldBar.querySelector('[data-step-action="play"]')?.focus({ preventScroll: true });
+            }
+          }
+        }
       } else {
         const buttons = Array.from(target.querySelectorAll('button'));
-        const focusIndex = buttons.indexOf(focused);
+        const focusIndex = hadFocusInside ? buttons.indexOf(focused) : -1;
+        const focusId = hadFocusInside ? focused.id : '';
         target.replaceChildren(...Array.from(fresh.childNodes));
-        if (focusIndex >= 0) target.querySelectorAll('button')[focusIndex]?.focus({ preventScroll: true });
+        if (hadFocusInside) {
+          const byId = focusId ? target.querySelector(`[id="${focusId}"]`) : null;
+          if (byId && !byId.disabled) byId.focus({ preventScroll: true });
+          else if (focusIndex >= 0) {
+            const cand = target.querySelectorAll('button')[focusIndex];
+            if (cand && !cand.disabled) cand.focus({ preventScroll: true });
+            else target.querySelector('[data-step-action="play"]')?.focus({ preventScroll: true });
+          }
+        }
+      }
+      if (savedScrollLeft) {
+        const newScroll = target.querySelector('.diagram-scroll, .supplied-svg-scroll');
+        if (newScroll) newScroll.scrollLeft = savedScrollLeft;
       }
       target.dataset.figure = type;
+      stepPlayer.bind(target);
     }
     function label(x, y, value, options = '') {
       return `<text x="${x}" y="${y}" fill="var(--on-surface)" font-family="var(--font-body)" font-size="14" ${options}>${escapeHTML(value)}</text>`;
@@ -4113,15 +5018,15 @@
       });
       return lines;
     }
-    function box(x, y, w, h, title, sub = '', kind = 'normal') {
+    function box(x, y, w, h, title, sub = '', kind = 'normal', extra = '') {
       const fills = { normal: '#fffefa', core: 'var(--secondary)', active: 'var(--primary-container)', good: 'var(--positive-soft)', bad: 'var(--error-soft)', muted: 'var(--surface-container)' };
       const strokes = { normal: 'var(--outline-variant)', core: 'var(--secondary)', active: 'var(--outline)', good: 'var(--positive)', bad: 'var(--error)', muted: 'var(--outline-variant)' };
       const lines = splitLabel(title, Math.max(10, Math.floor(w / 8)));
       const ty = y + h / 2 - (lines.length - 1) * 9 - (sub ? 10 : 0) + 5;
-      return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fills[kind]}" stroke="${strokes[kind]}" stroke-width="1.5"/>${lines.map((t, i) => `<text x="${x + w / 2}" y="${ty + i * 18}" text-anchor="middle" fill="${kind === 'core' ? '#faf9f5' : 'var(--on-surface)'}" font-size="14" font-family="var(--font-body)" font-weight="600">${escapeHTML(t)}</text>`).join('')}${sub ? `<text x="${x + w / 2}" y="${y + h - 12}" text-anchor="middle" fill="${kind === 'core' ? '#faf9f5' : 'var(--on-surface-variant)'}" font-size="11" font-family="var(--font-body)">${escapeHTML(sub)}</text>` : ''}</g>`;
+      return `<g${extra ? ' ' + extra : ''}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fills[kind]}" stroke="${strokes[kind]}" stroke-width="1.5"/>${lines.map((t, i) => `<text x="${x + w / 2}" y="${ty + i * 18}" text-anchor="middle" fill="${kind === 'core' ? '#faf9f5' : 'var(--on-surface)'}" font-size="14" font-family="var(--font-body)" font-weight="600">${escapeHTML(t)}</text>`).join('')}${sub ? `<text x="${x + w / 2}" y="${y + h - 12}" text-anchor="middle" fill="${kind === 'core' ? '#faf9f5' : 'var(--on-surface-variant)'}" font-size="11" font-family="var(--font-body)">${escapeHTML(sub)}</text>` : ''}</g>`;
     }
-    function edge(x1, y1, x2, y2, text = '', async = false, bad = false) {
-      return `<path data-edge-from="${x1},${y1}" data-edge-to="${x2},${y2}" d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${bad ? 'var(--error)' : 'var(--secondary)'}" stroke-width="2" ${async ? 'stroke-dasharray="6 5"' : ''} marker-end="url(#atlas-arrow${bad ? '-bad' : ''})"/>${text ? label((x1 + x2) / 2, (y1 + y2) / 2 - 9, text, 'text-anchor="middle" style="font-size:11px;paint-order:stroke;stroke:#fffefa;stroke-width:5px;"') : ''}`;
+    function edge(x1, y1, x2, y2, text = '', async = false, bad = false, extra = '') {
+      return `<path${extra ? ' ' + extra : ''} data-edge-from="${x1},${y1}" data-edge-to="${x2},${y2}" d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${bad ? 'var(--error)' : 'var(--secondary)'}" stroke-width="2" ${async ? 'stroke-dasharray="6 5"' : ''} marker-end="url(#atlas-arrow${bad ? '-bad' : ''})"/>${text ? label((x1 + x2) / 2, (y1 + y2) / 2 - 9, text, 'text-anchor="middle" style="font-size:11px;paint-order:stroke;stroke:#fffefa;stroke-width:5px;"') : ''}`;
     }
     function boundary(x, y, w, h, text, color = 'var(--outline-variant)') {
       return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 5"/>${label(x + 12, y + 22, text, 'style="font-size:12px;fill:var(--on-surface-variant);"')}`;
@@ -4129,12 +5034,15 @@
     function scene(title, content, h = 280, note = '') {
       return `<div class="diagram-scroll" tabindex="0" role="region" aria-label="${escapeHTML(title)}; scroll horizontally on narrow screens"><svg class="lab-svg" viewBox="0 0 720 ${h}" role="img" aria-label="${escapeHTML(title)}"><title>${escapeHTML(title)}</title>${content}</svg></div>${note ? `<p class="lab-takeaway">${note}</p>` : ''}`;
     }
-    function lineOfBoxes(items, active = -1, y = 90) {
+    function lineOfBoxes(items, active = -1, y = 90, traceIdx = -1) {
       const w = Math.min(150, 600 / items.length - 20);
       const gap = (660 - items.length * w) / Math.max(1, items.length - 1);
       return items.map((item, i) => {
         const x = 30 + i * (w + gap);
-        return (i ? edge(x - gap, y + 30, x, y + 30) : '') + box(x, y, w, 60, item, '', i === active ? 'active' : 'normal');
+        const edgeCls = traceIdx >= 0 && i === traceIdx ? 'class="step-edge-flow"' : '';
+        const boxCls = traceIdx >= 0 ? (i === traceIdx ? 'class="step-node-active"' : i > traceIdx ? 'class="step-node-dim"' : '') : '';
+        const kind = traceIdx >= 0 ? (i === traceIdx ? 'active' : i < traceIdx ? 'good' : 'normal') : (i === active ? 'active' : 'normal');
+        return (i ? edge(x - gap, y + 30, x, y + 30, '', false, false, edgeCls) : '') + box(x, y, w, 60, item, '', kind, boxCls);
       }).join('');
     }
     function themeThumbnail(id) {
@@ -4168,37 +5076,90 @@
       return `<button type="button" class="btn btn-sm" onclick="${code}" ${disabled ? 'disabled' : ''}>${escapeHTML(text)}</button>`;
     }
     function setBookMode(id, mode) {
+      stepPlayer.stopIfManual();
       const lesson = BOOK_LESSONS.find(c => c.id === id);
       if (!lesson || !Number.isInteger(mode) || !lesson.states[mode]) throw new RangeError(`Unknown book walkthrough state: ${id}/${mode}`);
       appState.bookModes[id] = mode;
+      appState.suppliedFigures.modes[`review-${id}`] = String(mode);
       renderInteractiveFigure('bookReview');
+      const relatedDetails = document.getElementById('related-diagrams');
+      const relatedHost = document.getElementById('related-figure');
+      if (relatedDetails?.open && relatedHost?.dataset.diagram === `review-${id}`) {
+        diagramLibrary.refresh('related-figure');
+      }
       persistState();
     }
-    function bookControls(lesson, gallery = false) {
-      const selected = appState.bookModes[lesson.id] || 0;
+    function bookControls(lesson, gallery = false, hostId = 'l2-fig-interactive') {
+      const selected = gallery
+        ? Number(appState.suppliedFigures.modes[`review-${lesson.id}`] ?? appState.bookModes[lesson.id] ?? 0)
+        : (appState.bookModes[lesson.id] || 0);
       let live = '';
       if (lesson.live === 'priorities') live = ['Performance','Availability','Elasticity','Customizability','Deployability','Recoverability'].map(name =>
         `<button type="button" class="btn btn-sm ${appState.drivingCharacteristics.includes(name) ? 'btn-active' : ''}" aria-pressed="${appState.drivingCharacteristics.includes(name)}" onclick="toggleDriver('${name}')">${name}</button>`).join('');
+      if (lesson.live === 'radar') live = ['Techniques','Tools','Platforms','Languages/frameworks'].map((name,index)=>choice('radarQuadrant',index,name)).join('') +
+        ['Adopt','Trial','Assess','Hold'].map((name,index)=>choice('radarRing',index,name)).join('');
       if (lesson.live === 'complexity') live = range('ccBranches', 'Independent decisions', 0, 3);
       if (lesson.live === 'buffer') live = range('arrivalRate', 'Accepted per tick', 0, 12) + range('processingRate', 'Processing capacity per tick', 0, 12) + range('bufferTicks', 'Ticks at these rates', 0, 10);
       if (lesson.live === 'pipeline') live = ['duration','uptime','other','broken'].map(type => choice('pipelineRecord', type, `${type} record`)).join('') +
         choice('pipelineSinkFailed', false, 'Sink healthy') + choice('pipelineSinkFailed', true, 'Fail the sink');
       if (lesson.live === 'eventRecovery') live = choice('eventDedupe', true, 'Idempotent consumer') + choice('eventDedupe', false, 'No deduplication');
+      if (lesson.live === 'space') live = range('spaceReplicas','Replicated units',2,5) + choice('spaceWriterHealthy',true,'Writer healthy') + choice('spaceWriterHealthy',false,'Fail writer') +
+        choice('spaceSafeOwnership',true,'Authoritative reservation') + choice('spaceSafeOwnership',false,'Allow stale parallel writers');
+      if (lesson.live === 'requestReply') live = choice('replyCorrelated',true,'Correlation IDs') + choice('replyCorrelated',false,'No correlation') + choice('replyReversed',true,'Reverse reply order') + choice('replyReversed',false,'Original reply order');
       if (lesson.live === 'risk') live = range('riskImpact', 'Impact: 1 low, 3 high', 1, 3) + range('riskLikelihood', 'Likelihood: 1 low, 3 high', 1, 3);
-      const modes = !gallery && lesson.states.length > 1 ? lesson.states.map((state, index) =>
-        `<button type="button" class="btn btn-sm ${selected === index ? 'btn-active' : ''}" aria-pressed="${selected === index}" onclick="setBookMode('${lesson.id}',${index})">${escapeHTML(state.label)}</button>`).join('') : '';
-      const navigation = !gallery && lesson.states.length > 1 ? action('← Previous', `setBookMode('${lesson.id}',${selected - 1})`, selected === 0) +
-        action('Next →', `setBookMode('${lesson.id}',${selected + 1})`, selected === lesson.states.length - 1) + action('Reset', `setBookMode('${lesson.id}',0)`) : '';
-      return `<div class="sim-controls" aria-label="Compare cases or step through the mechanism">${live}${modes}${navigation}</div>`;
+      const hasWalk = bookLessonHasWalk(lesson);
+      const modes = gallery || lesson.states.length < 2 ? '' : lesson.states.length > 4 ?
+        `<div class="input-group"><label for="book-state-${lesson.id}">Case / step</label><select id="book-state-${lesson.id}" onchange="setBookMode('${lesson.id}',Number(this.value))">${lesson.states.map((state,index) => `<option value="${index}" ${index===selected?'selected':''}>${escapeHTML(state.label)}</option>`).join('')}</select></div>` :
+        lesson.states.map((state, index) => `<button type="button" class="btn btn-sm ${selected === index ? 'btn-active' : ''}" aria-pressed="${selected === index}" onclick="setBookMode('${lesson.id}',${index})">${escapeHTML(state.label)}</button>`).join('');
+      const navigation = !gallery && !hasWalk && lesson.states.length > 1 ? action('← Previous', `setBookMode('${lesson.id}',${selected - 1})`, selected === 0) +
+        action('Next →', `setBookMode('${lesson.id}',${selected + 1})`, selected === lesson.states.length - 1) + (lesson.live ? '' : action('Start over', `setBookMode('${lesson.id}',0)`)) : '';
+      const reset = lesson.live ? action('Reset experiment', `resetBookLab('${lesson.id}')`) : '';
+      const controlsBar = (live || modes || navigation || reset)
+        ? `<div class="sim-controls" aria-label="Compare cases or step through the mechanism">${live}${modes}${navigation}${reset}</div>`
+        : '';
+      let playerBar = '';
+      if (hasWalk && !gallery) {
+        const meta = getBookWalkMeta(lesson, false);
+        playerBar = stepPlayer.renderBarHtml({ hostId, kind: 'book', key: lesson.id, steps: meta.steps, current: meta.current });
+      }
+      return controlsBar + playerBar;
+    }
+    function resetBookLab(id) {
+      stepPlayer.stopIfManual();
+      const lesson = BOOK_LESSONS.find(c => c.id === id);
+      if (!lesson?.live) throw new RangeError(`Unknown live learning model: ${id}`);
+      const defaults = {
+        complexity:{ccBranches:1}, buffer:{arrivalRate:8,processingRate:5,bufferTicks:1},
+        pipeline:{pipelineRecord:'duration',pipelineSinkFailed:false}, eventRecovery:{eventDedupe:true},
+        risk:{riskImpact:3,riskLikelihood:2}, space:{spaceReplicas:2,spaceWriterHealthy:true,spaceSafeOwnership:true},
+        requestReply:{replyCorrelated:true,replyReversed:true}, priorities:{},radar:{radarQuadrant:2,radarRing:2}
+      };
+      if (!(lesson.live in defaults)) throw new RangeError(`Unknown live learning model type: ${lesson.live}`);
+      Object.assign(appState.sim, defaults[lesson.live]);
+      if (lesson.live==='priorities') appState.drivingCharacteristics = ['Performance','Availability','Elasticity'];
+      appState.bookModes[id] = 0;
+      if (lesson.states.length>1) appState.suppliedFigures.modes[`review-${id}`] = '0';
+      if (appState.view==='diagrams') {
+        diagramLibrary.refresh('library-figure');
+      } else {
+        renderInteractiveFigure('bookReview');
+        const relatedDetails = document.getElementById('related-diagrams');
+        const relatedHost = document.getElementById('related-figure');
+        if (relatedDetails?.open && relatedHost?.dataset.diagram === `review-${id}`) {
+          diagramLibrary.refresh('related-figure');
+        }
+      }
+      persistState();
     }
     function toggleDriver(name) {
+      stepPlayer.stopIfManual();
       const drivers = appState.drivingCharacteristics;
       if (drivers.includes(name)) drivers.splice(drivers.indexOf(name), 1);
       else if (drivers.length === 3) {
         document.getElementById('book-node-detail').textContent = 'Three drivers are selected. Remove one before adding another; baseline requirements still apply.';
         return;
       } else drivers.push(name);
-      renderInteractiveFigure('bookReview');
+      refreshVisibleSurfacesForSim();
       persistState();
     }
     function liveBookState(lesson, mode) {
@@ -4217,31 +5178,82 @@
           ['Consumer',mode === 3 && valid ? s.pipelineSinkFailed ? 'Write failed; retain for retry' : 'Result stored' : 'No result stored',mode === 3 && valid ? s.pipelineSinkFailed ? 'bad' : 'good' : 'muted']
         ], edges: [[0,1,'input'],...(mode && valid ? [[1,2,'selected pipe']] : []),...(mode >= 2 && valid ? [[2,3,'transformed record']] : [])], takeaway: !valid && mode ? 'The record stops at the tester. No downstream calculation or storage has succeeded.' : mode === 3 && s.pipelineSinkFailed ? 'The sink failed. Keep recoverable input and choose a bounded retry/replay policy; do not report success.' : original.takeaway};
       }
+      if (lesson.live === 'eventRecovery') {
+        const balance = mode < 2 ? 0 : mode >= 4 && !s.eventDedupe ? 200 : 100;
+        return {...original,nodes:[
+          ['Broker',mode===5?'e7 acknowledged':mode===0?'e7 pending':'e7 unacknowledged',mode===5?'good':'active'],
+          ['Consumer',mode===3?'Crashed before ACK':mode===4?'Receives e7 again':mode===1?'Processing e7':'Local effect tracking',mode===3?'bad':'normal'],
+          ['Local transaction',`Balance = ${balance}${s.eventDedupe && mode>=2?' + marker e7':''}`,balance===200?'bad':mode>=2?'good':'muted']
+        ],edges:[[0,1,mode>=4?'redelivery':'delivery',true],...(mode>=2?[[1,2,'local commit']]:[])],
+        takeaway: `Balance = ${balance}. ${mode>=4&&!s.eventDedupe?'Redelivery repeated the effect.':original.takeaway}`};
+      }
+      if (lesson.live === 'space') {
+        if (mode===6) return {...original,nodes:[
+          ['Two writers','Both initially see one seat','active'],
+          ['Reservation policy',s.spaceSafeOwnership?'One accepted, second rejected':'Two reservations accepted',s.spaceSafeOwnership?'good':'bad'],
+          ['Replicas converge','Both eventually show zero','normal']
+        ],edges:[[0,1,'concurrent requests'],[1,2,'replication',true]],takeaway:s.spaceSafeOwnership?'Authoritative or atomic reservation preserves the invariant. Replica equality alone is not the protection.':'Two reservations for one seat: convergence did not preserve correctness.'};
+        const gridA = mode===0?1:0, gridB = mode<2?1:0, database = mode>=3&&s.spaceWriterHealthy?0:1;
+        const cold = mode>=4, ready = mode===5&&s.spaceWriterHealthy;
+        return {...original,nodes:[
+          [cold?'Hydrated grid':'Unit A',cold?ready?'Seats = 0; ready':`Loaded seats = ${database}; not ready`:`Seats = ${gridA}`,'core'],
+          ['Peer / replication',cold?'All peers lost':`Seats = ${gridB}${mode===1?'; update pending':''}`,mode===1?'active':'normal'],
+          ['Backing store',`Seats = ${database}${mode>=3&&!s.spaceWriterHealthy?'; writer failed':''}`,mode>=3&&!s.spaceWriterHealthy?'bad':'normal'],
+          [cold?'Planned replica memory':'Replicated working set',`${s.spaceReplicas} × 100 MB = ${s.spaceReplicas*100} MB`,'active']
+        ],edges:[...(!cold&&mode>=1?[[0,1,'replicate',true]]:[]),...(!cold&&mode>=2?[[0,2,'pump → writer',true]]:[]),...(cold?[[2,0,'reader / reverse pump',true]]:[])],
+        takeaway:cold&&!ready?'Cold recovery remains blocked. The model assumes a durable pending-mutation journal; lost authoritative history cannot be reconstructed from a stale snapshot.':original.takeaway};
+      }
+      if (lesson.live === 'requestReply') {
+        const order = s.replyReversed?'r8, then r7':'r7, then r8';
+        return {...original,nodes:[
+          ['Client A',mode===3?'r7 deadline exceeded':mode===2?s.replyCorrelated?'r7 reply matched':'Reply owner unknown':'Waiting for r7',mode===2&&!s.replyCorrelated?'bad':'normal'],
+          ['Reply channel',mode===0?'No replies yet':mode===3?'Late reply: explicit expiry policy':order,'active'],
+          ['Client B',mode===2?s.replyCorrelated?'r8 reply matched':'Reply owner unknown':'Waiting for r8',mode===2&&!s.replyCorrelated?'bad':'normal']
+        ],edges:mode===0?[[0,1,'request r7',true],[2,1,'request r8',true]]:[[1,0,'correlate',true],[1,2,'correlate',true]],
+        takeaway:mode===2&&!s.replyCorrelated?'Without a correlation or owned-destination contract, do not guess response ownership from arrival order.':original.takeaway};
+      }
       return original;
     }
     function inspectBookNode(id, index) {
       const lesson = BOOK_LESSONS.find(c => c.id === id);
       const node = liveBookState(lesson, appState.bookModes[id] || 0).nodes[index];
       document.getElementById('book-node-detail').textContent = `${node[0]}: ${node[1]}`;
+      document.querySelectorAll('#l2-fig-interactive [data-book-node]').forEach(element => {
+        const selected = Number(element.dataset.bookNode) === index;
+        element.classList.toggle('is-traced', selected);
+        element.setAttribute('aria-pressed', String(selected));
+      });
     }
     function bookDiagram(lesson, mode = 0, gallery = false) {
+      if (lesson.live === 'radar') return radarDiagram(lesson);
       if (lesson.live === 'complexity') return complexityDiagram(lesson);
       if (lesson.live === 'risk') return riskDiagram(lesson, mode);
       const state = liveBookState(lesson, mode);
+      const animateFlow = bookLessonHasWalk(lesson) && (mode > 0 || (lesson.live === 'buffer' && appState.sim.bufferTicks > 0));
       const positions = state.nodes.map((node, index) => ({x: 30 + (index % 3) * 240, y: 45 + Math.floor(index / 3) * 155, node}));
       const arrows = state.edges.map(([from, to, text = '', asynchronous = false, failed = false]) => {
         const a = positions[from], b = positions[to];
+        const flowCls = animateFlow ? (failed ? ' class="step-edge-flow-bad"' : ' class="step-edge-flow"') : '';
+        if (a.y === b.y && a.x > b.x) {
+          const y = a.y + 120;
+          return `<path${flowCls} data-edge-from="${a.x+95},${a.y+90}" data-edge-to="${b.x+95},${b.y+90}" d="M${a.x+95} ${a.y+90} V${y} H${b.x+95} V${b.y+90}" fill="none" stroke="${failed?'var(--error)':'var(--secondary)'}" stroke-width="2" ${asynchronous?'stroke-dasharray="6 5"':''} marker-end="url(#atlas-arrow${failed?'-bad':''})"/>${label((a.x+b.x)/2+95,y+16,text,'text-anchor="middle" style="font-size:11px;"')}`;
+        }
         if (a.y === b.y && Math.abs(from - to) > 1) {
           const y = a.y - 22;
-          return `<path d="M${a.x + 95} ${a.y} V${y} H${b.x + 95} V${b.y}" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>${label((a.x + b.x) / 2 + 95, y - 6, text, 'text-anchor="middle" style="font-size:11px;"')}`;
+          return `<path${flowCls} data-edge-from="${a.x+95},${a.y}" data-edge-to="${b.x+95},${b.y}" d="M${a.x + 95} ${a.y} V${y} H${b.x + 95} V${b.y}" fill="none" stroke="${failed?'var(--error)':'var(--secondary)'}" stroke-width="2" ${asynchronous?'stroke-dasharray="6 5"':''} marker-end="url(#atlas-arrow${failed?'-bad':''})"/>${label((a.x + b.x) / 2 + 95, y - 6, text, 'text-anchor="middle" style="font-size:11px;"')}`;
         }
-        if (a.y === b.y) return edge(a.x + (a.x < b.x ? 190 : 0), a.y + 45, b.x + (a.x < b.x ? 0 : 190), b.y + 45, text, asynchronous, failed);
-        return edge(a.x + 95, a.y + (a.y < b.y ? 90 : 0), b.x + 95, b.y + (a.y < b.y ? 0 : 90), text, asynchronous, failed);
+        if (a.y === b.y) {
+          const x1=a.x+190, x2=b.x;
+          const lines=splitLabel(text,22);
+          return edge(x1,a.y+45,x2,b.y+45,'',asynchronous,failed,flowCls.trim()) + lines.map((line,i)=>label((x1+x2)/2,a.y-8-(lines.length-1-i)*14,line,'text-anchor="middle" style="font-size:11px;"')).join('');
+        }
+        return edge(a.x + 95, a.y + (a.y < b.y ? 90 : 0), b.x + 95, b.y + (a.y < b.y ? 0 : 90), text, asynchronous, failed, flowCls.trim());
       }).join('');
       const nodes = positions.map(({x, y, node}, index) => {
-        const attributes = gallery ? `data-comp="${['context','mechanism','outcome'][index % 3]}"` :
-          `role="button" tabindex="0" aria-label="${escapeHTML(`${node[0]}: ${node[1]}`)}" onclick="inspectBookNode('${lesson.id}',${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectBookNode('${lesson.id}',${index})}"`;
         const kind = node[2] || 'normal';
+        const nodeCls = animateFlow && (kind === 'active' || kind === 'bad') ? ' class="step-node-active"' : '';
+        const attributes = gallery ? `data-comp="${['context','mechanism','outcome'][index % 3]}"${nodeCls}` :
+          `role="button" tabindex="0" aria-label="${escapeHTML(`${node[0]}: ${node[1]}`)}" onclick="inspectBookNode('${lesson.id}',${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectBookNode('${lesson.id}',${index})}"${nodeCls}`;
         const fill = {normal:'#fffefa',core:'var(--secondary)',active:'var(--primary-container)',good:'var(--positive-soft)',bad:'var(--error-soft)',muted:'var(--surface-container)'}[kind];
         const color = kind === 'core' ? '#faf9f5' : 'var(--on-surface)';
         const heading = splitLabel(node[0], 24), detail = splitLabel(node[1], 27);
@@ -4249,8 +5261,25 @@
         return `<g ${attributes} data-book-node="${index}"><rect x="${x}" y="${y}" width="190" height="${height}" rx="4" fill="${fill}" stroke="var(--outline-variant)"/>${heading.map((line,i) => label(x + 95,y + 25 + i * 18,line,`text-anchor="middle" style="fill:${color};font-weight:600;"`)).join('')}${detail.map((line,i) => label(x + 95,y + 38 + heading.length * 18 + i * 14,line,`text-anchor="middle" style="fill:${color};font-size:11px;"`)).join('')}</g>`;
       }).join('');
       const height = Math.ceil(state.nodes.length / 3) * 155 + 45;
-      const inspector = gallery ? '' : `<p id="book-node-detail" role="status">Select a box to inspect its state. Solid arrows: direct dependency; dashed arrows: asynchronous transfer.</p>`;
+      const inspector = gallery ? '' : `<p id="book-node-detail" role="status">Select a box to inspect its state.</p>`;
       return scene(`${lesson.title}: ${state.label}`, arrows + nodes, height, escapeHTML(state.takeaway)).replace('role="img"', 'role="group"') + inspector;
+    }
+    function radarDiagram(lesson) {
+      const {radarQuadrant:quadrant,radarRing:ring}=appState.sim;
+      const names=['Techniques','Tools','Platforms','Languages / frameworks'];
+      const items=['Structured logging','Profiling tool','Hosted queue','Language library'];
+      const rings=['Adopt','Trial','Assess','Hold'];
+      let body='<path d="M140 250 H580 M360 30 V470" stroke="var(--outline-variant)" fill="none"/>';
+      [50,100,150,200].forEach((radius,index)=>{
+        body+=`<circle cx="360" cy="250" r="${radius}" fill="none" stroke="var(--outline-variant)"/>`+label(367+radius,246,rings[index],'style="font-size:11px;paint-order:stroke;stroke:#fffefa;stroke-width:4px;"');
+      });
+      names.forEach((name,index)=>{
+        body+=label(index%2?470:40,index<2?24:490,name);
+        const radius=index===quadrant?50*(ring+1):150;
+        const x=360+(index%2?1:-1)*radius/Math.SQRT2, y=250+(index<2?-1:1)*radius/Math.SQRT2;
+        body+=`<g role="button" tabindex="0" aria-label="Select ${name}: ${items[index]}" onclick="setSim('radarQuadrant',${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setSim('radarQuadrant',${index})}"><circle cx="${x}" cy="${y}" r="22" fill="transparent"/><circle data-radar-blip="${index}" cx="${x}" cy="${y}" r="${index===quadrant?9:6}" fill="${index===quadrant?'var(--primary-container)':'var(--secondary)'}" stroke="var(--on-surface)"/>${label(x,y-16,items[index],'text-anchor="middle" style="font-size:11px;paint-order:stroke;stroke:#fffefa;stroke-width:4px;"')}</g>`;
+      });
+      return scene(lesson.title,body,520,`${items[quadrant]} → ${rings[ring]}. Moving a blip records a contextual posture, not maturity, mastery, or production approval.`).replace('role="img"','role="group"');
     }
     function complexityDiagram(lesson) {
       const decisions = appState.sim.ccBranches, nodes = 2 + 2 * decisions, edges = 1 + 3 * decisions;
@@ -4267,10 +5296,10 @@
         scene(lesson.title, body, endY + 90, `E = ${edges}, N = ${nodes}, P = 1. CC = E − N + 2P = ${edges - nodes + 2}. Graph paths are not a proof of semantic quality.`) + '</div>';
     }
     function setRiskCell(impact, likelihood) {
+      stepPlayer.stopIfManual();
       appState.sim.riskImpact = impact;
       appState.sim.riskLikelihood = likelihood;
-      if (appState.view === 'diagrams') diagramLibrary.refresh();
-      else renderInteractiveFigure('bookReview');
+      refreshVisibleSurfacesForSim();
       persistState();
     }
     function riskDiagram(lesson, mode) {
@@ -4278,11 +5307,11 @@
       let grid = '';
       for (let i = 1; i <= 3; i++) for (let l = 1; l <= 3; l++) {
         const x = 70 + (l-1)*105, y = 225 - (i-1)*75, score = i*l, selected = i===impact && l===likelihood;
-        grid += `<g role="button" tabindex="0" aria-label="Impact ${i}, likelihood ${l}, ordinal score ${score}" onclick="setRiskCell(${i},${l})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setRiskCell(${i},${l})}"><rect x="${x}" y="${y}" width="95" height="65" fill="${score>=6?'var(--error-soft)':score>=3?'var(--tertiary-soft)':'var(--positive-soft)'}" stroke="${selected?'var(--on-surface)':'var(--outline-variant)'}" stroke-width="${selected?4:1}"/>${label(x+47,y+39,score,'text-anchor="middle"')}</g>`;
+        grid += `<g role="button" tabindex="0" aria-label="Impact ${i}, likelihood ${l}, ordinal score ${score}" onclick="setRiskCell(${i},${l})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setRiskCell(${i},${l})}"${selected?' class="step-node-active"':''}><rect x="${x}" y="${y}" width="95" height="65" fill="${score>=6?'var(--error-soft)':score>=3?'var(--tertiary-soft)':'var(--positive-soft)'}" stroke="${selected?'var(--on-surface)':'var(--outline-variant)'}" stroke-width="${selected?4:1}"/>${label(x+47,y+39,score,'text-anchor="middle"')}</g>`;
       }
       grid += label(70,320,'Likelihood: 1 low → 3 high') + label(70,40,'Impact: 3 high at top') +
         box(430,90,260,90,`Selected score: ${impact*likelihood}`,'Ordinal priority, not probability','active') +
-        box(430,220,260,75,['Independent evidence','Discuss evidence + uncertainty','Mitigation still untested'][mode],'',mode===2?'active':'core');
+        box(430,220,260,75,['Independent evidence','Discuss evidence + uncertainty','Mitigation still untested'][mode],`Phase ${mode+1} of 3`,mode===2?'active':'core','class="step-node-active"');
       return `<div data-risk-score="${impact*likelihood}">` + scene(lesson.title,grid,350,escapeHTML(lesson.states[mode].takeaway)).replace('role="img"','role="group"') + '</div>';
     }
     function additionalControls(type) {
@@ -4296,7 +5325,7 @@
         fallaciesLab: () => FALLACIES.map((f,i) => choice('fallacyIndex',i,`${i+1}. ${f[0]}`)).join('') + action(s.faultInjected?'Remove the fault':'Inject a fault',`setSim('faultInjected',${!s.faultInjected})`),
         soaLab: () => ['Business','Enterprise','Application','Infrastructure'].map((name,index) => choice('soaCategory',index,name)).join('') + choice('soaChange',false,'Stable shared contract') + choice('soaChange',true,'Change the shared contract'),
         styleLab: () => ['simplicity','independence','elasticity','extensions','consistency'].map(key => choice('stylePriority',key,STYLE_PRIORITIES[key])).join(''),
-        sagaLab: () => choice('sagaFail',true,'Shipping fails') + choice('sagaFail',false,'Successful order') + action('← Previous step',`setSim('sagaStep',${s.sagaStep-1})`,s.sagaStep===0) + action('Next step →',`setSim('sagaStep',${s.sagaStep+1})`,s.sagaStep>=(s.sagaFail?5:3)) + action('Reset',`setSim('sagaStep',0)`),
+        sagaLab: () => choice('sagaFail',true,'Shipping fails') + choice('sagaFail',false,'Successful order'),
         cqrsLab: () => action('1. Change price to $120',`writePrice()`,s.cqrsWritten) + action('2. Deliver projection event',`deliverProjection()`,!s.cqrsWritten||s.cqrsDelivered) + action('Reset',`resetProjection()`),
         breakerLab: () => choice('breakerHealthy',false,'Dependency failing') + choice('breakerHealthy',true,'Dependency recovered') + action('Send request',`sendBreakerRequest()`,s.breakerState==='open') + action('Advance wait → half-open',`setSim('breakerState','half-open')`,s.breakerState!=='open') + action('Reset breaker',`resetBreaker()`),
         sidecarLab: () => choice('sidecarEnabled',false,'Direct application calls') + choice('sidecarEnabled',true,'Proxy sidecars'),
@@ -4308,22 +5337,26 @@
       return `<div class="sim-controls" aria-label="Diagram controls">${controls[type]()}</div>`;
     }
     function writePrice() {
+      stepPlayer.stopIfManual();
       appState.sim.cqrsWritten = true;
       appState.sim.cqrsDelivered = false;
       renderInteractiveFigure('cqrsLab');
       persistState();
     }
     function deliverProjection() {
+      stepPlayer.stopIfManual();
       if (!appState.sim.cqrsWritten) return;
       setSim('cqrsDelivered',true);
     }
     function resetProjection() {
+      stepPlayer.stopIfManual();
       appState.sim.cqrsWritten = false;
       appState.sim.cqrsDelivered = false;
       renderInteractiveFigure('cqrsLab');
       persistState();
     }
     function sendBreakerRequest() {
+      stepPlayer.stopIfManual();
       const s = appState.sim;
       if (s.breakerState === 'open') return;
       if (s.breakerHealthy) { s.breakerState='closed'; s.breakerFailures=0; }
@@ -4333,6 +5366,7 @@
       persistState();
     }
     function resetBreaker() {
+      stepPlayer.stopIfManual();
       appState.sim.breakerFailures=0;
       appState.sim.breakerState='closed';
       renderInteractiveFigure('breakerLab');
@@ -4362,7 +5396,7 @@
     ];
     function teachingDiagram(type) {
       const s = appState.sim;
-      if (type === 'layerFlow') return layerDiagram(s.layerMode === 'open', s.layerReqSent);
+      if (type === 'layerFlow') return layerDiagram(s.layerMode === 'open', s.layerReqSent, getTraceStep('layerFlow'));
       if (type === 'driverMatrix') {
         const d = {
           flash: ['Flash sale','Elasticity','Availability','Fault tolerance','Capacity + queue policy'],
@@ -4388,7 +5422,7 @@
       if (type === 'connascence') {
         const names = ['Name','Type','Meaning','Position','Algorithm','Execution','Timing','Value','Identity'];
         return scene('Connascence ladder from static agreements to runtime coordination',
-          names.map((name,i) => box(20+i*78,230-i*21,73,45,name,'',i===s.connRung?'active':i>4?'muted':'normal')).join('') +
+          names.map((name,i) => box(20+i*78,230-i*21,73,45,name,'',i===s.connRung?'active':i>4?'muted':'normal',i===s.connRung?'class="step-node-active"':'')).join('') +
           label(35,315,'Weaker agreement ← static contracts','style="font-size:13px;"') +
           label(685,315,'dynamic coordination → stronger','text-anchor="end" style="font-size:13px;"') +
           `<path d="M75 285 L655 45" fill="none" stroke="var(--secondary)" stroke-width="1.5" stroke-dasharray="4 5"/>` +
@@ -4424,17 +5458,27 @@
         const coords=[[40,20],[420,20],[420,170],[40,170]];
         const titles=['Identify candidates','Assign stories','Analyze responsibility','Evaluate qualities'];
         return scene('Iterative component discovery with a feedback loop',
-          coords.map(([x,y],i)=>box(x,y,250,70,titles[i],'',s.compStep===i?'active':'normal')).join('') +
-          edge(290,55,420,55) + edge(545,90,545,170) + edge(420,205,290,205) + edge(165,170,165,90,'Feedback') +
-          box(245,105,230,45,s.compStep<2?'Order does everything':'Order / Stock / Pay','','core'),
+          coords.map(([x,y],i)=>box(x,y,250,70,titles[i],'',s.compStep===i?'active':'normal',s.compStep===i?'class="step-node-active"':'')).join('') +
+          edge(290,55,420,55,'',false,false,s.compStep===1?'class="step-edge-flow"':'') +
+          edge(545,90,545,170,'',false,false,s.compStep===2?'class="step-edge-flow"':'') +
+          edge(420,205,290,205,'',false,false,s.compStep===3?'class="step-edge-flow"':'') +
+          edge(165,170,165,90,'Feedback',false,false,s.compStep===0?'class="step-edge-flow"':'') +
+          box(245,105,230,45,s.compStep<2?'Order does everything':'Order / Stock / Pay','','core',s.compStep===2?'class="step-node-active"':''),
           285, 'Boundaries are revised with evidence. A story touching many unrelated responsibilities may expose a boundary worth changing.');
       }
       if (type === 'demeterSim') {
         const coupled=s.demeterMode==='coupled';
+        const tr=getTraceStep('demeterSim');
+        const activeDown = i => tr === -1 ? false : (coupled ? (tr === 1 ? i < 2 : tr === 2 ? i >= 2 : tr === 3) : tr >= 2);
         return scene('Workflow knowledge held centrally or distributed through events',
-          box(20,105,170,70,'Order placement','', 'core') +
-          (!coupled?edge(190,140,270,140,'Publishes',true)+box(270,110,160,60,'OrderPlaced','Event','active'):'') +
-          ['Inventory','Restocking','Pricing','Email'].map((t,i)=>edge(coupled?190:430,140,535,25+i*65,coupled?'Knows step':'',!coupled)+box(535,4+i*65,160,47,t)).join(''),
+          box(20,105,170,70,'Order placement','', 'core', tr===0 || (coupled && tr===3) ? 'class="step-node-active"' : '') +
+          (!coupled?edge(190,140,270,140,'Publishes',true,false,tr===1?'class="step-edge-flow"':'')+box(270,110,160,60,'OrderPlaced','Event','active',tr===1?'class="step-node-active"':''):'') +
+          ['Inventory','Restocking','Pricing','Email'].map((t,i)=>{
+            const hit = activeDown(i);
+            const eCls = hit ? (coupled && tr===3 ? 'class="step-edge-flow-bad"' : 'class="step-edge-flow"') : '';
+            const bCls = hit ? 'class="step-node-active"' : (tr >= 0 && tr < 2 && !hit ? 'class="step-node-dim"' : '');
+            return edge(coupled?190:430,140,535,25+i*65,coupled?'Knows step':'',!coupled,coupled && tr===3,eCls)+box(535,4+i*65,160,47,t,'',hit?(coupled && tr===3?'bad':'active'):'normal',bCls);
+          }).join(''),
           285, coupled?'Moving execution elsewhere does not remove the caller’s knowledge of each downstream step.':'Consumers own reactions. The workflow still needs traceability, failure handling, and event contracts.');
       }
       if (type === 'partitionToggle') {
@@ -4465,26 +5509,32 @@
       }
       if (type === 'pipelineSim') {
         const items=s.pipeFilterAdded?['Producer','Normalize','Uptime test','DB-wait test','Consumer']:['Producer','Normalize','Uptime test','Consumer'];
+        const tr=getTraceStep('pipelineSim');
         return scene('A telemetry record moving through a pipeline',
-          lineOfBoxes(items,s.pipeFilterAdded?3:1,90) +
+          lineOfBoxes(items,s.pipeFilterAdded?3:1,90,tr) +
           label(40,55,'Input: { uptime: 99.9, dbWaitMs: 40 }','style="font-size:13px;"') +
           label(360,205,s.pipeFilterAdded?'New test checks dbWaitMs before the sink.':'Normalized record passes through unchanged contracts.','text-anchor="middle" style="font-size:13px;"'),
           250, 'Filters share a pipe contract. Adding a stage is isolated only if payload, ordering, and error semantics remain compatible.');
       }
       if (type === 'microkernelSim') {
+        const tr=getTraceStep('microkernelSim');
         return scene('Core registry routing to enabled plug-ins',
-          box(230,20,260,65,'Stable core workflow','','core') +
-          edge(360,85,360,120,'Extension contract') + box(260,125,200,50,'Plug-in registry','','active') +
-          [['ca','California rules'],['ny','New York rules'],['eu','EU schema']].map(([id,t],i)=>
-            (s.mkPlugins.includes(id)?edge(360,175,125+i*235,220):'') +
-            box(30+i*235,225,190,60,t,s.mkPlugins.includes(id)?'Enabled':'Not loaded',s.mkPlugins.includes(id)?'good':'muted')).join(''),
+          box(230,20,260,65,'Stable core workflow','','core',tr===0||tr===3?'class="step-node-active"':'') +
+          edge(360,85,360,120,'Extension contract',false,false,tr===1?'class="step-edge-flow"':'') +
+          box(260,125,200,50,'Plug-in registry','','active',tr===1?'class="step-node-active"':'') +
+          [['ca','California rules'],['ny','New York rules'],['eu','EU schema']].map(([id,t],i)=>{
+            const enabled=s.mkPlugins.includes(id);
+            const hit=enabled && tr>=2;
+            return (enabled?edge(360,175,125+i*235,220,'',false,false,tr===2?'class="step-edge-flow"':''):'') +
+            box(30+i*235,225,190,60,t,enabled?'Enabled':'Not loaded',enabled?'good':'muted',hit?'class="step-node-active"':(!enabled && tr>=2?'class="step-node-dim"':''));
+          }).join(''),
           310, 'Only enabled extensions receive work through the registry. A stable contract—not just a folder called “plugins”—creates the seam.');
       }
       if (type === 'serviceBased') {
         const count=s.sbCount, rows=Math.ceil(count/4), dbY=95+rows*70;
         return scene('Separately deployed domain services sharing a data dependency',
           label(360,28,'Each box is a deployment boundary','text-anchor="middle"') +
-          Array.from({length:count},(_,i)=>box(20+(i%4)*175,55+Math.floor(i/4)*70,155,50,`Domain ${i+1}`,'',i===0?'active':'normal')).join('') +
+          Array.from({length:count},(_,i)=>box(20+(i%4)*175,55+Math.floor(i/4)*70,155,50,`Domain ${i+1}`,s.sbMode==='layered'?'Internal technical layers':'Internal domain modules',i===0?'active':'normal')).join('') +
           `<path d="M40 ${dbY-20} H710" fill="none" stroke="var(--secondary)" stroke-width="2"/>` +
           Array.from({length:count},(_,i)=>{
             const x=175+(i%4)*175, y=80+Math.floor(i/4)*70;
@@ -4495,30 +5545,41 @@
       }
       if (type === 'edaSim') {
         return scene('Mediator orchestration with parallel processors and completion state',
-          box(20,115,130,60,'Order event','',s.edaStep===1?'active':'normal') +
-          edge(150,145,220,145,'Initiates',true) +
-          box(220,100,170,90,'Mediator',s.edaStep===3?'Complete':'Durable workflow state',s.edaStep===1?'core':s.edaStep===3?'good':'active') +
-          ['Payment','Inventory','Email'].map((t,i)=>edge(390,145,510,40+i*100,'Command',true) + box(510,10+i*100,185,65,t,s.edaStep===1?'Waiting':s.edaStep===2?'Processing':'Acknowledged',s.edaStep===3?'good':s.edaStep===2?'active':'normal')).join(''),
+          box(20,115,130,60,'Order event','',s.edaStep===1?'active':'normal',s.edaStep===1?'class="step-node-active"':'') +
+          edge(150,145,220,145,'Initiates',true,false,s.edaStep===1?'class="step-edge-flow"':'') +
+          box(220,100,170,90,'Mediator',s.edaStep===3?'Complete':'Durable workflow state',s.edaStep===1?'core':s.edaStep===3?'good':'active',s.edaStep!==2?'class="step-node-active"':'') +
+          ['Payment','Inventory','Email'].map((t,i)=>edge(390,145,510,40+i*100,'Command',true,false,s.edaStep>=2?'class="step-edge-flow"':'') + box(510,10+i*100,185,65,t,s.edaStep===1?'Waiting':s.edaStep===2?'Processing':'Acknowledged',s.edaStep===3?'good':s.edaStep===2?'active':'normal',s.edaStep===2?'class="step-node-active"':'')).join(''),
           315, 'This example chooses to wait for all three acknowledgments. Other workflows may decouple email or use a different completion policy.');
       }
       if (type === 'spaceSim') {
         const count=s.spaceLoad, w=110, gap=(660-count*w)/Math.max(1,count-1);
+        const tr=getTraceStep('spaceSim');
         return scene('Space-based request path and asynchronous data persistence',
-          box(230,8,260,50,'Request distribution','','core') +
-          Array.from({length:count},(_,i)=>edge(360,58,30+i*(w+gap)+w/2,100)+box(30+i*(w+gap),105,w,70,`Unit ${i+1}`,'RAM data','active')).join('') +
+          box(230,8,260,50,'Request distribution','','core',tr===0?'class="step-node-active"':'') +
+          Array.from({length:count},(_,i)=>edge(360,58,30+i*(w+gap)+w/2,100,'',false,false,tr===0?'class="step-edge-flow"':'')+box(30+i*(w+gap),105,w,70,`Unit ${i+1}`,'RAM data','active',tr===1||tr===2?'class="step-node-active"':'')).join('') +
           label(360,205,'In-memory data grid · replication / partition policy','text-anchor="middle" style="font-size:13px;"') +
-          edge(180,215,180,250,'Async changes',true) + box(85,255,190,55,'Data pump') + edge(275,283,450,283,'Persistence',true) +
-          box(450,255,190,55,'Persistent store'),
+          edge(180,215,180,250,'Async changes',true,false,tr===3?'class="step-edge-flow"':'') +
+          box(85,255,190,55,'Data pump','',tr===3?'active':'normal',tr===3?'class="step-node-active"':'') +
+          edge(275,283,450,283,'Persistence',true,false,tr===3?'class="step-edge-flow"':'') +
+          box(450,255,190,55,'Persistent store','',tr===3?'good':'normal',tr===3?'class="step-node-active"':''),
           335, 'SQL is off the illustrated synchronous request path. Grid replication, memory limits, durable acknowledgment, and recovery still require design.');
       }
       if (type === 'microSim') {
         const ch=s.microCoord==='choreo';
+        const tr=getTraceStep('microSim');
+        const topActive = ch ? tr === 1 : tr === 0;
+        const svcActive = i => ch ? (tr === 0 && i === 0) || (tr === 2 && i === 1) || (tr === 3 && i === 2) : (tr === i + 1);
         return scene('Independent data ownership with different coordination styles',
-          box(220,10,280,55,ch?'Domain event broker':'Workflow coordinator','',ch?'active':'core') +
-          ['Order','Payment','Inventory'].map((t,i)=>edge(360,65,125+i*235,120,ch?'Events':'Commands',ch) +
+          box(220,10,280,55,ch?'Domain event broker':'Workflow coordinator','',ch?'active':'core',topActive?'class="step-node-active"':'') +
+          ['Order','Payment','Inventory'].map((t,i)=>{
+            const active=svcActive(i);
+            const eHit = ch ? (tr === 1 && i === 0) || (tr === 2 && i === 1) || (tr === 3 && i === 2) : active;
+            return edge(360,65,125+i*235,120,ch?'Events':'Commands',ch,false,eHit?'class="step-edge-flow"':'') +
             boundary(25+i*235,100,200,180,`${t} ownership`) +
-            box(45+i*235,140,160,55,`${t} service`,'',i===0?'active':'normal') +
-            edge(125+i*235,195,125+i*235,220) + box(65+i*235,225,120,40,'Private data')).join(''),
+            box(45+i*235,140,160,55,`${t} service`,'',active?'active':(tr===-1 && i===0?'active':'normal'),active?'class="step-node-active"':'') +
+            edge(125+i*235,195,125+i*235,220,'',false,false,active?'class="step-edge-flow"':'') +
+            box(65+i*235,225,120,40,'Private data','',active?'good':'normal',active?'class="step-node-active"':'');
+          }).join(''),
           310, ch?'No central business coordinator is shown; consumers still coordinate through contracts and durable event handling.':'A coordinator makes the workflow explicit. Each service still owns its state and local transactions.');
       }
       if (type === 'adrBuilder') {
@@ -4535,18 +5596,19 @@
         const phase=['Identify candidate risks independently','Reach consensus on impact and likelihood','Propose mitigation, then test residual risk'][s.riskPhase-1];
         return scene('Risk storming anchored to system topology',
           label(360,25,phase,'text-anchor="middle"') +
-          box(20,105,170,65,'API gateway') + edge(190,138,270,138) +
-          box(270,95,190,85,'Diagnostics engine',s.riskPhase===1?'Candidate risk':s.riskMitigated?'Test failover':'Illustrative score 9',s.riskMitigated?'good':'bad') +
-          edge(460,138,535,138) + box(535,95,165,85,'Database',s.riskPhase===1?'Candidate risk':s.riskMitigated?'Test recovery':'Illustrative score 6',s.riskMitigated?'good':'bad') +
+          box(20,105,170,65,'API gateway') + edge(190,138,270,138,'',false,false,s.riskPhase>=2?'class="step-edge-flow"':'') +
+          box(270,95,190,85,'Diagnostics engine',s.riskPhase===1?'Candidate risk':s.riskMitigated?'Test failover':'Illustrative score 9',s.riskMitigated?'good':'bad','class="step-node-active"') +
+          edge(460,138,535,138,'',false,false,s.riskPhase>=2?'class="step-edge-flow"':'') +
+          box(535,95,165,85,'Database',s.riskPhase===1?'Candidate risk':s.riskMitigated?'Test recovery':'Illustrative score 6',s.riskMitigated?'good':'bad',s.riskPhase>=2?'class="step-node-active"':'') +
           label(360,235,s.riskPhase===3&&s.riskMitigated?'Proposed changes are visible; lower risk is not yet demonstrated.':'Use the diagram to locate assumptions and discuss evidence.','text-anchor="middle" style="font-size:12px;"'),
           270);
       }
       if (type === 'c4Zoom') {
         let body='';
-        if (s.c4Level===1) body=box(20,105,150,75,'Bidder','Person')+edge(170,143,260,143,'Places bids')+box(260,85,210,110,'Auction system','System of interest','active')+edge(470,143,550,143,'Settles payment')+box(550,105,150,75,'Payments','External system');
-        if (s.c4Level===2) body=boundary(150,15,410,260,'Auction system')+box(175,55,160,60,'Web application','Container')+box(375,55,160,60,'Auction Engine','Container','active')+edge(335,85,375,85,'HTTP')+edge(455,115,455,185,'Reads / writes')+box(375,190,160,55,'Auction database','Data-store container')+box(20,55,100,60,'Bidder')+edge(120,85,175,85)+box(590,55,110,60,'Payments','External')+edge(535,85,590,85);
-        if (s.c4Level===3) body=boundary(25,15,670,245,'Auction Engine container')+box(50,90,170,75,'Bid API','Component')+edge(220,128,285,128)+box(285,90,170,75,'Bid validator','Component','active')+edge(455,128,520,128)+box(520,90,150,75,'Lot repository','Component')+label(360,225,'Components are inside this container—not separately deployed services.','text-anchor="middle" style="font-size:12px;"');
-        if (s.c4Level===4) body=boundary(25,15,670,245,'Bid validator component')+box(55,75,275,115,'BidValidator','validateBid(lotId, amount)','active')+edge(330,130,425,130,'Depends on')+box(425,75,235,115,'LotRepository','findLot(lotId)')+label(360,225,'Code-level contracts; only include this detail when it helps the audience.','text-anchor="middle" style="font-size:12px;"');
+        if (s.c4Level===1) body=box(20,105,150,75,'Bidder','Person')+edge(170,143,260,143,'Places bids',false,false,'class="step-edge-flow"')+box(260,85,210,110,'Auction system','System of interest','active','class="step-node-active"')+edge(470,143,550,143,'Settles payment')+box(550,105,150,75,'Payments','External system');
+        if (s.c4Level===2) body=boundary(150,15,410,260,'Auction system')+box(175,55,160,60,'Web application','Container')+box(375,55,160,60,'Auction Engine','Container','active','class="step-node-active"')+edge(335,85,375,85,'HTTP',false,false,'class="step-edge-flow"')+edge(455,115,455,185,'Reads / writes',false,false,'class="step-edge-flow"')+box(375,190,160,55,'Auction database','Data-store container')+box(20,55,100,60,'Bidder')+edge(120,85,175,85)+box(590,55,110,60,'Payments','External')+edge(535,85,590,85);
+        if (s.c4Level===3) body=boundary(25,15,670,245,'Auction Engine container')+box(50,90,170,75,'Bid API','Component')+edge(220,128,285,128,'',false,false,'class="step-edge-flow"')+box(285,90,170,75,'Bid validator','Component','active','class="step-node-active"')+edge(455,128,520,128,'',false,false,'class="step-edge-flow"')+box(520,90,150,75,'Lot repository','Component')+label(360,225,'Components are inside this container—not separately deployed services.','text-anchor="middle" style="font-size:12px;"');
+        if (s.c4Level===4) body=boundary(25,15,670,245,'Bid validator component')+box(55,75,275,115,'BidValidator','validateBid(lotId, amount)','active','class="step-node-active"')+edge(330,130,425,130,'Depends on',false,false,'class="step-edge-flow"')+box(425,75,235,115,'LotRepository','findLot(lotId)')+label(360,225,'Code-level contracts; only include this detail when it helps the audience.','text-anchor="middle" style="font-size:12px;"');
         return scene('C4 zoom: stable auction-system scope across abstraction levels',body,300,'The gold element is the focus of the next zoom. In C4, a container is an application or data store—not necessarily a container-runtime instance.');
       }
       if (type === 'negotiationSim') {
@@ -4559,15 +5621,26 @@
       }
       return additionalDiagram(type);
     }
-    function layerDiagram(open, sent = true) {
-      let body = box(200,30,320,65,'Presentation','Business remains mandatory') +
-        box(200,145,320,65,'Business','Closed boundary','core') +
-        box(200,260,320,65,'Services',open?'Open: Business may bypass':'Closed: must traverse',open?'muted':'active') +
-        box(200,375,320,65,'Persistence','Access governed by layer rules');
-      if (sent) {
-        body += edge(360,95,360,145,'request');
-        if (open) body += `<path data-edge-from="520,177" data-edge-to="520,407" d="M520 177 H610 V407 H520" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>` + label(620,245,'Allowed', 'style="font-size:11px;"') + label(620,263,'bypass','style="font-size:11px;"');
-        else body += edge(360,210,360,260,'invoke') + edge(360,325,360,375,'persist');
+    function layerDiagram(open, sent = true, traceStep = -1, withComps = false) {
+      const tr = traceStep;
+      const showFlow = tr >= 0 || sent;
+      const cAttr = id => withComps ? `data-comp="${id}" ` : '';
+      const cls = active => active ? 'class="step-node-active"' : '';
+      let body =
+        box(200,30,320,65,'Presentation','Business remains mandatory','normal',`${cAttr('pres')}${cls(tr===0)}`.trim()) +
+        box(200,145,320,65,'Business','Closed boundary','core',`${cAttr('biz')}${cls(tr===1)}`.trim()) +
+        box(200,260,320,65,'Services',open?'Open: Business may bypass':'Closed: must traverse',open?'muted':'active',`${cAttr('biz')}${cls(!open && tr===2)}`.trim()) +
+        box(200,375,320,65,'Persistence','Access governed by layer rules','normal',`${cAttr('pers')}${cls(tr===3)}`.trim());
+      if (showFlow) {
+        if (tr === -1 || tr >= 1) body += edge(360,95,360,145,'request',false,false,tr===1?'class="step-edge-flow"':'');
+        if (open) {
+          if (tr === -1 || tr >= 2) {
+            body += `<path${tr>=2?' class="step-edge-flow"':''} data-edge-from="520,177" data-edge-to="520,407" d="M520 177 H610 V407 H520" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>` + label(620,245,'Allowed', 'style="font-size:11px;"') + label(620,263,'bypass','style="font-size:11px;"');
+          }
+        } else {
+          if (tr === -1 || tr >= 2) body += edge(360,210,360,260,'invoke',false,false,tr===2?'class="step-edge-flow"':'');
+          if (tr === -1 || tr >= 3) body += edge(360,325,360,375,'persist',false,false,tr===3?'class="step-edge-flow"':'');
+        }
       }
       return scene('Open Services beneath a closed Business layer',body,475,
         open ? 'Business can bypass open Services. Presentation cannot skip the closed Business boundary.' : 'This request traverses each closed boundary. Measure useful work before calling the path a sinkhole.');
@@ -4631,23 +5704,29 @@
           305, 'The red dashed line is the 200 ms objective. Averages can hide tail latency; throughput and error rate are separate measures.');
       }
       if (type==='fallaciesLab') {
-        const f=FALLACIES[s.fallacyIndex], fault=s.faultInjected;
+        const f=FALLACIES[s.fallacyIndex];
+        const tr=getTraceStep('fallaciesLab');
+        const fault=tr>=2 ? true : (tr>=0 ? false : s.faultInjected);
         return scene('A remote request exposed to a selected distributed-system assumption',
-          box(20,105,170,75,'Caller','Request deadline','core')+
-          edge(190,143,280,143,'Remote call',false,fault)+
-          box(280,85,160,115,'Network',fault?f[1]:'Assumption untested',fault?'bad':'active')+
-          edge(440,143,530,143,fault?'Fault / delay':'Response',true,fault)+box(530,105,170,75,'Dependency','Independent process')+
+          box(20,105,170,75,'Caller','Request deadline','core',tr===0||tr===3?'class="step-node-active"':'')+
+          edge(190,143,280,143,'Remote call',false,fault,tr===1?'class="step-edge-flow"':(tr===2?'class="step-edge-flow-bad"':''))+
+          box(280,85,160,115,'Network',fault?f[1]:'Assumption untested',fault?'bad':'active',tr===1||tr===2?'class="step-node-active"':'')+
+          edge(440,143,530,143,fault?'Fault / delay':'Response',true,fault,tr===2?'class="step-edge-flow-bad"':(tr===3?'class="step-edge-flow"':''))+
+          box(530,105,170,75,'Dependency','Independent process','normal',tr===3?'class="step-node-active"':'')+
           label(360,35,`Unsafe assumption ${s.fallacyIndex+1}: ${f[0]}`,'text-anchor="middle"')+
           label(360,245,fault?'The assumption broke; the application needs an explicit response.':'A successful call does not prove the assumption is safe.','text-anchor="middle" style="font-size:12px;"'),
           280, escapeHTML(f[2]));
       }
       if (type==='soaLab') {
-        const change=s.soaChange;
-        return scene('One common enterprise SOA topology and shared-contract change radius',
-          ['Sales app','Partner app','Operations app'].map((t,i)=>box(20+i*235,10,200,55,t,'',change?'bad':'normal')+edge(120+i*235,65,360,110)).join('')+
-          box(130,115,460,65,'Enterprise orchestration / service bus','Reusable integration contracts',change?'bad':'active')+
-          ['Customer service','Billing service','Legacy adapter'].map((t,i)=>edge(360,180,120+i*235,225)+box(20+i*235,230,200,60,t,'',change?'bad':'normal')).join(''),
-          320, change?'A contract change can affect several consumers and adapters; versioning and ownership govern the actual impact.':'An integration layer coordinates reused services. This common topology is not mandatory for all SOA.');
+        const tr=getTraceStep('soaLab');
+        const change=tr>=2 ? true : (tr>=0 ? false : s.soaChange);
+        const activeIdx=tr>=0 ? (tr===0?0:tr===1||tr===2?1:3) : s.soaCategory;
+        const names=['Business services','Enterprise services','Application services','Infrastructure services'];
+        const roles=['Business workflow coordination','Shared enterprise capabilities','Application-specific behavior','Technical integration mechanisms'];
+        return scene('Orchestration-driven SOA service categories',
+          lineOfBoxes(names,activeIdx,80,tr>=0 ? (tr===2?1:tr===3?3:tr) : -1) +
+          box(130,185,460,70,roles[activeIdx],change?'Inspect dependent contracts':'Selected category',change?'bad':'core',tr>=2?'class="step-node-active"':''),
+          285, change?'A reused contract change can spread compatibility work. It does not automatically require every consumer to redeploy.':`${names[activeIdx]}: ${roles[activeIdx]}. This is the audited orchestration-driven variant, not every SOA topology.`);
       }
       if (type==='styleLab') {
         const matches=STYLE_ROWS.filter(r=>r[6].includes(s.stylePriority));
@@ -4663,51 +5742,67 @@
         const inventory=st===0?'Unchanged':st>=5?'Released':'Reserved';
         const payment=st<2?'Unchanged':st>=4?'Refunded':'Charged';
         const shipping=st<3?'Not attempted':s.sagaFail?'Failed':'Accepted';
+        const activeBox = st===1||st===5 ? 0 : st===2||st===4 ? 1 : st===3 ? 2 : -1;
         return scene('Saga state across local transactions and explicit compensations',
           label(360,25,`Step ${st}: ${steps[st]}`,'text-anchor="middle"')+
-          [['Inventory',inventory],['Payment',payment],['Shipping',shipping]].map(([t,status],i)=>box(25+i*235,90,200,95,t,status,status==='Failed'?'bad':status==='Unchanged'||status==='Not attempted'?'muted':'active')).join('')+
-          edge(225,135,260,135,'Local commit')+edge(460,135,495,135,'Local commit')+
-          (s.sagaFail&&st>=4?`<path d="M595 195 V235 H360 V190" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#atlas-arrow-bad)"/>`+label(460,255,'Explicit refund','text-anchor="middle"'):'')+
-          (s.sagaFail&&st>=5?`<path d="M360 195 V285 H125 V190" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#atlas-arrow-bad)"/>`+label(225,310,'Explicit stock release','text-anchor="middle"'):''),
+          [['Inventory',inventory],['Payment',payment],['Shipping',shipping]].map(([t,status],i)=>box(25+i*235,90,200,95,t,status,status==='Failed'?'bad':status==='Unchanged'||status==='Not attempted'?'muted':'active',activeBox===i?'class="step-node-active"':'')).join('')+
+          edge(225,135,260,135,'Local commit',false,false,st===2?'class="step-edge-flow"':'')+
+          edge(460,135,495,135,'Local commit',false,false,st===3?'class="step-edge-flow"':'')+
+          (s.sagaFail&&st>=4?`<path${st===4?' class="step-edge-flow-bad"':''} d="M595 195 V235 H360 V190" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#atlas-arrow-bad)"/>`+label(460,255,'Explicit refund','text-anchor="middle"'):'')+
+          (s.sagaFail&&st>=5?`<path${st===5?' class="step-edge-flow-bad"':''} d="M360 195 V285 H125 V190" fill="none" stroke="var(--error)" stroke-width="2" marker-end="url(#atlas-arrow-bad)"/>`+label(225,310,'Explicit stock release','text-anchor="middle"'):''),
           335, 'Each forward step commits locally. Refund and stock release are new actions, not a time-travel rollback. This deterministic walkthrough omits retries and compensation failures.');
       }
       if (type==='cqrsLab') {
         const write=s.cqrsWritten?120:100, read=s.cqrsDelivered?write:100, pending=s.cqrsWritten&&!s.cqrsDelivered;
         return scene('CQRS write model and a deliberately asynchronous read projection',
-          box(20,35,180,70,'Price command',`Set price to $${write}`,'core')+
-          edge(200,70,275,70)+box(275,35,180,70,'Write model',`Price: $${write}`,'active')+
-          edge(365,105,365,180,pending?'Event pending':'Projection stream',true)+
-          box(275,185,180,75,'Read projection',`Price: $${read}`,pending?'bad':'good')+
-          box(20,185,180,75,'Price query',`Sees $${read}`)+edge(200,223,275,223,'Reads')+
-          box(530,100,170,100,pending?'Projection behind':'Models agree',pending?'Write acknowledged':'No visible lag',pending?'bad':'good'),
+          box(20,35,180,70,'Price command',`Set price to $${write}`,'core',pending?'class="step-node-active"':'')+
+          edge(200,70,275,70,'',false,false,pending?'class="step-edge-flow"':'')+
+          box(275,35,180,70,'Write model',`Price: $${write}`,'active',pending?'class="step-node-active"':'')+
+          edge(365,105,365,180,pending?'Event pending':'Projection stream',true,false,s.cqrsWritten?'class="step-edge-flow"':'')+
+          box(275,185,180,75,'Read projection',`Price: $${read}`,pending?'bad':'good',s.cqrsDelivered?'class="step-node-active"':'')+
+          box(20,185,180,75,'Price query',`Sees $${read}`,'normal',s.cqrsDelivered?'class="step-node-active"':'')+
+          edge(200,223,275,223,'Reads',false,false,s.cqrsDelivered?'class="step-edge-flow"':'')+
+          box(530,100,170,100,pending?'Projection behind':'Models agree',pending?'Write acknowledged':'No visible lag',pending?'bad':'good','class="step-node-active"'),
           295, pending?'The write is acknowledged, but the query still returns $100. Deliver the event to bring the read model to $120.':'This is one CQRS implementation choice. CQRS can also use synchronous projections and the same physical database.');
       }
       if (type==='breakerLab') {
         return scene('Circuit-breaker state machine under dependency failure and recovery',
           [['closed','Closed','Requests allowed'],['open','Open','Fail fast'],['half-open','Half-open','Limited probe']].map(([key,title,sub],i)=>
-            box(25+i*235,100,200,85,title,sub,s.breakerState===key?'active':'normal')).join('')+
-          edge(225,140,260,140,'3 failures')+edge(460,140,495,140,'Wait expires')+
-          `<path d="M595 190 V245 H125 V190" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>`+
+            box(25+i*235,100,200,85,title,sub,s.breakerState===key?'active':'normal',s.breakerState===key?'class="step-node-active"':'')).join('')+
+          edge(225,140,260,140,'3 failures',false,s.breakerState==='open',s.breakerState==='open'?'class="step-edge-flow-bad"':'')+
+          edge(460,140,495,140,'Wait expires',false,false,s.breakerState==='half-open'?'class="step-edge-flow"':'')+
+          `<path${s.breakerState==='closed'&&s.breakerHealthy?' class="step-edge-flow"':''} d="M595 190 V245 H125 V190" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>`+
           label(360,268,'Successful probe → closed; failed probe → open','text-anchor="middle" style="font-size:13px;"')+
           label(360,30,`Dependency: ${s.breakerHealthy?'healthy':'failing'} · consecutive failures: ${s.breakerFailures}`,'text-anchor="middle"'),
           300, 'Send three failing requests to open the breaker. Advance the wait, then probe. Recovery alone does not close an open circuit until the policy permits a successful probe.');
       }
       if (type==='sidecarLab') {
         const on=s.sidecarEnabled;
+        const tr=getTraceStep('sidecarLab');
         return scene('Service sidecars separating application logic from transport policy',
           boundary(20,65,300,210,'Order deployment')+boundary(400,65,300,210,'Payment deployment')+
-          box(45,115,245,65,'Order application',on?'Domain logic':'Domain + transport code','active')+
-          box(425,115,245,65,'Payment application',on?'Domain logic':'Domain + transport code','normal')+
-          (on?edge(165,180,165,215)+box(55,220,220,40,'Local proxy')+edge(275,240,445,240,'mTLS / policy')+box(445,220,220,40,'Local proxy')+edge(555,220,555,180)+
-          box(240,5,240,45,'Mesh control plane','Configures proxies')+edge(240,40,120,220,'Configuration',true)+edge(480,40,600,220,'Configuration',true):edge(290,148,425,148,'Remote call')),
+          box(45,115,245,65,'Order application',on?'Domain logic':'Domain + transport code','active',(on?tr===1:tr===0)?'class="step-node-active"':'')+
+          box(425,115,245,65,'Payment application',on?'Domain logic':'Domain + transport code','normal',(on?tr===4:tr===2)?'class="step-node-active"':'')+
+          (on?edge(165,180,165,215,'',false,false,tr===1||tr===2?'class="step-edge-flow"':'')+
+          box(55,220,220,40,'Local proxy','',tr===2?'active':'normal',tr===2?'class="step-node-active"':'')+
+          edge(275,240,445,240,'mTLS / policy',false,false,tr===2||tr===3?'class="step-edge-flow"':'')+
+          box(445,220,220,40,'Local proxy','',tr===3?'active':'normal',tr===3?'class="step-node-active"':'')+
+          edge(555,220,555,180,'',false,false,tr===3||tr===4?'class="step-edge-flow"':'')+
+          box(240,5,240,45,'Mesh control plane','Configures proxies',tr===0?'active':'normal',tr===0?'class="step-node-active"':'')+
+          edge(240,40,120,220,'Configuration',true,false,tr===0?'class="step-edge-flow"':'')+
+          edge(480,40,600,220,'Configuration',true,false,tr===0?'class="step-edge-flow"':''):edge(290,148,425,148,'Remote call',false,false,tr===1?'class="step-edge-flow"':'')),
           305, 'The proxy does not own the business workflow or make remote calls free. The control plane configures policy; application traffic follows the data plane.');
       }
       if (type==='stranglerLab') {
         const names=['Catalog','Ordering','Payment','Shipping'];
         return scene('Incremental routing from a legacy system into replacement capabilities',
-          box(20,115,160,75,'Routing facade','Capability ownership','core')+
+          box(20,115,160,75,'Routing facade','Capability ownership','core',s.migrated===0?'class="step-node-active"':'')+
           boundary(260,15,440,120,'Replacement')+boundary(260,175,440,120,'Legacy system')+
-          names.map((t,i)=>{const migrated=i<s.migrated,x=275+i*105,y=migrated?65:225;return edge(180,153,x+45,y+25,'',!migrated)+box(x,y,90,48,t,'',migrated?'good':'normal');}).join(''),
+          names.map((t,i)=>{
+            const migrated=i<s.migrated,x=275+i*105,y=migrated?65:225;
+            const latest=migrated && i===s.migrated-1;
+            return edge(180,153,x+45,y+25,'',!migrated,false,latest?'class="step-edge-flow"':'')+box(x,y,90,48,t,'',migrated?'good':'normal',latest?'class="step-node-active"':'');
+          }).join(''),
           325, `${s.migrated} of 4 capabilities routed to replacements. Data ownership, translation, compatibility, and rollback must move with each slice; the facade is not the whole migration.`);
       }
       if (type==='teamLab') {
@@ -4735,8 +5830,11 @@
       if (type==='growthLab') {
         const tasks=['Discover two viable alternatives.','Draw and exercise a small scenario.','Explain the decision and what it sacrifices.','Change a constraint and reconsider.'];
         return scene('A deliberate architecture practice loop',
-          [[40,20,'Learn'],[420,20,'Practice'],[420,170,'Explain'],[40,170,'Revise']].map(([x,y,t],i)=>box(x,y,250,70,t,'',s.growthStep===i?'active':'normal')).join('')+
-          edge(290,55,420,55)+edge(545,90,545,170)+edge(420,205,290,205)+edge(165,170,165,90,'Feedback')+
+          [[40,20,'Learn'],[420,20,'Practice'],[420,170,'Explain'],[40,170,'Revise']].map(([x,y,t],i)=>box(x,y,250,70,t,'',s.growthStep===i?'active':'normal',s.growthStep===i?'class="step-node-active"':'')).join('')+
+          edge(290,55,420,55,'',false,false,s.growthStep===1?'class="step-edge-flow"':'')+
+          edge(545,90,545,170,'',false,false,s.growthStep===2?'class="step-edge-flow"':'')+
+          edge(420,205,290,205,'',false,false,s.growthStep===3?'class="step-edge-flow"':'')+
+          edge(165,170,165,90,'Feedback',false,false,s.growthStep===0?'class="step-edge-flow"':'')+
           label(360,285,tasks[s.growthStep],'text-anchor="middle"'),
           315, 'Mini-kata: design an order system for a small team, then introduce a flash sale, an audit rule, or an unreliable provider. Explain which decision changes and why.');
       }
@@ -4786,7 +5884,7 @@ const diagramLibrary = (() => {
       var stroke = o.stroke || 'var(--on-surface)';
       var cls = o.compId ? 'svg-node' : '';
       var ry = 7;
-      return `<g class="${cls}" data-comp="${o.compId || ''}" onclick="selectNode('${o.diagId || ''}', '${o.compId || ''}')">
+      return `<g class="${cls}" data-comp="${o.compId || ''}" data-db-box="${x},${y},${w},${h}" onclick="selectNode('${o.diagId || ''}', '${o.compId || ''}')">
         <path d="M ${x} ${y + ry} L ${x} ${y + h - ry} A ${w / 2} ${ry} 0 0 0 ${x + w} ${y + h - ry} L ${x + w} ${y + ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
         <ellipse cx="${x + w / 2}" cy="${y + ry}" rx="${w / 2}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
         <text x="${x + w / 2}" y="${y + h / 2 + 6}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">${label}</text>
@@ -5818,7 +6916,7 @@ const diagramLibrary = (() => {
                 ${svgDb(395, 162, 130, 60, 'Read Store', { diagId: 'ch20-cqrs', compId: 'qry' })}
                 ${svgArrow(125, 110, 175, 53, { stroke: 'var(--primary)', marker: 'arrow-blue', label: 'CMD', lx: -12, ly: -6 })}
                 ${svgArrow(330, 53, 395, 53)}
-                ${svgArrow(460, 82, 460, 162, { stroke: 'var(--warning)', dash: '4 3', label: 'ASYNC SYNC', lx: 42, ly: 0 })}
+                <g class="svg-node" data-comp="sync" data-db-box="440,82,110,80">${svgArrow(460, 82, 460, 162, { stroke: 'var(--warning)', dash: '4 3', label: 'ASYNC SYNC', lx: 42, ly: 0 })}</g>
                 ${svgArrow(125, 138, 175, 193, { stroke: 'var(--tertiary)', marker: 'arrow-green', label: 'QUERY', lx: -14, ly: 14 })}
                 ${svgArrow(395, 193, 330, 193, { stroke: 'var(--tertiary)', marker: 'arrow-green' })}
               `);
@@ -6079,12 +7177,15 @@ const diagramLibrary = (() => {
     // =========================================================================
 
 
-  CHAPTERS.forEach(chapter => chapter.diagrams.forEach(diagram => {
-    diagram.fig = 'Supplied schematic · not a verified book-figure reproduction';
-  }));
+  CHAPTERS.forEach(chapter => {
+    chapter.title = BOOK_REVIEW.find(item => item.chapter === chapter.num).title;
+    chapter.diagrams.forEach(diagram => {
+      diagram.fig = 'Supplied schematic · not a verified book-figure reproduction';
+    });
+  });
   const layered = CHAPTERS.find(chapter => chapter.num === 10).diagrams.find(diagram => diagram.id === 'ch10-layered');
   layered.caption = 'Business stays closed; the Services layer below it can be open. Compare an ordinary path with a permitted Business-to-Persistence bypass.';
-  layered.render = mode => layerDiagram(mode === 'open');
+  layered.render = mode => layerDiagram(mode === 'open', true, -1, true);
   BOOK_LESSONS.forEach(lesson => {
     CHAPTERS.find(chapter => chapter.num === lesson.chapter).diagrams.push({
       id: `review-${lesson.id}`, title: lesson.title, sourceLesson: lesson,
@@ -6160,8 +7261,120 @@ const diagramLibrary = (() => {
       CHAPTERS.map(chapter => `<option value="${chapter.num}">Ch. ${chapter.num}: ${escapeHTML(chapter.title)}</option>`).join('');
     filter(false);
   }
+  const SCHEMATIC_WALKS = {
+    'ch2-tradeoff': [
+      { mode: 'topic', comp: 'prod', title: '1. Producer emits bid', desc: 'Bid Producer publishes once without knowing which consumers care.' },
+      { mode: 'topic', comp: 'broker', title: '2. Pub/Sub topic fans out', desc: 'A single bid-topic broadcasts the event to every subscribed service.' },
+      { mode: 'topic', comp: 'newsvc', title: '3. Add Bid History (zero producer edit)', desc: 'With a topic, subscribing a new Bid History consumer leaves Bid Producer untouched.' },
+      { mode: 'queue', comp: 'broker', title: '4. Compare: Point-to-point queues', desc: 'With dedicated queues, Bid Producer must manage each queue—adding Bid History forces a producer & infra change.' }
+    ],
+    'ch5-drivers': [
+      { comp: 'biz', title: '1. Start from business drivers', desc: 'Identify concrete business pressures (spikes, compliance, time-to-market) before choosing technology.' },
+      { comp: 'decomp', title: '2. Decompose into "-ilities"', desc: 'Translate domain concerns into explicit and implicit architectural characteristics.' },
+      { comp: 'cap', title: '3. Cap top driving subset', desc: 'Prioritize the fewest critical characteristics (typically 3–7) to reach the least-worst architecture.' }
+    ],
+    'ch6-cc': [
+      { mode: 'cc', comp: 'cc', title: '1. Measure structural complexity', desc: 'Control-flow graphs quantify branch paths (CC = E − N + 2P) rather than guessing from line counts.' },
+      { mode: 'cc', comp: 'cyc', title: '2. Detect cyclic dependencies', desc: 'Automated checks flag accidental cycles across components before they harden into a Big Ball of Mud.' },
+      { mode: 'fitness', comp: 'ff', title: '3. Automate with fitness functions', desc: 'Triggered CI checks and continuous monitors guard modularity and operational targets over time.' }
+    ],
+    'ch7-quantum': [
+      { comp: 'q1', title: '1. Static coupling (deploy & data)', desc: 'Shared libraries, frameworks, and databases bind components inside the same deployment unit.' },
+      { comp: 'q2', title: '2. Dynamic coupling (sync vs. async)', desc: 'Synchronous calls couple availability and latency at request time; async brokers can decouple them under explicit assumptions.' },
+      { comp: 'q3', title: '3. Architecture quantum boundary', desc: 'A quantum is the smallest independently deployable artifact with high functional cohesion and synchronous connascence.' }
+    ],
+    'ch8-cycle': [
+      { mode: 'cycle', comp: 'id', title: '1. Identify candidates & assign stories', desc: 'Propose initial domain components and map user stories onto them.' },
+      { mode: 'cycle', comp: 'char', title: '2. Analyze qualities & refactor', desc: 'Split bloated responsibilities and align boundaries with target architectural characteristics.' },
+      { mode: 'demeter', comp: 'lod', title: '3. Apply Law of Demeter', desc: 'Prevent one component from knowing every downstream step; decouple through clean contracts or events.' }
+    ],
+    'ch10-layered': [
+      { mode: 'closed', comp: 'pres', title: '1. Request enters Presentation', desc: 'User request starts at the closed Presentation layer.' },
+      { mode: 'closed', comp: 'biz', title: '2. Traverses closed Business & Services', desc: 'Closed layers isolate changes so edits in one tier do not ripple upward.' },
+      { mode: 'closed', comp: 'pers', title: '3. Persists through Persistence layer', desc: 'Data access stays encapsulated behind strict layer boundaries.' },
+      { mode: 'open', comp: 'biz', title: '4. Open Services bypass trade-off', desc: 'Opening Services lets Business reach Persistence directly—reducing pass-throughs at a coupling cost.' }
+    ],
+    'ch12-pipe': [
+      { comp: 'prod', title: '1. Producer emits payload', desc: 'Producer originates records onto the first unidirectional pipe.' },
+      { comp: 'trans', title: '2. Transformer reshapes data', desc: 'Transformer normalizes or enriches the stream using a shared pipe contract.' },
+      { comp: 'test', title: '3. Tester evaluates & routes', desc: 'Tester checks criteria and routes or drops records independently.' },
+      { comp: 'cons', title: '4. Consumer stores output', desc: 'Consumer persists or emits the final processed result.' }
+    ],
+    'ch13-kernel': [
+      { comp: 'core', title: '1. Stable Core System', desc: 'Core executes the minimal happy-path workflow without custom regional branches.' },
+      { comp: 'reg', title: '2. Plug-in Registry lookup', desc: 'Core resolves which extensions apply via a stable, versioned contract.' },
+      { comp: 'plug', title: '3. Plug-in modules execute', desc: 'Independent plug-in components apply domain variations without modifying the core.' }
+    ],
+    'ch15-eda': [
+      { mode: 'broker', comp: 'init', title: '1. Broker: Initiating event published', desc: 'Bid Placed enters the event broker with no central coordinator.' },
+      { mode: 'broker', comp: 'proc', title: '2. Broker: Choreographed processors react', desc: 'Autonomous processors consume events and emit derived events—high decoupling, harder error tracking.' },
+      { mode: 'mediator', comp: 'init', title: '3. Mediator: Initiating event arrives', desc: 'Place Order enters a Mediator when workflow state and recovery matter.' },
+      { mode: 'mediator', comp: 'med', title: '4. Mediator orchestrates parallel steps', desc: 'Event Mediator tracks Step 1 → Step 2 fan-out and coordinates error handling.' },
+      { mode: 'mediator', comp: 'proc', title: '5. Parallel processors ACK completion', desc: 'Email, Payment, and Inventory process in parallel and acknowledge back to the Mediator.' }
+    ],
+    'ch16-space': [
+      { comp: 'vm', title: '1. Virtualized Middleware routes spikes', desc: 'Messaging and processing grids distribute burst traffic across elastic units.' },
+      { comp: 'pu', title: '2. Processing Units operate in RAM', desc: 'Requests read and write locally in the replicated in-memory data grid—no synchronous SQL bottleneck.' },
+      { comp: 'pump', title: '3. Data Pumps persist asynchronously', desc: 'Background writers flush grid mutations to the database and readers hydrate cold starts.' }
+    ],
+    'ch17-soa': [
+      { comp: 'rip', title: '1. Multiple business processes enter', desc: 'Order, Claims, and Portal workflows all route through enterprise integration.' },
+      { comp: 'esb', title: '2. Central ESB mediates & routes', desc: 'Heavyweight ESB performs routing, transformation, and global orchestration.' },
+      { comp: 'ent', title: '3. Shared entity change ripples', desc: 'Changing a heavily reused Customer service impacts every coupled upstream workflow.' }
+    ],
+    'ch18-saga': [
+      { mode: 'topo', comp: 'ctx', title: '1. Bounded Context & DB-per-Service', desc: 'Each microservice owns its domain logic and private database schema.' },
+      { mode: 'topo', comp: 'side', title: '2. Sidecar handles operational plane', desc: 'mTLS, logging, metrics, and discovery live in sidecars without coupling domain code.' },
+      { mode: 'coord', comp: 'saga', title: '3. Saga coordinates distributed workflow', desc: 'Localized orchestrator sequences Order → Payment → Inventory as local commits.' },
+      { mode: 'coord', comp: 'ctx', title: '4. Downstream failure triggers undo', desc: 'When Inventory fails, explicit compensating transactions refund Payment and cancel Order.' }
+    ],
+    'ch20-cqrs': [
+      { comp: 'cmd', title: '1. Command validates & writes', desc: 'Command Service enforces transactional invariants against the Write Store.' },
+      { comp: 'sync', title: '2. Async projector syncs read model', desc: 'Domain events asynchronously project denormalized views into the Read Store.' },
+      { comp: 'qry', title: '3. Query reads optimized projection', desc: 'Query Service serves low-latency reads independently of write-side locking.' }
+    ],
+    'ch22-risk': [
+      { comp: 'diag', title: '1. High-risk bottleneck (Score 9)', desc: 'Diagnostics Engine scores highest on impact × likelihood and demands first attention.' },
+      { comp: 'db', title: '2. Shared data bottleneck (Score 6)', desc: 'Central Database poses secondary availability/recovery risk requiring failover testing.' },
+      { comp: 'med', title: '3. Lower-risk interface (Score 2)', desc: 'Medical Records Interface scores low; validate assumptions without over-investing early.' }
+    ],
+    'ch23-c4': [
+      { mode: 'levels', comp: 'c1', title: '1. Context (Level 1)', desc: 'Zoom out: show people and external systems surrounding your system.' },
+      { mode: 'levels', comp: 'c2', title: '2. Container (Level 2)', desc: 'Zoom into deployable applications, APIs, and data stores.' },
+      { mode: 'levels', comp: 'c3', title: '3. Component & Code (Levels 3–4)', desc: 'Zoom into internal logical modules (and classes only when useful).' },
+      { mode: 'c4comp', comp: 'c3', title: '4. Applied: Silicon Sandwiches', desc: 'Inside one monolith container, Order, Recipe, and Promotion components share Sandwich DB.' }
+    ],
+    'ch27-synth': [
+      { comp: 'c1', title: '1. Corollary 1: Find the hidden trade-off', desc: 'If a choice seems to have no downsides, keep looking—every decision carries a cost.' },
+      { comp: 'c2', title: '2. Corollary 2: Revisit continuously', desc: 'Context, scale, and teams evolve—you cannot perform trade-off analysis just once.' },
+      { comp: 'c3', title: '3. Continuous practice loop', desc: 'Combine technical breadth, fitness governance, and collaborative leadership iteratively.' }
+    ]
+  };
+
+  function getWalkInfo(targetId, id) {
+    const steps = SCHEMATIC_WALKS[id];
+    if (!steps) return null;
+    const key = `${targetId}:${id}`;
+    const current = Number.isInteger(traceSteps[key]) ? Math.max(0, Math.min(steps.length - 1, traceSteps[key])) : 0;
+    return { steps, current, total: steps.length };
+  }
+
+  function applyWalkStep(targetId, id, idx, fromTimer = false) {
+    const steps = SCHEMATIC_WALKS[id];
+    if (!steps || !steps[idx]) return;
+    const step = steps[idx];
+    traceSteps[`${targetId}:${id}`] = idx;
+    if (step.mode && byId.get(id)?.diagram.modes?.some(m => m.id === step.mode)) {
+      savedState().modes[id] = step.mode;
+    }
+    savedState().selected[id] = step.comp;
+    render(targetId, id);
+    if (!fromTimer) persistState();
+  }
+
   function open(id, fromHash = false) {
     if (id && !byId.has(id)) throw new RangeError(`Unknown supplied diagram: ${id}`);
+    stepPlayer.stop();
     const wasOpen = appState.view === 'diagrams';
     appState.view = 'diagrams';
     if (id) {
@@ -6187,6 +7400,7 @@ const diagramLibrary = (() => {
     persistState();
   }
   function close() {
+    stepPlayer.stop();
     appState.view = 'learn';
     document.getElementById('library-figure').replaceChildren();
     renderAll();
@@ -6195,12 +7409,14 @@ const diagramLibrary = (() => {
     focusLearning();
   }
   function clearFilters() {
+    stepPlayer.stop();
     document.getElementById('diagram-search').value = '';
     document.getElementById('diagram-chapter').value = 'all';
     filter();
     document.getElementById('diagram-search').focus();
   }
   function filter(updateHash = true) {
+    stepPlayer.stopIfManual();
     const chapter = document.getElementById('diagram-chapter').value;
     matches = search(document.getElementById('diagram-search').value)
       .filter(entry => chapter === 'all' || String(entry.chapter.num) === chapter);
@@ -6226,6 +7442,7 @@ const diagramLibrary = (() => {
   }
   function choose(id) {
     if (!matches.some(entry => entry.diagram.id === id)) throw new RangeError(`Diagram is not in this result set: ${id}`);
+    stepPlayer.stop();
     activeId = id;
     filter();
     persistState();
@@ -6251,12 +7468,13 @@ const diagramLibrary = (() => {
     }
     details.hidden = !ids.length;
     document.getElementById('related-diagrams-summary').textContent =
-      `More visual detail · ${ids.length} supplied ${ids.length === 1 ? 'diagram' : 'diagrams'}`;
+      `More visual detail · ${ids.length} linked ${ids.length === 1 ? 'diagram' : 'diagrams'}`;
     document.getElementById('related-diagram-links').innerHTML = ids.map(diagramId =>
       `<button type="button" class="btn btn-sm ${diagramId === relatedId ? 'btn-active' : ''}" aria-pressed="${diagramId === relatedId}" onclick="diagramLibrary.chooseRelated('${diagramId}')">${escapeHTML(byId.get(diagramId).diagram.title)}</button>`).join('');
     if (details.open && appState.view === 'learn') render('related-figure', relatedId);
   }
   function toggleRelated(opened) {
+    stepPlayer.stop();
     if (opened && relatedId && appState.view === 'learn') {
       document.getElementById('library-figure').replaceChildren();
       render('related-figure', relatedId);
@@ -6264,6 +7482,7 @@ const diagramLibrary = (() => {
   }
   function chooseRelated(id) {
     if (!(lessonDiagrams[lessonId] || []).includes(id)) throw new RangeError(`Unrelated diagram: ${id}`);
+    stepPlayer.stop();
     relatedId = id;
     syncLesson(lessonId);
     document.querySelector(`#related-diagram-links [onclick*="'${id}'"]`)?.focus({ preventScroll: true });
@@ -6275,10 +7494,24 @@ const diagramLibrary = (() => {
     const mode = state.modes[id] || diagram.modes?.[0]?.id;
     const selected = state.selected[id] || diagram.components[0]?.id;
     const target = document.getElementById(targetId);
+    if (!target) return;
     const focusMode = target.contains(document.activeElement) ? document.activeElement.dataset.mode : '';
     const prefix = targetId === 'library-figure' ? 'library' : 'related';
     target.dataset.diagram = id;
     target.className = 'supplied-diagram';
+    const traceKey = `${targetId}:${id}`;
+    const walkStepIdx = Number.isInteger(traceSteps[traceKey]) ? traceSteps[traceKey] : -1;
+    let playerBarHtml = '';
+    if (diagram.sourceLesson && bookLessonHasWalk(diagram.sourceLesson)) {
+      const meta = getBookWalkMeta(diagram.sourceLesson, true);
+      playerBarHtml = stepPlayer.renderBarHtml({ hostId: targetId, kind: 'book', key: diagram.sourceLesson.id, steps: meta.steps, current: meta.current });
+    } else if (SCHEMATIC_WALKS[id]) {
+      const info = getWalkInfo(targetId, id);
+      playerBarHtml = stepPlayer.renderBarHtml({ hostId: targetId, kind: 'schematic', key: id, steps: info.steps, current: info.current });
+    }
+    const svgHtml = (id === 'ch10-layered' && walkStepIdx >= 0)
+      ? layerDiagram(mode === 'open', true, walkStepIdx, true)
+      : diagram.render(mode);
     const fresh = document.createElement('div');
     fresh.innerHTML = `
       <header class="supplied-head">
@@ -6286,12 +7519,15 @@ const diagramLibrary = (() => {
         <h3 id="${prefix}-diagram-title">${escapeHTML(diagram.title)}</h3>
         <p class="supplied-caption">${escapeHTML(diagram.caption)}</p>
       </header>
-      ${diagram.modes ? `<div class="supplied-controls" role="group" aria-label="Diagram views">${diagram.modes.map(item =>
-        `<button type="button" class="btn btn-sm ${mode === item.id ? 'btn-active' : ''}" data-mode="${item.id}" aria-pressed="${mode === item.id}">${escapeHTML(item.label)}</button>`).join('')}</div>` : ''}
-      ${diagram.sourceLesson?.live ? bookControls(diagram.sourceLesson, true) : ''}
+      ${diagram.modes ? diagram.modes.length > 4 ?
+        `<div class="supplied-controls"><label for="${prefix}-mode">Case / step</label><select id="${prefix}-mode" data-gallery-mode onchange="diagramLibrary.setMode('${id}',this.value,'${targetId}')">${diagram.modes.map(item => `<option value="${item.id}" ${mode===item.id?'selected':''}>${escapeHTML(item.label)}</option>`).join('')}</select></div>` :
+        `<div class="supplied-controls" role="group" aria-label="Diagram views">${diagram.modes.map(item =>
+          `<button type="button" class="btn btn-sm ${mode === item.id ? 'btn-active' : ''}" data-mode="${item.id}" aria-pressed="${mode === item.id}">${escapeHTML(item.label)}</button>`).join('')}</div>` : ''}
+      ${diagram.sourceLesson?.live ? bookControls(diagram.sourceLesson, true, targetId) : ''}
+      ${playerBarHtml}
       <div class="supplied-body">
         <div class="supplied-visual">
-          <div class="supplied-svg-scroll" tabindex="0" role="region" aria-label="Interactive diagram; scroll horizontally on small screens">${diagram.render(mode)}</div>
+          <div class="supplied-svg-scroll" tabindex="0" role="region" aria-label="Interactive diagram; scroll horizontally on small screens">${svgHtml}</div>
           <p class="supplied-hint">Select a labelled component in the drawing or below. Keyboard: Tab to a node, then Enter or Space. On small screens, swipe the drawing horizontally.</p>
         </div>
         <div class="supplied-info">
@@ -6320,17 +7556,18 @@ const diagramLibrary = (() => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           event.stopPropagation();
-          selectNode(id, node.dataset.comp);
+          selectNode(id, node.dataset.comp, true, targetId);
         }
       });
     });
     target.onclick = event => {
+      if (event.target.closest('.step-player-bar')) return;
       const modeButton = event.target.closest('[data-mode]');
       const component = event.target.closest('[data-component],[data-comp]');
-      if (modeButton) setMode(id, modeButton.dataset.mode);
-      else if (component) selectNode(id, component.dataset.component || component.dataset.comp);
+      if (modeButton) setMode(id, modeButton.dataset.mode, targetId);
+      else if (component) selectNode(id, component.dataset.component || component.dataset.comp, true, targetId);
     };
-    selectNode(id, selected, false);
+    selectNode(id, selected, false, targetId, walkStepIdx >= 0);
     if (focusMode) target.querySelector(`[data-mode="${focusMode}"]`)?.focus({ preventScroll: true });
     fitLabels(target);
   }
@@ -6348,11 +7585,15 @@ const diagramLibrary = (() => {
       });
     });
   }
-  function selectNode(id, componentId, save = true) {
+  function selectNode(id, componentId, save = true, targetHostId = hostId, animateStep = false) {
+    if (save) {
+      stepPlayer.stopIfManual();
+      delete traceSteps[`${targetHostId}:${id}`];
+    }
     const entry = byId.get(id);
     const component = entry?.diagram.components.find(item => item.id === componentId);
     if (!component) throw new RangeError(`Unknown diagram component: ${id}/${componentId}`);
-    const target = document.getElementById(hostId);
+    const target = document.getElementById(targetHostId);
     if (!target || target.dataset.diagram !== id) throw new Error('The active diagram has changed');
     savedState().selected[id] = componentId;
     target.querySelector('.supplied-inspector h4').textContent = component.name;
@@ -6360,21 +7601,44 @@ const diagramLibrary = (() => {
     target.querySelectorAll('[data-comp],[data-component]').forEach(node => {
       const selected = (node.dataset.comp || node.dataset.component) === componentId;
       node.classList.toggle(node.dataset.component ? 'btn-active' : 'is-selected', selected);
+      if (node.dataset.comp) node.classList.toggle('step-node-active', animateStep && selected);
       node.setAttribute('aria-pressed', String(selected));
     });
-    const selectedBoxes = [...target.querySelectorAll(`[data-comp="${componentId}"] rect`)].map(rect => ({
-      x:Number(rect.getAttribute('x')),y:Number(rect.getAttribute('y')),w:Number(rect.getAttribute('width')),h:Number(rect.getAttribute('height'))
-    }));
+    const selectedBoxes = [];
+    target.querySelectorAll(`[data-comp="${componentId}"]`).forEach(compEl => {
+      compEl.querySelectorAll('rect').forEach(rect => {
+        selectedBoxes.push({
+          x: Number(rect.getAttribute('x')), y: Number(rect.getAttribute('y')),
+          w: Number(rect.getAttribute('width')), h: Number(rect.getAttribute('height'))
+        });
+      });
+      if (compEl.dataset.dbBox) {
+        const [x, y, w, h] = compEl.dataset.dbBox.split(',').map(Number);
+        selectedBoxes.push({ x, y, w, h });
+      }
+    });
     target.querySelectorAll('[data-edge-from]').forEach(line => {
-      const touches = point => { const [x,y]=point.split(',').map(Number); return selectedBoxes.some(box => x>=box.x-3 && x<=box.x+box.w+3 && y>=box.y-3 && y<=box.y+box.h+3); };
-      line.classList.toggle('is-traced',touches(line.dataset.edgeFrom)||touches(line.dataset.edgeTo));
+      const insideComp = line.closest(`[data-comp="${componentId}"]`);
+      const touches = point => { const [x,y]=point.split(',').map(Number); return selectedBoxes.some(box => x>=box.x-4 && x<=box.x+box.w+4 && y>=box.y-4 && y<=box.y+box.h+4); };
+      const hit = !!insideComp || touches(line.dataset.edgeFrom) || touches(line.dataset.edgeTo);
+      line.classList.toggle('is-traced', hit);
+      if (animateStep) line.classList.toggle('step-edge-flow', hit);
     });
     if (save) persistState();
   }
-  function setMode(id, mode) {
+  function setMode(id, mode, targetHostId = hostId) {
     if (!byId.get(id)?.diagram.modes?.some(item => item.id === mode)) throw new RangeError(`Unknown diagram mode: ${id}/${mode}`);
+    stepPlayer.stopIfManual();
+    if (!stepPlayer.isApplying()) delete traceSteps[`${targetHostId}:${id}`];
     savedState().modes[id] = mode;
-    render(hostId, id);
+    const entry = byId.get(id);
+    if (entry?.diagram.sourceLesson) {
+      appState.bookModes[entry.diagram.sourceLesson.id] = Number(mode);
+    }
+    render(targetHostId, id);
+    if (targetHostId === 'related-figure' && entry?.diagram.sourceLesson && getConcept(appState.currentConceptId)?.id === entry.diagram.sourceLesson.id) {
+      renderInteractiveFigure('bookReview');
+    }
     persistState();
   }
   function restore(saved) {
@@ -6387,13 +7651,19 @@ const diagramLibrary = (() => {
     }
   }
   function id() { return activeId; }
-  function refresh() { render('library-figure', activeId); }
+  function refresh(targetHostId = 'library-figure') {
+    const target = typeof document !== 'undefined' ? document.getElementById(targetHostId) : null;
+    const diagramId = targetHostId === 'related-figure' ? (target?.dataset.diagram || relatedId) : activeId;
+    if (diagramId && byId.has(diagramId)) render(targetHostId, diagramId);
+  }
   function has(diagramId) { return byId.has(diagramId); }
   function forLesson(conceptId) {
     return (lessonDiagrams[conceptId] || []).map(diagramId => byId.get(diagramId).diagram);
   }
+  function schematicWalkIds() { return Object.keys(SCHEMATIC_WALKS); }
   return { init, open, close, search, filter, clearFilters, choose, step, openLesson, syncLesson,
-    toggleRelated, chooseRelated, selectNode, setMode, restore, id, has, forLesson, refresh };
+    toggleRelated, chooseRelated, selectNode, setMode, restore, id, has, forLesson, refresh,
+    getWalkInfo, applyWalkStep, schematicWalkIds };
 })();
 
 /* END SUPPLIED_DIAGRAM_LIBRARY */
@@ -6622,6 +7892,7 @@ const mindMap = (() => {
     updateCamera();
   }
   function open(fromHash = false) {
+    stepPlayer.stop();
     appState.view = 'mindmap';
     document.getElementById('library-figure').replaceChildren();
     document.getElementById('related-figure').replaceChildren();
@@ -6803,6 +8074,7 @@ const mindMap = (() => {
       updateThesisSpectrum(appState.spectrumVal);
       renderAll();
       window.addEventListener('hashchange', routeFromHash);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stepPlayer.stop(); });
       document.addEventListener('click', event => {
         if (!event.target.closest('.search-wrap')) {
           document.getElementById('search-results').hidden = true;
@@ -6839,7 +8111,7 @@ const mindMap = (() => {
         edaStep:[1,3],spaceLoad:[1,5],riskPhase:[1,3],c4Level:[1,4],activeDim:[0,3],
         depIn:[0,5],depOut:[0,5],demand:[1,10],nines:[2,6],chainCount:[1,5],fallacyIndex:[0,7],
         sagaStep:[0,5],breakerFailures:[0,3],migrated:[0,4],growthStep:[0,3],
-        ccBranches:[0,3],arrivalRate:[0,12],processingRate:[0,12],bufferTicks:[0,10],riskImpact:[1,3],riskLikelihood:[1,3],soaCategory:[0,3]
+        ccBranches:[0,3],arrivalRate:[0,12],processingRate:[0,12],bufferTicks:[0,10],riskImpact:[1,3],riskLikelihood:[1,3],soaCategory:[0,3],spaceReplicas:[2,5],radarQuadrant:[0,3],radarRing:[0,3]
       };
       const storedSim=saved.sim;
       if (storedSim&&typeof storedSim==='object'&&!Array.isArray(storedSim)) {

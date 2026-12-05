@@ -64,6 +64,22 @@ summary { cursor: pointer; padding: .5rem 0; }
 .model-section, .atlas-entry { margin-block: 1.5rem 2rem; border-block: 1px solid var(--border-soft); padding-block: 1.25rem; }
 .model-toolbar, .viz-toolbar, .visual-controls, .figure-controls, .map-tools, .model-inputs { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .model-toolbar { justify-content: space-between; margin-bottom: .8rem; }
+.model-surface { min-width: 0; }
+.playback-controls, .comparison-controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding-block: .7rem; }
+.playback-controls label, .comparison-controls label { display: flex; gap: .5rem; align-items: center; margin: 0; font-size: .9rem; }
+.playback-controls select { width: auto; min-width: 90px; }
+.playback-controls output { font-size: .88rem; color: var(--on-surface-variant); }
+.interaction-label { font-size: .85rem; font-weight: 650; color: var(--secondary); margin-right: .25rem; }
+.flow-note { font-size: .94rem; margin-block: .3rem .8rem; max-width: 74ch; }
+.flow-state { margin-block: .5rem 1rem; overflow: auto; }
+.model-interaction { margin-bottom: .5rem; border-bottom: 1px solid var(--outline-variant); }
+.model-interaction svg { width: 100%; min-width: 640px; display: block; }
+.flow-state:empty { display: none; }
+.byte-page { display: flex; height: 54px; margin-block: 1rem; border: 1px solid var(--outline); }
+.byte-page span { flex-grow: 0; flex-shrink: 0; }
+.interaction-counts { font-size: .9rem; color: var(--on-surface-variant); }
+.model-host.has-live-trace:not(.show-reference) .model-scroll,
+.model-host.has-live-trace:not(.show-reference) .figure-inspector { display: none; }
 .experiment-prompt { color: var(--secondary); font-weight: 550; margin-block: .5rem 1rem; }
 .model-toolbar h3 { margin: 0; font-size: 1.15rem; }
 #lesson .model-toolbar { justify-content: flex-end; margin-bottom: .5rem; }
