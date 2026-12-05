@@ -66,7 +66,6 @@
       --dur-short: 220ms;
       --dur-long: 420ms;
     }
-
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       overflow-x: clip;
@@ -997,6 +996,20 @@
     #related-figure .supplied-takeaway { grid-column: 1/-1; margin-top: 0; }
     #related-figure .supplied-inspector { padding-top: 0; border-top: 0; }
     .diagram-library-entry { width: 100%; margin-top: 16px; }
+    .book-topic { padding: 14px 0; border-top: 1px solid var(--outline-variant); }
+    .book-topic summary { cursor: pointer; font-weight: 600; }
+    .book-topic p { max-width: 72ch; }
+    .chapter-review { border-top: 1px solid var(--outline-variant); padding: 14px 0; }
+    .chapter-review summary { cursor: pointer; font-weight: 600; }
+    .chapter-review ul { padding-left: 22px; }
+    .chapter-review li { margin-block: 10px; }
+    .map-reading-mode { overflow: hidden; }
+    .map-reading-mode #mind-map { position: fixed; inset: 0; z-index: 100; overflow: auto; padding: clamp(16px, 3vw, 40px); background: var(--background); }
+    .map-reading-mode .map-viewport { height: max(320px, calc(100dvh - 300px)); }
+    .lab-svg [role="button"] { cursor: pointer; }
+    .lab-svg [role="button"]:focus-visible > rect, .lab-svg .is-traced > rect { stroke: var(--on-surface); stroke-width: 3; }
+    .lab-svg path.is-traced { stroke: var(--tertiary); stroke-width: 4; }
+    .diagram-inspection { font-size: .85rem; color: var(--on-surface-variant); }
     @media (max-width: 1000px) {
       .app-shell { padding: 24px; grid-template-columns: 1fr; }
       .sidebar { position: static; max-height: none; overflow: visible; }
@@ -1077,7 +1090,7 @@
           <button type="button" class="btn btn-sm btn-gold" onclick="toggleUtilityPanel('summary')">Book in 1 Minute</button>
           <button type="button" class="btn btn-sm" onclick="toggleUtilityPanel('glossary')">Glossary</button>
           <button type="button" class="btn btn-sm" id="open-mind-map" onclick="mindMap.open()">Mind map</button>
-          <button type="button" class="btn btn-sm" id="open-diagram-library" onclick="diagramLibrary.open()">Diagram library</button>
+          <button type="button" class="btn btn-sm" id="open-diagram-library" onclick="diagramLibrary.open()">All diagrams</button>
           <button type="button" class="btn btn-sm" onclick="toggleUtilityPanel('coverage')">Coverage &amp; sources</button>
         </div>
       </div>
@@ -1112,10 +1125,10 @@
           <button type="button" class="btn btn-sm" onclick="toggleUtilityPanel('coverage')">Close</button>
         </div>
         <p class="coverage-note"><strong>Evaluation of the original:</strong> good progressive-disclosure intent and 28 useful concept summaries, but many figures were text switches rather than diagrams. Enterprise SOA, choosing a style, most cross-cutting patterns, quantitative reliability, and team interactions needed visual explanations. All four levels were also visible at once.</p>
-        <p class="coverage-note"><strong>This version:</strong> preserves the supplied lessons, adds original interactive schematics, and reveals one depth at a time. The expandable Mind map connects all seven themes, 44 lessons, and every supplied diagram. Open a theme, expand a concept, then follow a lesson or diagram link. The Diagram library includes all 31 diagrams from your <em>all_diagrams.html</em> attachment across 27 chapters, including every alternate mode and component inspector. “Explored” means opened; “understood” is your own assessment, not measured mastery.</p>
+        <p class="coverage-note" id="coverage-summary"></p>
         <div id="coverage-content"></div>
-        <p class="coverage-note"><strong>Limits:</strong> this is a study companion, not a certified complete replacement for the book. No book manuscript was supplied. Chapter/page and figure references in the attachments have not been independently verified; confirm them in your edition. The integrated collection consists of supplied schematics, not verified reproductions of book figures. Some explanations simplify context-dependent choices; read them alongside the lesson’s assumptions. Added lessons are conceptual explanations, and numbers in simulations are illustrative.</p>
-        <p class="coverage-note">Primary references: <a href="https://fundamentalsofsoftwarearchitecture.com/" target="_blank" rel="noopener noreferrer">authors’ companion site</a> · <a href="https://www.developertoarchitect.com/books.html" target="_blank" rel="noopener noreferrer">Mark Richards’ edition listing</a> · <a href="https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/" target="_blank" rel="noopener noreferrer">publisher’s 2nd edition</a> · <a href="https://c4model.com/diagrams" target="_blank" rel="noopener noreferrer">C4 diagram definitions</a>. Links need internet; the atlas itself does not.</p>
+        <p class="coverage-note"><strong>Limits:</strong> the supplied second-edition PDF’s chapter text and discussion prompts were reviewed in six parallel reading sections. This is an original visual companion, not a replacement or a certification that every sentence, exercise, or book figure is reproduced. Historical figure labels in supplied schematics are not verified reproductions. Models state their assumptions; numbers are illustrative unless explicitly calculated. External reference links below were not independently revisited in this audit.</p>
+        <p class="coverage-note">Related references: <a href="https://fundamentalsofsoftwarearchitecture.com/" target="_blank" rel="noopener noreferrer">authors’ companion site</a> · <a href="https://www.developertoarchitect.com/books.html" target="_blank" rel="noopener noreferrer">Mark Richards’ edition listing</a> · <a href="https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/" target="_blank" rel="noopener noreferrer">publisher’s 2nd edition</a> · <a href="https://c4model.com/diagrams" target="_blank" rel="noopener noreferrer">C4 diagram definitions</a>. Links need internet; the atlas itself does not.</p>
       </section>
 
       <!-- Book in 1 Minute Panel -->
@@ -1184,7 +1197,7 @@
         </div>
         <div class="themes-grid" id="themes-grid"></div>
         <button type="button" class="btn btn-active diagram-library-entry overview-map-entry" onclick="mindMap.open()">Open the expandable mind map · see how everything connects →</button>
-        <button type="button" class="btn diagram-library-entry" onclick="diagramLibrary.open()">Explore all 31 supplied diagrams · 27 chapters →</button>
+        <button type="button" class="btn diagram-library-entry" data-diagram-total onclick="diagramLibrary.open()">All diagrams →</button>
         <details class="principles">
           <summary>The three laws behind every theme</summary>
         <div class="laws-grid">
@@ -1238,13 +1251,17 @@
           <div class="map-toolbar-group">
             <button type="button" class="btn btn-sm" id="mindmap-overview" onclick="mindMap.overview()">Overview</button>
             <button type="button" class="btn btn-sm" id="mindmap-all" onclick="mindMap.allConcepts()">All concepts</button>
+            <button type="button" class="btn btn-sm" onclick="mindMap.expandAll()">Expand all</button>
+            <button type="button" class="btn btn-sm" onclick="mindMap.overview()">Collapse all</button>
           </div>
           <div class="map-toolbar-group" id="mindmap-zoom-controls">
             <button type="button" class="btn btn-sm" id="mindmap-fit" onclick="mindMap.fit()">Fit map</button>
             <button type="button" class="btn btn-sm" id="mindmap-zoom-out" aria-label="Zoom out mind map" onclick="mindMap.zoom(1/1.25)">−</button>
             <output id="mindmap-zoom" aria-label="Map zoom">100%</output>
             <button type="button" class="btn btn-sm" id="mindmap-zoom-in" aria-label="Zoom in mind map" onclick="mindMap.zoom(1.25)">+</button>
+            <button type="button" class="btn btn-sm" onclick="mindMap.actualSize()">100%</button>
           </div>
+          <button type="button" class="btn btn-sm" id="mindmap-reading-mode" aria-pressed="false" onclick="mindMap.readingMode()">Full-window map</button>
           <div class="map-toolbar-group map-theme-picker">
             <label for="mindmap-theme">Focus</label>
             <select id="mindmap-theme" onchange="mindMap.goToTheme(this.value)"></select>
@@ -1269,7 +1286,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Your complete diagram collection</h2>
-            <p class="library-notice">All 31 supplied diagrams across 27 chapters. Choose one diagram at a time, switch its modes, and inspect its components.</p>
+            <p class="library-notice" id="diagram-library-summary">Choose a diagram, change its inputs or cases, and inspect its components.</p>
           </div>
           <button type="button" class="btn btn-sm" onclick="diagramLibrary.close()">← Back to learning</button>
         </div>
@@ -1295,10 +1312,10 @@
         </div>
         <div id="library-figure"></div>
         <div id="library-empty" class="library-empty" hidden>
-          <p>No diagrams match this search and chapter. Clear the filters to see all 31.</p>
+          <p>No diagrams match this search and chapter. Clear the filters to see the full collection.</p>
           <button type="button" class="btn" onclick="diagramLibrary.clearFilters()">Clear filters</button>
         </div>
-        <p class="library-notice">Integrated from your supplied <em>all_diagrams.html</em>. The actual collection contains 31 diagrams (its original header said 34). Figure citations and chapter labels are retained as supplied, not independently verified against the book.</p>
+        <p class="library-notice">Preserves the 31 supplied schematics and adds original, source-informed learning models. These are not reproductions of the book’s figures.</p>
       </section>
 
       <!-- LEVEL 1: THEME EXPANSION -->
@@ -1343,7 +1360,7 @@
           <p class="library-notice">Select a supplied diagram below. Its component descriptions and alternate views complement the lesson above; supplied figure references are unverified.</p>
           <div id="related-diagram-links" class="related-diagram-links"></div>
           <div id="related-figure"></div>
-          <button type="button" class="btn btn-sm" onclick="diagramLibrary.open()">Browse all 31 diagrams →</button>
+          <button type="button" class="btn btn-sm" data-diagram-total onclick="diagramLibrary.open()">All diagrams →</button>
         </details>
         <details class="lesson-notes">
           <summary>Explain it: concept, example &amp; common mistake</summary>
@@ -1381,6 +1398,7 @@
             <pre class="code-block" id="l3-code"></pre>
           </div>
           <p id="l3-evidence" style="margin:0; font-size:0.9rem; color:var(--on-surface-variant);"></p>
+          <div id="l3-book-topics" hidden></div>
         </section>
 
         <div class="guided-footer">
@@ -2325,6 +2343,462 @@
     GLOSSARY.find(g => g.term === 'Modular Monolith').def = 'One deployed application with encapsulated business modules. It often uses shared storage with explicit ownership, but one physical database is not mandatory.';
     GLOSSARY.find(g => g.term === 'Fitness Function').def = 'An objective assessment of an architectural characteristic. Automated checks allow repeated governance, but a defined fitness assessment can also be manual.';
     GLOSSARY.find(g => g.term === 'Architecture Quantum').def = 'The scope within which deployment and operational characteristics are coupled, considering static dependencies and synchronous dynamic coupling.';
+    const BOOK_LESSONS = [
+      {
+        id: 'c1_6', themeId: 't1', chapter: 1, pages: '8–12', title: 'Architectural Stewardship: Decisions to Feedback',
+        explanation: 'An architectural decision starts a feedback cycle, not a handoff. Communicate the reason, help owners implement the constraint, check for drift, and compare production evidence with the promised quality. Domain knowledge and technical exploration provide alternatives; facilitation makes those alternatives usable by a team.',
+        example: 'Reservations owns the no-double-booking rule. Reporting wants direct table access. A reporting contract can preserve ownership, but its freshness and delivery cost must be checked with both teams.',
+        tradeoff: 'A narrow dependency check protects a boundary. Requiring an architect to approve every local change can instead block delivery. Production monitoring and a fast release pipeline are separate responsibilities: passing a code check does not establish either.',
+        practice: 'Introduce a new reporting requirement. Name the affected owner, one measurable check, and one observation that would justify revisiting the decision.',
+        states: [
+          {label: 'Handoff without feedback', nodes: [['Decision','Protect reservation ownership','core'],['Implementation','Direct table shortcut','bad'],['Production','Rule drift unnoticed','bad']], edges: [[0,1,'handoff'],[1,2,'unobserved change']], takeaway: 'A plausible decision can erode when nobody checks implementation or observes the promised outcome.'},
+          {label: 'Owners and evidence', nodes: [['Decision + owners','Reporting contract agreed','core'],['Dependency check','Shortcut rejected','good'],['Production review','Freshness measured','active']], edges: [[0,1,'enforce invariant'],[1,2,'observe outcome']], takeaway: 'The code check detects a boundary violation; operational evidence separately tests whether the chosen reporting contract is useful.'}
+        ]
+      },
+      {
+        id: 'c1_7', themeId: 't1', chapter: 2, pages: '20–29', title: 'Technology Radar: Evidence Before Adoption',
+        explanation: 'Technical breadth means knowing alternatives exist; selective depth means being able to test their costs. A radar separates techniques, tools, platforms, and languages/frameworks, then records contextual postures such as Assess, Trial, Adopt, and Hold. These are decisions with evidence, not maturity scores.',
+        example: 'A hosted queue begins at Assess. A bounded recovery experiment moves it to Trial for a booking workload. A successful trial does not prove every workload should adopt it. Personal learning priorities and an organization’s production recommendations are different views.',
+        tradeoff: 'Protect a short recurring learning block without turning the radar into novelty chasing. An old failure is evidence, not a permanent veto: recheck its likelihood and impact under current conditions. Conversely, a fashionable technology is not a reason to skip a failure experiment.',
+        practice: 'Place one item in each quadrant. Write one falsifiable experiment, its workload, and the evidence that would leave the item at Assess or move it to Trial. Give every entry a review date.',
+        states: [
+          {label: 'Old incident becomes a veto', nodes: [['Old failure','Different deployment context','muted'],['Current proposal','Rejected without a trial','bad'],['Radar: Hold','No current evidence','bad']], edges: [[0,1,'prior-incidence bias'],[1,2,'unexamined veto']], takeaway: 'Outdated knowledge and over-weighting a remembered incident are different problems; both need current evidence.'},
+          {label: 'Run a bounded experiment', nodes: [['Assess: queue','Recovery hypothesis','core'],['Trial','Restart + backlog test','active'],['Contextual posture','Adopt here; assess elsewhere','good']], edges: [[0,1,'test a risk'],[1,2,'record limits']], takeaway: 'The experiment changes the evidence and adoption posture for this workload, not the learner’s mastery or a universal technology ranking.'}
+        ]
+      },
+      {
+        id: 'c1_8', themeId: 't1', chapter: 2, pages: '33–35', title: 'Stay Hands-On Without Becoming a Bottleneck',
+        explanation: 'Coding keeps architectural assumptions connected to implementation. But an architect’s unpredictable coordination work can interrupt a critical-path task. Choose bounded contributions, distribute ownership of essential code, and use reviews or small experiments when uninterrupted production work is impractical.',
+        example: 'In a five-day iteration, reporting waits for an authorization adapter owned only by the architect. A two-day incident delays both tasks. Giving a developer adapter ownership and having the architect run a noncritical profiling experiment removes that particular bottleneck.',
+        tradeoff: 'Being detached from code weakens feedback; being an indispensable implementer weakens team autonomy. Bug fixes, debt removal, automation, and proof-of-concept work can all be appropriate, but any can become critical. A spike must be labelled and reviewed before it becomes production reference code.',
+        practice: 'Choose a contribution from your backlog, draw its dependents, and specify a handover if an incident interrupts you. Explain what technical evidence you will still gain.',
+        states: [
+          {label: 'Architect owns critical adapter', nodes: [['Architect','Two-day incident','bad'],['Adapter','Unfinished dependency','bad'],['Reporting','Waits for adapter','bad']], edges: [[0,1,'ownership blocks'],[1,2,'critical path']], takeaway: 'The interruption propagates only through dependent work; the example is a dependency trace, not a productivity benchmark.'},
+          {label: 'Developer owns adapter', nodes: [['Developer','Owns adapter delivery','core'],['Reporting','Dependency available','good'],['Architect','Bounded profiling spike','active']], edges: [[0,1,'team-owned dependency']], takeaway: 'Essential delivery no longer waits for this architect’s calendar. Reviews and a bounded experiment retain hands-on feedback.'}
+        ]
+      },
+      {
+        id: 'c2_6', themeId: 't2', chapter: 3, pages: '41–44', title: 'Semantic Cohesion: Should This Module Split?',
+        explanation: 'Cohesion asks why responsibilities belong together. Functional cohesion completes one capability; sequential cohesion feeds one operation into another; communicational cohesion shares inputs or outputs; procedural cohesion depends on order; temporal cohesion groups work done at a similar time; logical cohesion groups superficially similar operations; coincidental cohesion has no meaningful common responsibility.',
+        example: 'Seat selection and capacity enforcement share the no-overbooking invariant. Splitting them can add coordinated calls. Contrast a file containing invoice approval and date formatting: those responsibilities can change independently even if a field-sharing metric looks harmless.',
+        tradeoff: 'A structural metric is a clue, not the boundary decision. LCOM1 examines method pairs, other variants examine field sharing, and this atlas uses a simplified LCOM4 connected-component model. Their scales are not interchangeable; tool handling of method-call edges also matters. A split can improve local cohesion while increasing cross-module coupling.',
+        practice: 'Classify an initialization bundle, a processing chain, and a complete booking capability. For each, identify the invariant and predict the calls added or removed by extraction.',
+        states: [
+          {label: 'Extract unrelated responsibility', nodes: [['Invoice approval','Business invariant','core'],['Date formatting','Independent utility','active'],['Separate changes','No shared invariant','good']], edges: [[0,2,'approval changes'],[1,2,'format changes']], takeaway: 'Separating unrelated responsibilities can remove accidental change coupling.'},
+          {label: 'Split a shared invariant', nodes: [['Seat selection','Requests capacity','active'],['Capacity service','Must coordinate reservation','active'],['Booking invariant','More calls + recovery','bad']], edges: [[0,1,'remote check'],[1,2,'coordinated update']], takeaway: 'A visually cleaner split can distribute the invariant. Compare consistency and recovery costs before adopting the metric-driven boundary.'}
+        ]
+      },
+      {
+        id: 'c2_7', themeId: 't2', chapter: 3, pages: '38–40, 54', title: 'Namespaces, Encapsulation, and Deployment Are Different',
+        explanation: 'A namespace distinguishes names; a module groups behavior; visibility and dependency rules restrict access; a deployment boundary controls release placement. These mechanisms can coincide but solve different problems. Functions can form reusable modules without classes, and separate folders do not establish isolation.',
+        example: 'Reservations.Record and Reporting.Record avoid a naming collision. Moving their implementations into folders still permits forbidden imports. A public reservation API and enforced internal visibility protect access without requiring another process. Two artifacts can still supply the same qualified name: packaging alone does not prove a unique classpath.',
+        tradeoff: 'Names and packaging organize code cheaply, but can hide uncontrolled dependencies. Separate deployment adds transport and operational costs and still does not remove shared-data coupling. Do not rely on a universal class-loader resolution rule when duplicate definitions are present.',
+        practice: 'Classify a directory rename, a visibility restriction, a module API, and a new deployment. Identify which change actually rejects an unauthorized access path.',
+        states: [
+          {label: 'Folders only', nodes: [['Reporting folder','Distinct names','normal'],['Reservation internals','Still importable','bad'],['One deployment','Boundary not enforced','muted']], edges: [[0,1,'forbidden import']], takeaway: 'The names are unambiguous, but the implementation boundary remains open.'},
+          {label: 'Enforced public interface', nodes: [['Reporting module','Uses public contract','normal'],['Reservation API','Checks business invariant','core'],['Hidden implementation','Access rule enforced','good']], edges: [[0,1,'allowed dependency'],[1,2,'internal access']], takeaway: 'Access discipline changes the dependency surface while the deployment can remain unchanged.'}
+        ]
+      },
+      {
+        id: 'c2_8', themeId: 't2', chapter: 3, pages: '49–53', title: 'Connascence: Locality and Degree Change the Cost',
+        explanation: 'Connascence names the agreement elements must preserve. Name, type, meaning, position, and algorithm describe source-level agreements; execution, timing, value, and identity describe runtime coordination. Strength describes the kind of agreement, locality its distance, and degree the number of participants. This vocabulary is not a single numerical coupling score.',
+        example: 'Confirmation before initialization violates execution order. Swapping same-typed arguments violates position. Updating reserved and available counts independently violates a value invariant; using equal values in a different reservation object can still violate required identity. A checksum change on only one side violates an algorithm agreement.',
+        tradeoff: 'A strong agreement can be appropriate inside a cohesive module but expensive across deployments. Source inspection can reveal static agreements without proving a compiler enforces them all. Named constants clarify meaning; duplicating a constant does not guarantee independently deployed participants interpret it identically.',
+        practice: 'Use the nine-form selector in lesson 2.4. For each form, predict a concrete mismatch, then change placement and affected participants. Propose a weaker explicit contract or move implementation detail back inside a cohesive boundary.',
+        states: [
+          {label: 'Local invariant', nodes: [['Reservation module','One owner','core'],['Reserved + available','Atomic local update','good'],['Local callers','Stable public meaning','normal']], edges: [[0,1,'preserve values'],[2,0,'public API']], takeaway: 'Strong internal value coordination can preserve a useful invariant behind one owner.'},
+          {label: 'Distant participants', nodes: [['Reservation service','Writes reserved count','active'],['Capacity service','Writes available count','active'],['More consumers','Need compatible meaning','bad']], edges: [[0,1,'cross-boundary agreement',true],[1,2,'change propagates',true]], takeaway: 'Greater distance and more participants add coordination and failure windows. They do not yield a universal risk score.'}
+        ]
+      }
+    ];
+    BOOK_LESSONS.push(
+      {
+        id: 'c3_8', themeId: 't3', chapter: 4, pages: '55–65', title: 'Quality Vocabulary: Which Failure Are You Preventing?',
+        explanation: 'A feature says what the system does; a characteristic constrains how well it does it. Reliability concerns correct behavior, availability whether the capability can be used, recoverability restoration after failure, and accessibility whether people can use it. Cloud concerns include cost, placement, and managed-service constraints.',
+        example: 'A booking endpoint can be online yet return an incorrect price. A fast page can still be unusable with a keyboard. These failures require different evidence.',
+        tradeoff: 'Operational, structural, cross-cutting, and cloud categories overlap. Specify a scenario and observable response rather than collecting every “-ility” or treating a category as a universal checklist.',
+        practice: 'Select each failure. Name one test that would detect it and one architectural boundary the requirement might change.',
+        states: [
+          {label: 'Online but wrong', nodes: [['Booking API','Responds successfully','good'],['Price calculation','Incorrect total','bad'],['Reliability check','Compare expected result','active']], edges: [[0,1,'domain calculation'],[1,2,'verify correctness']], takeaway: 'Availability alone does not prove correct behavior.'},
+          {label: 'Fast but inaccessible', nodes: [['Browser','Low response time','good'],['Booking form','Keyboard path blocked','bad'],['Accessibility check','Complete booking by keyboard','active']], edges: [[0,1,'interaction'],[1,2,'test the journey']], takeaway: 'Measure the actual user journey, not just a server metric.'},
+          {label: 'Restored in the wrong place', nodes: [['Backup','Data preserved','good'],['Recovery region','Placement rule violated','bad'],['Recovery check','Restore + verify location','active']], edges: [[0,1,'restore'],[1,2,'test both constraints']], takeaway: 'Recoverability, data sovereignty, time, and cost can constrain the same recovery design.'}
+        ]
+      },
+      {
+        id: 'c3_9', themeId: 't3', chapter: 5, pages: '67–79', title: 'Derive and Select the Driving Characteristics',
+        explanation: 'Translate business evidence into quality scenarios. Composite goals such as agility need several capabilities, not one label. Discuss a bounded candidate set, then select an unordered top three; the remaining baseline requirements still apply.',
+        example: 'A sandwich shop needs ordinary ordering plus lunch spikes. Customization becomes a driver only if regional changes justify a separate seam. An optional traffic feed may add a dependency without helping the core ordering goal.',
+        tradeoff: 'The top-three exercise is a facilitation tool, not a universal count or numerical optimization. Prune weakly justified drivers, record uncertainty, and distinguish functional behavior from architecture-driving qualities.',
+        practice: 'Use the priority controls to choose three drivers. Explain the evidence for each, what remains a baseline, and which new requirement would change your selection.',
+        live: 'priorities',
+        states: [
+          {label: 'Select drivers', nodes: [], edges: [], takeaway: 'Priorities are a set, not a ranking. Baseline security and correctness do not disappear when they are not selected.'}
+        ]
+      },
+      {
+        id: 'c3_10', themeId: 't3', chapter: 6, pages: '81–93', title: 'Cyclomatic Complexity: Count Paths, Not Lines',
+        explanation: 'Cyclomatic complexity measures independent control-flow paths in a chosen graph. For one connected graph, CC = E − N + 2. It does not measure whether the business logic is necessary, correct, or easy to understand.',
+        example: 'The one-decision diamond has four edges, four nodes, and one connected component: CC = 2. Add another independent branch and watch the graph and count change.',
+        tradeoff: 'A threshold is a contextual review trigger, not a correctness proof. Extracting a helper changes the counted function’s graph, not necessarily the total system reasoning. Fitness checks also need meaningful assertions and latency, throughput, failure-rate, and deployment measurement contracts.',
+        practice: 'Count edges and nodes before reading the result. Explain why a lower score does not prove a refactoring preserved behavior.',
+        live: 'complexity',
+        states: [{label: 'Change the graph', nodes: [], edges: [], takeaway: 'Each independent decision adds another path in this deliberately simple connected graph.'}]
+      },
+      {
+        id: 'c3_11', themeId: 't3', chapter: 7, pages: '95–106', title: 'A Buffer Changes Waiting, Not Processing Capacity',
+        explanation: 'An architecture quantum scopes operational characteristics using cohesion, deployment, and coupling. Shared implementation dependencies and required synchronous calls can enlarge the effective scope. A durable buffer changes when work can be accepted, but cannot make a slow processor complete faster.',
+        example: 'Accept eight bids per tick and process five. Each tick adds three waiting bids. Stop the processor: acceptance can continue only while the broker remains available and has capacity.',
+        tradeoff: 'Independent deployment and storage, broker durability, backlog limits, and acceptable completion deadlines are assumptions—not consequences of using an asynchronous protocol. Internally cohesive dependencies are different from external implementation coupling.',
+        practice: 'Set arrival above and below capacity, advance time, and explain accepted, completed, and pending work. Identify the limit that would invalidate the design.',
+        live: 'buffer',
+        states: [{label: 'Observe backlog', nodes: [], edges: [], takeaway: 'A queue absorbs a mismatch temporarily. It does not create throughput or satisfy a completion deadline by itself.'}]
+      },
+      {
+        id: 'c4_6', themeId: 't4', chapter: 8, pages: '107–128', title: 'Discover Components from Workflows, Not Entity Names',
+        explanation: 'Identify candidate responsibilities, assign stories, inspect responsibilities and characteristics, then restructure. Workflow, actor, and event views reveal different boundaries. Components are logical first: independent scaling and failure isolation require a suitable physical mapping.',
+        example: 'Bidder capture faces bursty input; auctioneer capture needs continuity. Splitting those input responsibilities can preserve their different requirements without splitting every domain entity into a service.',
+        tradeoff: 'An entity-named component can become a dumping ground. Moving low-stock, supplier, and pricing knowledge into Inventory reduces Order’s dependencies but increases Inventory’s; events redistribute coupling rather than erase it.',
+        practice: 'Assign “accept bid” and “close auction” stories to the diagram. Change the load requirement, refine the boundary, and identify which dependency moved.',
+        states: [
+          {label: 'Entity dumping ground', nodes: [['Auction entity','All stories placed here','bad'],['Bidder + auctioneer','Different capability needs','active'],['One boundary','Load and continuity mixed','bad']], edges: [[1,0,'assign all stories'],[0,2,'coupled requirements']], takeaway: 'A noun does not establish one coherent responsibility.'},
+          {label: 'Responsibilities refined', nodes: [['Bidder capture','Burst handling','active'],['Auctioneer capture','Continuity','core'],['Auction processing','Explicit input contracts','normal']], edges: [[0,2,'accepted bids',true],[1,2,'auction control']], takeaway: 'Refine boundaries around distinct behavior and capability needs; deployment remains a separate decision.'},
+          {label: 'Relocate workflow knowledge', nodes: [['Order','Requests stock change','normal'],['Inventory','Owns low-stock rule','core'],['Supplier + pricing','Inventory-owned reactions','active']], edges: [[0,1,'change stock'],[1,2,'coordinate reactions']], takeaway: 'Order knows less; Inventory knows more. Responsibility relocation changes the dependency graph, not the existence of coupling.'}
+        ]
+      },
+      {
+        id: 'c5_5', themeId: 't5', chapter: 11, pages: '165–180', title: 'Module Seams: Enforce the Actual Dependency',
+        explanation: 'A modular monolith is one deployment with controlled internal responsibilities. Public/internal access rules, module membership, acyclic dependencies, and data ownership test different invariants. Separate packages or artifacts do not enforce those rules automatically.',
+        example: 'Reporting reaches into Reservation internals. A public query contract removes that shortcut. A mediator can relocate coordination, but still depends on participating modules.',
+        tradeoff: 'Shared interfaces and entity libraries can spread change and version conflicts. Local ACID can preserve a shared invariant; independently deployed services introduce different failure and release costs. Evaluate actual changes rather than assuming more isolation is always better.',
+        practice: 'Inject the internal-access path, then select the governed path. Name the precise dependency rule and a data access that a package-cycle check would miss.',
+        states: [
+          {label: 'Internal shortcut', nodes: [['Reporting','Imports private implementation','bad'],['Reservation internals','Contract bypassed','bad'],['Shared entity library','Change reaches both modules','active']], edges: [[0,1,'illegal import',false,true],[1,2,'shared representation']], takeaway: 'Acyclic-looking arrows can still violate encapsulation and data ownership.'},
+          {label: 'Public seam', nodes: [['Reporting','Public query contract','normal'],['Reservation API','Owns invariant','core'],['Private implementation','Dependency check protects it','good']], edges: [[0,1,'allowed call'],[1,2,'internal dependency']], takeaway: 'A narrow executable rule protects the actual seam; naming and packaging alone do not.'},
+          {label: 'Mediator relocates knowledge', nodes: [['Reporting','Asks for a composed result','normal'],['Mediator','Coordinates modules','active'],['Domain APIs','Still participating','core']], edges: [[0,1,'request'],[1,2,'explicit dependencies']], takeaway: 'Coordination becomes visible in the mediator; it has not disappeared.'}
+        ]
+      },
+      {
+        id: 'c5_6', themeId: 't5', chapter: 12, pages: '181–192', title: 'Pipeline: Route a Record, Transform It, Handle Failure',
+        explanation: 'A producer emits a record, a tester chooses whether or where to forward it, a transformer changes it, and a consumer handles the result. A tester is not automatically an aggregation operation. Pipe transport and deployment are separate decisions.',
+        example: 'A duration record follows the duration branch; an uptime record follows a different calculation. An unmatched record terminates unless a new compatible branch is added.',
+        tradeoff: 'New stages are isolated only when payload, ordering, and failure contracts remain compatible. Stateful aggregation needs a state model. A failed sink requires an explicit retry, replay, or discard policy.',
+        practice: 'Choose a record, step through the path, then break its schema or the sink. Explain where forwarding stops and what must be retained for recovery.',
+        live: 'pipeline',
+        states: [
+          {label: '1. Produce', nodes: [], edges: [], takeaway: 'The record enters the pipe; no sink result exists yet.'},
+          {label: '2. Test / route', nodes: [], edges: [], takeaway: 'The tester routes by record type; it does not perform the calculation.'},
+          {label: '3. Transform', nodes: [], edges: [], takeaway: 'Only the selected branch transforms the compatible record.'},
+          {label: '4. Consume', nodes: [], edges: [], takeaway: 'A sink failure is an explicit outcome, not a successful write.'}
+        ]
+      },
+      {
+        id: 'c5_7', themeId: 't5', chapter: 13, pages: '193–208', title: 'Plug-Ins: Lookup Is Not Execution',
+        explanation: 'The core looks up an extension in a registry, then invokes the selected plug-in through a contract. An adapter can translate a foreign contract. Shared data remains governed by its owner; plug-ins may also keep private state.',
+        example: 'A regional rule is found by capability name. A packaged extension requires redeployment; supported dynamic loading has lifecycle rules; a remote extension adds network failure. These are different mechanisms.',
+        tradeoff: 'Dependency-free extensions are a useful simplification, not a law. Transitive/version conflicts, missing plug-ins, core changes, and incompatible contracts require checks. Extension flexibility depends on how useful and stable the core remains.',
+        practice: 'Step from lookup to invocation. Break the contract and identify whether loading, adaptation, or core/data ownership must change.',
+        states: [
+          {label: 'Lookup', nodes: [['Core','Requests regional capability','core'],['Registry','Returns plug-in reference','active'],['Plug-in','Not invoked yet','muted']], edges: [[0,1,'lookup'],[1,0,'reference']], takeaway: 'The registry resolves the extension; it does not own the business execution path.'},
+          {label: 'Invoke selected extension', nodes: [['Core','Owns stable workflow','core'],['Plug-in','Compatible rule executes','good'],['Core-owned data','Access through owner','normal']], edges: [[0,1,'extension contract'],[1,2,'governed access']], takeaway: 'Execution follows the core-to-plug-in contract after lookup.'},
+          {label: 'Adapt a foreign contract', nodes: [['Core','Stable extension port','core'],['Adapter','Translates contract','active'],['Remote plug-in','Network failure possible','normal']], edges: [[0,1,'internal contract'],[1,2,'remote protocol',true]], takeaway: 'An adapter isolates contract differences; it cannot remove remote failure or lifecycle costs.'},
+          {label: 'Incompatible extension', nodes: [['Core','Requires contract v2','core'],['Plug-in v1','Compatibility check fails','bad'],['No execution','Explicit missing capability','bad']], edges: [[0,1,'validate',false,true],[1,2,'reject',false,true]], takeaway: 'Loading a plug-in is not proof that its contract or dependencies are safe.'}
+        ]
+      }
+    );
+    BOOK_LESSONS.push(
+      {
+        id: 'c6_12', themeId: 't6', chapter: 14, pages: '209–226', title: 'Service-Based Data: What Rolls Back, What Spreads?',
+        explanation: 'A coarse service can commit several changes atomically within one transactional resource. An external payment is a separate effect. Shared schema and entity contracts can couple otherwise independent deployments; private ownership narrows some changes but does not remove common dependencies.',
+        example: 'Reservation and stock rows roll back together if one local validation fails. A committed card charge does not disappear when a later database operation fails.',
+        tradeoff: 'A shared database can simplify local transactions but couple schema evolution and availability. Domain-scoped contracts reduce some change reach; compatible common contracts need not force every consumer to redeploy. Gateways and UI composition add their own failure paths.',
+        practice: 'Switch failure scope and schema ownership. Identify the transaction boundary, the compensation required, and which consumers need compatibility checks.',
+        states: [
+          {label: 'One local transaction fails', nodes: [['Coarse service','Reservation + stock changes','core'],['Local database','Validation fails: rollback','bad'],['External systems','No effect requested','muted']], edges: [[0,1,'single transaction']], takeaway: 'Rollback protects the changes in this local transactional resource.'},
+          {label: 'External charge already committed', nodes: [['Payment provider','Charge committed','active'],['Local database','Later write fails','bad'],['Recovery','Explicit refund required','active']], edges: [[0,1,'different resource'],[1,2,'compensate']], takeaway: 'The local rollback does not erase an external charge.'},
+          {label: 'Common schema change', nodes: [['Common contract','Field semantics change','active'],['Orders + reporting','Check both consumers','active'],['Shared database','Availability dependency','core']], edges: [[0,1,'change reach'],[1,2,'shared resource']], takeaway: 'Actual contract dependencies determine change reach; service count alone does not.'},
+          {label: 'Domain-owned contract', nodes: [['Reservation contract','Private field changes','active'],['Reservation service','Local adaptation','core'],['Other domains','Public contract unchanged','good']], edges: [[0,1,'owner changes']], takeaway: 'Private ownership can localize a change while shared availability and public contracts still need governance.'}
+        ]
+      },
+      {
+        id: 'c6_16', themeId: 't6', chapter: 18, pages: '329–357', title: 'Microservice Boundaries: Keep the Invariant Together',
+        explanation: 'Boundaries should follow cohesive behavior, data ownership, and operational needs—not a service-size target. Separate schemas may share a physical database server. A broader bounded context can contain several services, but shared implementation and coordinated changes must be explicit.',
+        example: 'Splitting reservation and capacity across services moves a local invariant into a workflow. A shared entity library can make every private schema change a compatibility discussion.',
+        tradeoff: 'A gateway can handle routing and transport concerns without becoming a business orchestrator. Frontend composition, logs, correlated traces, release automation, and failure tests are evidence for independence. Serverless changes deployment mechanics, not domain boundaries.',
+        practice: 'Move the invariant across the boundary. Name the new failure window, data owner, and release coordination before calling the result independent.',
+        states: [
+          {label: 'Cohesive local invariant', nodes: [['Reservation service','Owns booking + capacity','core'],['Owned schema','One local commit','good'],['Other services','Use public facts','normal']], edges: [[0,1,'atomic local work'],[0,2,'contract',true]], takeaway: 'Keep the invariant local when that fits the domain and operational needs.'},
+          {label: 'Invariant split across services', nodes: [['Reservation','Commits reservation','active'],['Capacity','Updates independently','active'],['Workflow recovery','Reconcile partial completion','bad']], edges: [[0,1,'remote coordination',true],[1,2,'failure window',true]], takeaway: 'Smaller services can add coordination, stale views, and recovery work.'},
+          {label: 'Gateway owns business workflow', nodes: [['Gateway','Routing + domain decisions','bad'],['Domain services','Release through hub','active'],['Operational evidence','Trace shared failure paths','active']], edges: [[0,1,'central business coupling'],[1,2,'verify independence']], takeaway: 'A gateway is not a free substitute for domain ownership or an intentionally designed coordinator.'}
+        ]
+      },
+      {
+        id: 'c6_17', themeId: 't6', chapter: 20, pages: '371–375', title: 'Ports and Adapters: Change Technology, Keep Domain Logic',
+        explanation: 'A port expresses an application’s interaction contract; adapters connect that contract to external technology. Replace an HTTP or SQL adapter with a test adapter while preserving the domain behavior. A service mesh instead governs service transport. The two mechanisms can coexist.',
+        example: 'Run the booking use case with an in-memory repository, then switch to a SQL repository through the same port. The reservation rule stays inside the application.',
+        tradeoff: 'Adapters isolate technology only when domain logic does not leak into them or depend on external representations. A mesh can standardize transport policy and telemetry but does not define schema ownership, business authorization, or correct domain boundaries.',
+        practice: 'Switch adapters and inspect which component changes. Then add the mesh: name one responsibility that moves and one that remains in the application.',
+        states: [
+          {label: 'Test adapters', nodes: [['Test input adapter','Calls application port','active'],['Booking application','Same reservation invariant','core'],['In-memory adapter','Implements storage port','good']], edges: [[0,1,'input port'],[1,2,'output port']], takeaway: 'The test changes the environment, not the core booking rule.'},
+          {label: 'HTTP + SQL adapters', nodes: [['HTTP adapter','Translates request','active'],['Booking application','Same reservation invariant','core'],['SQL adapter','Translates persistence','active']], edges: [[0,1,'input port'],[1,2,'output port']], takeaway: 'External protocols and storage change behind explicit application contracts.'},
+          {label: 'Add transport proxies', nodes: [['Application','Owns business correctness','core'],['Proxy data plane','Transport policy + telemetry','active'],['Remote dependency','Still a failure boundary','normal']], edges: [[0,1,'network call'],[1,2,'transport']], takeaway: 'The mesh changes transport responsibilities, not the domain rule or the ownership of stored data.'}
+        ]
+      },
+      {
+        id: 'c6_18', themeId: 't6', chapter: 20, pages: '379–384', title: 'Domain Brokers: Logical Ownership Is Not Physical Isolation',
+        explanation: 'Domain-broker boundaries organize messaging infrastructure around domains. Topic ownership is not exclusive ownership of a server. Broker processes, discovery, replication, and physical failure domains must be mapped separately from application event processors.',
+        example: 'Overload auction messaging. A single shared broker can affect reporting too; separate domain brokers narrow that path only if their resources and failure domains are genuinely independent.',
+        tradeoff: 'More brokers add discovery, operational ownership, and cross-domain communication costs. Two logical brokers on the same failing cluster still fail together. Measure backlog and dependency paths rather than assuming a diagram proves isolation.',
+        practice: 'Inject broker failure in each topology. Explain which work stops, which can continue, and the shared dependency that defeats isolation.',
+        states: [
+          {label: 'Shared broker fails', nodes: [['Auction producer','Cannot publish','bad'],['Shared broker','Unavailable','bad'],['Reporting producer','Cannot publish','bad']], edges: [[0,1,'publish',true,true],[2,1,'publish',true,true]], takeaway: 'Both domains depend on the same unavailable broker.'},
+          {label: 'Independent domain resources', nodes: [['Auction broker','Unavailable','bad'],['Reporting broker','Available','good'],['Reporting processor','Continues processing','good']], edges: [[1,2,'independent path',true]], takeaway: 'Reporting continues under the stated independent-resource assumption.'},
+          {label: 'Logical split, shared cluster', nodes: [['Auction broker','Logical boundary','active'],['Shared physical cluster','Common outage','bad'],['Reporting broker','Logical boundary','active']], edges: [[0,1,'host dependency',false,true],[2,1,'host dependency',false,true]], takeaway: 'Logical ownership alone does not create an independent failure domain.'}
+        ]
+      },
+      {
+        id: 'c6_19', themeId: 't6', chapter: 20, pages: '375–378', title: 'Workflow Ownership and Transport Are Separate Axes',
+        explanation: 'Synchronous versus asynchronous describes waiting and transfer. Orchestration versus choreography describes workflow ownership. An orchestrator can send asynchronous commands, and distributed participants can still be tightly coupled by business ordering.',
+        example: 'An orchestrator records durable order progress and sends payment work through a queue. Removing the orchestrator distributes progress and recovery responsibilities; it does not remove the workflow.',
+        tradeoff: 'Coordination can improve visibility but create a shared bottleneck. Choreography can decentralize change but make status, ordering, and recovery harder. Reactive mechanisms such as bounded demand and circuit breakers need explicit capacity and failure policies.',
+        practice: 'Choose each combination. Identify who knows the next action, who stores progress, and what happens if a participant or coordinator fails.',
+        states: [
+          {label: 'Synchronous orchestrator', nodes: [['Coordinator','Waits for result','core'],['Payment service','Must respond now','active'],['Order status','Blocked on dependency','active']], edges: [[0,1,'request'],[1,2,'completion required']], takeaway: 'A required synchronous result couples this request’s completion to payment availability.'},
+          {label: 'Asynchronous orchestrator', nodes: [['Durable coordinator','Records pending work','core'],['Command queue','Stores payment command','active'],['Payment service','Completes later','normal']], edges: [[0,1,'command',true],[1,2,'delivery',true]], takeaway: 'The coordinator still owns the workflow even though transfer is asynchronous.'},
+          {label: 'Event choreography', nodes: [['Order service','Publishes accepted fact','core'],['Payment consumer','Owns its reaction','active'],['Workflow status','Requires distributed evidence','active']], edges: [[0,1,'fact',true],[1,2,'report progress',true]], takeaway: 'Removing a coordinator redistributes knowledge and recovery; it does not make the workflow dependency-free.'},
+          {label: 'Compensation fails', nodes: [['Charge','Still committed','bad'],['Refund attempt','Failed; retry pending','bad'],['Durable recovery','Idempotent retry or manual action','active']], edges: [[0,1,'compensate'],[1,2,'retain progress',true]], takeaway: 'Keep the charge visible until compensation succeeds. Do not replay the original charge as a recovery shortcut.'}
+        ]
+      },
+      {
+        id: 'c6_20', themeId: 't6', chapter: 19, pages: '359–370', title: 'Architecture Kata: Change a Constraint, Revisit the Choice',
+        explanation: 'A defensible candidate starts with the few driving characteristics, cohesive boundaries, data needs, and team/platform constraints. Then test the riskiest assumption. The same brief can support different designs when customization, scale, or ownership changes.',
+        example: 'A small sandwich shop can start with one governed deployment. Independently managed customization may justify plug-ins. Auction input streams with different operational needs may justify separate capability boundaries.',
+        tradeoff: 'Cloud cost, egress, release automation, team skill, shared dependencies, and latency can reverse a style tendency. Architecture styles are hypotheses, not winners selected by a star score. Evolve the design instead of preserving a past answer without reanalysis.',
+        practice: 'Select a changed constraint. Give a candidate, its rejected alternative, one costly trade-off, and an experiment that could invalidate your choice.',
+        states: [
+          {label: 'Small team, local transactions', nodes: [['Business','Short delivery window','core'],['Candidate','Governed modular monolith','active'],['Experiment','Check seams + local invariant','good']], edges: [[0,1,'current constraints'],[1,2,'validate risk']], takeaway: 'One deployment is a candidate here, not a prohibition on future distribution.'},
+          {label: 'Independent customization', nodes: [['New constraint','Separate rule lifecycle','active'],['Candidate','Core + plug-in contracts','core'],['Experiment','Loading + compatibility tests','good']], edges: [[0,1,'reassess'],[1,2,'test extension cost']], takeaway: 'A different lifecycle can justify a different seam; it does not automatically require a remote process.'},
+          {label: 'Different operational scopes', nodes: [['Bidder input','Burst handling','active'],['Auctioneer input','Continuity','core'],['Candidate boundaries','Test buffering + ownership','good']], edges: [[0,2,'load evidence'],[1,2,'continuity evidence']], takeaway: 'Different operational needs inform boundaries only when data, deployment, and coupling support them.'}
+        ]
+      }
+    );
+    BOOK_LESSONS.push(
+      {
+        id: 'c7_8', themeId: 't7', chapter: 21, pages: '387–403', title: 'ADR Lifecycle: Preserve Why the Decision Changed',
+        explanation: 'An ADR records context, the decision, consequences, and rationale; compliance and notes can make governance explicit. Gather enough evidence to decide responsibly. Proposed, accepted, and superseded are the authors’ convention, not every tool’s complete status model.',
+        example: 'A proposed broker decision receives review. After acceptance, a new privacy constraint changes the choice. Create a superseding decision with reciprocal links instead of silently rewriting the historical rationale.',
+        tradeoff: 'Delay can preserve options but also create delivery cost. Store and notify according to audience, permissions, and decision scope; a stale copied ADR is not reliable discovery. Technical standards and evidence still need enforcement.',
+        practice: 'Step through review, acceptance, and supersession. State what changed, who must know, and which historical evidence must remain readable.',
+        states: [
+          {label: 'Proposed', nodes: [['Context','Assumptions + alternatives','core'],['Draft decision','Consequences visible','active'],['Reviewers','Affected owners identified','normal']], edges: [[0,1,'rationale'],[1,2,'request review']], takeaway: 'A proposal is not an accepted constraint; expose uncertainty and affected owners.'},
+          {label: 'Accepted', nodes: [['Review evidence','Risks discussed','good'],['Accepted ADR','Chosen constraint recorded','core'],['Implementation','Compliance check required','active']], edges: [[0,1,'commit decision'],[1,2,'communicate + enforce']], takeaway: 'Acceptance commits a choice, not proof that the implementation complies.'},
+          {label: 'New constraint', nodes: [['Privacy requirement','Old assumptions changed','active'],['New ADR','Supersedes accepted choice','core'],['Old ADR','History retained + linked','good']], edges: [[0,1,'reassess'],[1,2,'supersedes']], takeaway: 'Preserve the accepted decision’s history when its substantive choice changes.'},
+          {label: 'Find the decision', nodes: [['Reader','Correct scope + permissions','normal'],['Authoritative ADR','Current status + links','core'],['Notification','Affected teams can discover it','good']], edges: [[0,1,'read source'],[1,2,'notify owners']], takeaway: 'Storage, permissions, and notifications must fit the audience; an unreadable record cannot govern work.'}
+        ]
+      },
+      {
+        id: 'c7_9', themeId: 't7', chapter: 22, pages: '405–422', title: 'Risk: Score Evidence, Then Test the Mitigation',
+        explanation: 'Risk combines impact and likelihood under explicit evidence. The workshop uses independent identification, shared consensus, then mitigation. Its ordinal score prioritizes discussion; it is not a measured failure probability.',
+        example: 'A database outage has high impact. Likelihood depends on actual placement, failover, and operational evidence. Drawing a second database is a proposal, not proof of reduced risk.',
+        tradeoff: 'Independent notes reduce groupthink; consensus still needs evidence. Unknown technology and unknown team capability are different uncertainties. Buffering, cache, authorization, and service validation address different failure paths and can add new risks.',
+        practice: 'Vary impact and likelihood. Reveal independent assessments, choose one mitigation, and name the experiment needed before lowering residual risk.',
+        live: 'risk',
+        states: [
+          {label: 'Individual assessment', nodes: [], edges: [], takeaway: 'Record the evidence independently before seeing the group’s preferred score.'},
+          {label: 'Consensus', nodes: [], edges: [], takeaway: 'Discuss the evidence and uncertainty. Consensus does not convert an ordinal score into a probability.'},
+          {label: 'Propose mitigation', nodes: [], edges: [], takeaway: 'A proposal still needs a failover, load, or authorization test before residual risk can be reassessed.'}
+        ]
+      },
+      {
+        id: 'c7_10', themeId: 't7', chapter: 23, pages: '423–431', title: 'Diagram Meaning: Change the View, Keep the Context',
+        explanation: 'Choose a view for the question: topology for boundaries, interaction for ordering, code structure for implementation, or an enterprise view for broader alignment. Label relationships and declare the legend. C4 containers mean applications or data stores, not necessarily runtime containers.',
+        example: 'A plug-in detail view should retain enough core context to explain its contract. A database arrow should say whether it is a query, write, or asynchronous transfer.',
+        tradeoff: 'Cheap-to-edit diagrams help decisions evolve, but pictures without scope, labels, or ownership invite false assumptions. Line styles are local conventions; dashed does not universally mean asynchronous. Tools, layers, anchored connectors, and readable monochrome views support communication rather than replace semantics.',
+        practice: 'Compare the unlabeled and explicit views. Explain one relationship aloud, then change the question and choose the appropriate level of detail.',
+        states: [
+          {label: 'Ambiguous picture', nodes: [['Box A','Purpose unclear','muted'],['Box B','Purpose unclear','muted'],['Box C','Purpose unclear','muted']], edges: [[0,1],[1,2]], takeaway: 'A line between boxes does not establish ownership, direction of work, or a transport guarantee.'},
+          {label: 'Explicit relationships', nodes: [['Browser','User interaction','normal'],['Booking application','Owns booking behavior','core'],['Reservation database','Owned persistent state','normal']], edges: [[0,1,'HTTPS request'],[1,2,'transactional write']], takeaway: 'Scope, responsibilities, and labelled relationships make the model explainable.'},
+          {label: 'Inspect extension context', nodes: [['Application core','Stable workflow retained','core'],['Extension port','Required contract','active'],['Plug-in adapter','Replaceable implementation','normal']], edges: [[0,1,'invokes'],[1,2,'implemented by']], takeaway: 'Detail is useful when it preserves the surrounding contract and responsibility.'}
+        ]
+      },
+      {
+        id: 'c7_11', themeId: 't7', chapter: 24, pages: '433–452', title: 'Team Guidance: Change Involvement as Evidence Changes',
+        explanation: 'Team capability, domain familiarity, task complexity, scope, and delivery context affect architectural involvement. Guidance should adapt through mentoring, facilitation, delegated decisions, and guardrails—not permanent micromanagement.',
+        example: 'An unfamiliar failure-sensitive change needs coaching and a clear checklist. A team with relevant evidence can own a bounded library decision inside explicit compatibility and policy constraints.',
+        tradeoff: 'More people can increase coordination; unclear ownership diffuses responsibility. Checklists should separate ordered procedures, automated assertions, and manual evidence. Honest sampling, dissent, action owners, and protected focus are more useful than fake monitoring or meetings without decisions.',
+        practice: 'Choose the team situation. Identify who owns the decision, what must be verified, and when the architect should step back or become more involved.',
+        states: [
+          {label: 'Unfamiliar high-risk work', nodes: [['Team','Domain + failure gaps','active'],['Architect','Mentoring + explicit guardrails','core'],['Evidence','Rehearsal + checklist results','good']], edges: [[0,1,'needs support'],[1,2,'transfer capability']], takeaway: 'More involvement should build capability and produce evidence, not create indefinite approval dependence.'},
+          {label: 'Experienced bounded decision', nodes: [['Team','Relevant evidence','good'],['Decision rights','Team owns local choice','core'],['Guardrails','Policy + compatibility checks','active']], edges: [[0,1,'delegate'],[1,2,'verify limits']], takeaway: 'Delegate local decisions when consequences and guardrails are clear.'},
+          {label: 'Coordination warning signs', nodes: [['Meeting','No owner or decision','bad'],['Team members','Assume someone else acts','bad'],['Repair','Name owner + evidence + deadline','active']], edges: [[0,1,'diffused responsibility'],[1,2,'make action explicit']], takeaway: 'Add ownership and useful evidence before adding more meetings or people.'}
+        ]
+      },
+      {
+        id: 'c7_12', themeId: 't7', chapter: 26, pages: '469–485', title: 'Nine Intersections: One Change, Several Consequences',
+        explanation: 'Architecture intersects implementation, engineering practices, operations/DevOps, data, process, enterprise architecture, integration, business, and AI. A local-looking change can affect several promises. Trace those consequences to evidence instead of accepting a generic database or deployment score.',
+        example: 'A local cache speeds reads but duplicates memory across replicas. Increasing replica count can make deployment cost and capacity worse even while one request gets faster.',
+        tradeoff: 'Ownership, access shape, consistency, delivery, external contracts, capacity, and business constraints can reverse a style choice. A diagram is a hypothesis; data replication, independent placement, failover, and user outcomes require actual verification.',
+        practice: 'Inspect each intersection. State the affected promise, a concrete failure, and the evidence needed to check the design.',
+        states: [
+          {label: 'Implementation', nodes: [['Local cache','Faster reads','active'],['Each replica','Duplicated active data','active'],['Capacity check','Memory grows with replicas','core']], edges: [[0,1,'copy state'],[1,2,'measure footprint']], takeaway: 'A local optimization can consume the scaling budget.'},
+          {label: 'Engineering practices', nodes: [['Boundary rule','No internal imports','core'],['Code changes','Convenient shortcut','bad'],['Fitness check','Reject prohibited edge','good']], edges: [[0,1,'governs'],[1,2,'verify']], takeaway: 'A dependency rule needs an executable or otherwise defined assessment.'},
+          {label: 'Operations / DevOps', nodes: [['Two replicas','Availability promise','active'],['Shared zone','Common failure','bad'],['Recovery evidence','Placement + failover test','core']], edges: [[0,1,'hosted together'],[1,2,'test promise']], takeaway: 'Two boxes do not establish two independent failure domains.'},
+          {label: 'Data', nodes: [['Owned capability','Business invariant','core'],['Storage topology','Sharing or isolation','active'],['Data evidence','Ownership + query + recovery','good']], edges: [[0,1,'constrains'],[1,2,'verify workload']], takeaway: 'Choose ownership and workload before choosing a database label.'},
+          {label: 'Process', nodes: [['Independent service','Release promise','core'],['Shared approval pipeline','Coordinated release','bad'],['Delivery evidence','Observe actual release path','active']], edges: [[0,1,'process dependency'],[1,2,'measure']], takeaway: 'An independent deployment unit can still depend on a shared delivery process.'},
+          {label: 'Enterprise architecture', nodes: [['Local candidate','Chosen platform','active'],['Enterprise constraints','Standards + capabilities','core'],['Alignment review','Exceptions + rationale','good']], edges: [[0,1,'check constraints'],[1,2,'record decision']], takeaway: 'Local design must account for organization-wide constraints without confusing standards with universal truth.'},
+          {label: 'Integration', nodes: [['External provider','Contract + capacity limit','active'],['Booking workflow','Required dependency','core'],['Failure evidence','Timeout + contract test','good']], edges: [[0,1,'external call'],[1,2,'test mismatch']], takeaway: 'An external dependency can dominate the promised latency or availability.'},
+          {label: 'Business', nodes: [['New business rule','Immediate confirmation','active'],['Queued workflow','Completion delayed','bad'],['Design revision','Revisit acceptance contract','core']], edges: [[0,1,'changed requirement'],[1,2,'reassess']], takeaway: 'Technical acceptance is not business completion when the requirement changes.'},
+          {label: 'AI', nodes: [['AI provider','Variable quality + latency','active'],['Product boundary','Validate outputs + failures','core'],['Evidence','Task-specific evaluation','good']], edges: [[0,1,'dependency'],[1,2,'verify']], takeaway: 'AI introduces a dependency and evaluation boundary; architecture still owns the promises.'}
+        ]
+      },
+      {
+        id: 'c7_13', themeId: 't7', chapter: 27, pages: '487–496', title: 'Shared Library or Shared Service? Revisit the Context',
+        explanation: 'The authors’ laws emphasize trade-offs, rationale, and spectra rather than binaries. Shared behavior can be distributed as a versioned library or called as a service; each creates different change, language, operational, and availability dependencies.',
+        example: 'Stable shared validation can suit a library. Fast-changing centrally owned behavior used across languages may favor a service. A remote service adds latency and outage exposure; compiled code alone does not prove runtime correctness.',
+        tradeoff: 'Hybrid choices must still preserve required invariants. Vary topology, waiting, coordination, and ownership independently. Context changes and each application requires renewed analysis: you cannot perform trade-off analysis just once.',
+        practice: 'Choose an option under one context, then change volatility, languages, or failure sensitivity. Explain why the old rationale still holds or needs supersession.',
+        states: [
+          {label: 'Stable versioned library', nodes: [['Shared library','Versioned local behavior','core'],['Consumers','Control their upgrades','active'],['Cost','Version drift + rollout','active']], edges: [[0,1,'compiled dependency'],[1,2,'coordinate changes']], takeaway: 'Local calls avoid a runtime service dependency but keep distribution and compatibility costs.'},
+          {label: 'Centrally owned service', nodes: [['Shared service','Central behavior update','core'],['Consumers','Remote contract','active'],['Cost','Latency + service outage','bad']], edges: [[1,0,'network dependency'],[0,2,'operational burden']], takeaway: 'Central change can reduce code distribution while adding runtime coupling.'},
+          {label: 'Context changes', nodes: [['New constraint','Different languages or volatility','active'],['Old rationale','Recheck assumptions','core'],['New decision','Record trade-offs again','good']], edges: [[0,1,'new evidence'],[1,2,'revisit']], takeaway: 'A previously sound choice is not a permanent architectural truth.'}
+        ]
+      },
+      {
+        id: 'c7_14', themeId: 't7', chapter: 26, pages: '402–403, 484–485', title: 'AI Suggestions Are Hypotheses, Not Architecture Evidence',
+        explanation: 'Separate AI used inside the product from AI assisting an architect. Product use needs provider, quality, latency, cost, and failure contracts. Architectural assistance needs supplied context, evidence checking, confidentiality controls, and accountable decisions.',
+        example: 'An assistant proposes replicas as an availability fix. Inspect placement and failover: both replicas may share one failure domain. A plausible answer is not the recovery experiment.',
+        tradeoff: 'The book’s AI observations reflect early-2025 experiments, not verified claims about current models. Do not send private architecture or book content to an external service without permission. Task-specific evaluation and human accountability remain necessary.',
+        practice: 'Find the missing evidence in the proposal. Name the test that could reject it and distinguish a product dependency from an advisory tool.',
+        states: [
+          {label: 'Plausible suggestion', nodes: [['Assistant output','“Add two replicas”','active'],['Unstated placement','Both in one zone','bad'],['Availability claim','Not demonstrated','bad']], edges: [[0,1,'missing context'],[1,2,'unverified promise']], takeaway: 'A convincing explanation can still omit the mechanism needed for the promised outcome.'},
+          {label: 'Test the hypothesis', nodes: [['Architecture context','Placement + data contract','core'],['Recovery experiment','Fail a zone + observe','active'],['Accountable decision','Record actual evidence','good']], edges: [[0,1,'define test'],[1,2,'verify result']], takeaway: 'Use the suggestion to form a testable hypothesis, then decide from observed evidence.'}
+        ]
+      }
+    );
+    BOOK_LESSONS.push(
+      {
+        id: 'c6_13', themeId: 't6', chapter: 15, pages: '227–249', title: 'Event Flow: Validate Before Publishing a Fact',
+        explanation: 'A command requests work; a fact describes something that happened. Validate submitted input before publishing an accepted fact. Payload choices trade event-time context against lookup cost, transfer volume, privacy, and schema evolution.',
+        example: 'PlaceBid is input to Bid Capture. Only a valid, committed bid produces BidPlaced. An ID-only consumer may read newer state; a full snapshot carries event-time data but more contract and privacy responsibility.',
+        tradeoff: 'Independent subscribers can reduce producer wiring without eliminating semantic coupling. Grouping or splitting events changes consumer wakeups and context. Feedback edges need causal IDs and loop prevention. Shared data or synchronous lookups can reintroduce runtime coupling.',
+        practice: 'Compare rejected input, an accepted fact, and the two payloads. Identify what truly happened, which reads occur, and one accidental feedback loop.',
+        states: [
+          {label: 'Input requests work', nodes: [['Bidder','PlaceBid request','normal'],['Bid Capture','Validation not complete','active'],['Subscribers','No accepted fact yet','muted']], edges: [[0,1,'command']], takeaway: 'Submitted input is not proof that a bid was accepted.'},
+          {label: 'Reject invalid bid', nodes: [['Bid Capture','Validation fails','bad'],['Bidder','Explicit rejection','bad'],['Subscribers','No BidPlaced event','muted']], edges: [[0,1,'reject']], takeaway: 'Do not publish an accepted fact for failed validation.'},
+          {label: 'Commit, then publish fact', nodes: [['Bid Capture','Accepted state committed','core'],['BidPlaced','Describes accepted bid','active'],['Subscribers','Independent reactions','good']], edges: [[0,1,'derived fact',true],[1,2,'subscription',true]], takeaway: 'Consumers react to the accepted fact. Commit-to-publication coordination still requires a durable design.'},
+          {label: 'ID-only payload', nodes: [['Event','Bid ID only','active'],['Consumer lookup','Reads current bid state','normal'],['Result','May differ from event time','active']], edges: [[0,1,'lookup required'],[1,2,'newer state']], takeaway: 'An ID-only message saves payload but adds a lookup and a freshness assumption.'},
+          {label: 'Event-time snapshot', nodes: [['Event payload','Accepted bid at event time','active'],['Consumer','No lookup for carried fields','good'],['Contract','Size + privacy + versioning','active']], edges: [[0,1,'context carried',true],[1,2,'new responsibilities']], takeaway: 'A snapshot carries context; it can still be stale by delivery time and exposes more fields.'},
+          {label: 'Accidental feedback', nodes: [['BidPlaced','Accepted fact','active'],['Subscriber','Resubmits as new input','bad'],['Bid Capture','Repeated causal loop','bad']], edges: [[0,1,'consume',true],[1,2,'feedback',true,true],[2,0,'republish',true,true]], takeaway: 'Trace causal IDs and distinguish new business work from re-emitted notifications.'}
+        ]
+      },
+      {
+        id: 'c6_14', themeId: 't6', chapter: 15, pages: '249–268', title: 'Crash After Commit: Why the Same Event Arrives Twice',
+        explanation: 'A broker delivery, a local commit, and an acknowledgment are separate boundaries. A consumer can commit and crash before acknowledging. Redelivery is then legitimate. Deduplication must be stored atomically with the local effect, not merely kept in process memory.',
+        example: 'Event e7 increments a local balance by 100. Crash after the commit, restart, and receive e7 again. Toggle idempotency to see whether the balance becomes 100 or 200.',
+        tradeoff: 'This trace assumes a durable available broker and a local transaction containing the effect and deduplication marker. Producer publication, external side effects, per-key ordering, bounded retries, dead letters, and human repair need their own contracts. Compensation is a new action, not global rollback.',
+        practice: 'Step through the crash window. Predict balance and broker state before redelivery, then explain why an ACK must follow durable work.',
+        live: 'eventRecovery',
+        states: [
+          {label: '1. Queued', nodes: [], edges: [], takeaway: 'The broker has pending work; no local effect has committed.'},
+          {label: '2. Delivered', nodes: [], edges: [], takeaway: 'Delivery alone does not prove durable business completion.'},
+          {label: '3. Local commit', nodes: [], edges: [], takeaway: 'The effect is committed, but the broker still has no acknowledgment.'},
+          {label: '4. Crash before ACK', nodes: [], edges: [], takeaway: 'The committed effect survives the process crash; the unacknowledged delivery can return.'},
+          {label: '5. Redelivery', nodes: [], edges: [], takeaway: 'The same event ID arrives again. A durable idempotency check prevents repeating this local effect.'},
+          {label: '6. Acknowledge', nodes: [], edges: [], takeaway: 'Acknowledgment finishes broker delivery tracking; it does not retroactively make every system boundary atomic.'}
+        ]
+      },
+      {
+        id: 'c6_15', themeId: 't6', chapter: 16, pages: '283–314', title: 'Space-Based State: Replication, Persistence, and Recovery',
+        explanation: 'Processing units keep active data in a grid. Replication, asynchronous persistence, and hydration are distinct state transfers. A data pump publishes changes, a writer transforms and commits them, and a reader/reverse pump rebuilds active state. New capacity is usable only after readiness conditions hold.',
+        example: 'Reserve the last seat in Unit A. Unit B can lag while the database is also stale. Fail the writer, lose all peers, and inspect why a cold reload must reconcile pending mutations before admitting reservations.',
+        tradeoff: 'Grid topology is not concurrency control. Two stale writers can allocate the same seat and later converge on equal values. Authoritative ownership or an atomic reservation protects the invariant. Replicated, remote, and near caches have different memory, freshness, and availability costs; SQL is an example backing store, not the definition of the style.',
+        practice: 'Step replication separately from persistence. Toggle writer failure and reservation ownership, then state when recovery can safely declare readiness.',
+        live: 'space',
+        states: [
+          {label: '1. Initial state', nodes: [], edges: [], takeaway: 'Replicas and backing store agree before this request.'},
+          {label: '2. Reserve in A', nodes: [], edges: [], takeaway: 'A local acknowledgment is not proof that another replica or the backing store has the change.'},
+          {label: '3. Replicate', nodes: [], edges: [], takeaway: 'Replica convergence and backing-store durability are separate observations.'},
+          {label: '4. Persist or fail', nodes: [], edges: [], takeaway: 'An asynchronous writer can lag or fail; pending mutations must remain recoverable.'},
+          {label: '5. Cold reload', nodes: [], edges: [], takeaway: 'A stale backing-store snapshot alone is not a safe recovery barrier.'},
+          {label: '6. Reconcile and admit', nodes: [], edges: [], takeaway: 'Reconcile durable pending writes and complete hydration before accepting new work.'},
+          {label: 'Collision counterexample', nodes: [], edges: [], takeaway: 'Equal replica values do not prove the no-double-allocation invariant was preserved.'}
+        ]
+      },
+      {
+        id: 'c6_21', themeId: 't6', chapter: 15, pages: '256–258, 278–279', title: 'Asynchronous Request-Reply: Match the Right Response',
+        explanation: 'Request-reply over messaging still needs an owner, correlation, and a deadline. Replies can arrive out of order. Temporary reply destinations or correlation identifiers solve routing under explicit lifecycle rules; neither makes accepted work already complete.',
+        example: 'Clients A and B send requests r7 and r8. Deliver replies in reverse order. Without correlation, arrival order is not sufficient evidence for assigning responses.',
+        tradeoff: 'A caller can time out while the responder continues and later succeeds. Late replies need an orphan/expiry policy; retrying a request can repeat side effects unless its contract is idempotent. A reply channel adds operational and lifecycle costs.',
+        practice: 'Reverse reply order, remove correlation, and step past the deadline. Explain which response belongs to each caller and what remains unknown.',
+        live: 'requestReply',
+        states: [
+          {label: '1. Requests sent', nodes: [], edges: [], takeaway: 'The requests are accepted for processing; responses do not exist yet.'},
+          {label: '2. Replies arrive', nodes: [], edges: [], takeaway: 'Arrival order need not match request order.'},
+          {label: '3. Route by correlation', nodes: [], edges: [], takeaway: 'Match identifiers or owned reply destinations, not positions in an arrival list.'},
+          {label: '4. Deadline exceeded', nodes: [], edges: [], takeaway: 'A late response does not erase a timeout or prove the business operation never completed.'}
+        ]
+      }
+    );
+    BOOK_LESSONS.forEach(c => {
+      c.code = c.id.slice(1).replace('_', '.');
+      c.cite = `Ch. ${c.chapter} · pp. ${c.pages}`;
+      c.sourceReviewed = true;
+      c.figType = 'bookReview';
+      c.figTitle = c.title;
+      c.figCaption = 'Change a case or step forward. Select a box to inspect its state.';
+      c.caseExample = c.example;
+      c.misconception = 'Treating the illustrated choice as a guarantee, or ignoring the assumptions and costs that make it useful.';
+      c.significance = c.practice;
+      c.deeperNuance = c.tradeoff;
+      c.deeperCode = '';
+      c.deeperEvidence = `Source checked: Richards & Ford, second edition (2025), ${c.cite}. Original examples and diagrams; not a reproduction of book figures.`;
+      CONCEPTS.push(c);
+    });
+    CONCEPTS.sort((a, b) => Number(a.themeId.slice(1)) - Number(b.themeId.slice(1)) || Number(a.code.split('.')[1]) - Number(b.code.split('.')[1]));
+    const BOOK_REVIEW = [];
+    const CHECKED_REFERENCES = {
+      c1_1: [1, '1–13'], c1_2: [2, '20–24'], c1_3: [2, '30–33'], c1_4: [2, '33'],
+      c1_5: [2, '17–20'], c2_1: [3, '37–40'], c2_2: [3, '41–44'], c2_3: [3, '44–48'],
+      c2_4: [3, '49–53'], c2_5: [3, '44–46'], c3_1: [4,'55–65'], c3_2: [5,'67–79'],
+      c3_3: [6,'81–93'], c3_4: [7,'95–106'], c3_5: [4,'55–65'], c3_6: [4,'55–65'],
+      c3_7: [6,'81–86'], c4_1: [8,'107–121'], c4_2: [8,'121–125'], c4_3: [9,'139–143'],
+      c4_4: [9,'142–151'], c4_5: [9,'143–151'], c5_1: [10,'153–164'], c5_2: [11,'165–180'],
+      c5_3: [12,'181–192'], c5_4: [13,'193–208'], c6_1: [14,'209–226'], c6_4: [18,'329–357'],
+      c6_5: [17,'315–328'], c6_6: [19,'359–370'], c6_7: [18,'345–347'], c6_8: [20,'378–379'],
+      c6_10: [20,'371–375'], c7_1: [21,'387–403'], c7_2: [22,'405–422'], c7_3: [23,'423–431'],
+      c7_4: [25,'457–465'], c7_6: [26,'469–485']
+    };
+    Object.entries(CHECKED_REFERENCES).forEach(([id, [chapter, pages]]) => {
+      amend(id, {cite: `Ch. ${chapter} · pp. ${pages}`, sourceReviewed: true,
+        deeperEvidence: `Chapter and printed-page range checked against the supplied second-edition PDF: Ch. ${chapter}, pp. ${pages}. Original teaching model; historical figure labels are not a certification of copied book figures.`});
+    });
+    amend('c1_3', {explanation: 'Compare routing, subscriber independence, privacy, contract evolution, and backlog observability in the actual broker topology. In the pictured per-consumer queue design, another consumer changes producer wiring; the pictured topic design permits subscription without that change. Brokers can also route published messages into independent subscriber queues, so queues and publish/subscribe are not mutually exclusive.',
+      deeperNuance: 'Channel authorization and broker policy determine privacy; monitoring depends on available backlog, lag, and consumer-group metrics. A topic does not guarantee safe contracts or superior extensibility in every topology.'});
+    amend('c1_4', {explanation: 'Business pressure identifies quality targets, not a mandatory style. For a flash sale, inspect spike shape, available capacity, provisioning delay, data contention, and acceptable completion delay before selecting scaling or queue policies. A sufficiently provisioned monolith may still be a useful candidate.'});
+    amend('c2_1', {explanation: 'Modularity concerns cohesive, controlled boundaries. Granularity is the size or scope of the units chosen, including logical modules and deployed services; deployment is a separate axis. The slider shows three illustrative scenarios, not validated percentages of architectural quality.'});
+    amend('c2_3', {deeperNuance: 'State the counted population. Abstractness is undefined for an empty population; instability is undefined when Ca + Ce is zero, and then D is undefined too. D = |A + I − 1| is a normalized deviation, not the signed expression or the geometric perpendicular distance. A graph position suggests investigation, not proven breakage or unused code.'});
+    amend('c2_4', {explanation: 'Connascence is a vocabulary for required agreements and change coupling. Inspect strength, locality, and degree separately. The nine forms describe what must remain compatible, not a numerical coupling score; stronger coordination may be useful inside one cohesive module and costly across deployments.'});
+    amend('c1_5', {explanation: 'Architecture significance depends on strategic horizon, reversal effort, and important trade-offs—not only team count. A one-team data choice can change a system invariant; routine cross-team coordination need not be architectural. Include affected owners and ask what evidence makes the decision responsible.'});
+    amend('c2_3', {deeperCode: '', caseExample: 'A widely used concrete utility can be costly to change. Its graph position suggests inspecting caller assumptions; it does not prove every change breaks callers.'});
+    amend('c2_4', {significance: 'Inspect strength, locality, and degree separately. Keep necessary strong agreements cohesive; assess the coordination cost when they cross boundaries.'});
+    amend('c3_1', {significance: 'Separate baseline requirements from the few qualities driving structural trade-offs. The discussion limit is a facilitation choice, not a universal architectural maximum.'});
+    amend('c3_2', {deeperNuance: 'Select an unordered top-three set with evidence, not a forced ranking. Keep other candidates and baseline requirements visible. Plug-in lifecycle and isolation depend on contracts, loading, packaging, and process boundaries.'});
+    amend('c3_3', {deeperNuance: 'A fitness assessment needs a defined characteristic and objective evidence. Individual-characteristic and combined-characteristic assessments are different from small-unit and end-to-end tests. Triggered checks and continuous monitors cover different drift paths; automation does not remove the need for meaningful assertions.'});
+    amend('c3_4', {explanation: 'An architecture quantum scopes characteristics through high functional cohesion, independent deployment, and low external implementation coupling. Inspect shared static dependencies and required synchronous communication. A queue can change request-time waiting without proving independent deployment, storage, durability, or completion guarantees.'});
+    amend('c4_1', {explanation: 'Identify candidate components, assign stories, analyze responsibilities, analyze characteristics, then restructure. Workflow, actor, and event views reveal candidates; the first boundaries are not permanent. Logical organization alone does not guarantee independent scaling, deployment, or failure isolation.'});
+    amend('c5_1', {explanation: 'A closed layer cannot be bypassed by callers above it. In this source-informed example Business remains closed; Services below Business can be open, allowing Business to call Persistence directly. Presentation still cannot bypass Business.',
+      deeperNuance: 'Measure useful validation, authorization, allocation, and latency before calling a traversal a sinkhole. Pass-through percentages are heuristics. Contract stability and access rules—not arrow direction alone—protect layer isolation.'});
+    amend('c5_4', {explanation: 'A microkernel separates a stable core from extensions behind contracts. The registry resolves a plug-in; execution then follows the core-to-selected-plug-in interface. Loading, adapters, private data, shared-data ownership, and transitive dependencies need explicit governance.'});
+    amend('c6_5', {explanation: 'This lesson examines the book’s orchestration-driven SOA variant, not every SOA implementation. Business, enterprise, application, and infrastructure service categories form a reuse-oriented hierarchy. Central coordination and shared contracts can help integration while increasing semantic and change coupling.'});
+    amend('c7_1', {deeperNuance: 'Preserve context, decisions, consequences, rationale, compliance, and notes. An accepted choice changes through a linked superseding decision, not hidden history edits. AI observations in the book reflect early-2025 experiments; suggestions still require context, confidentiality controls, and evidence.'});
+    THEMES[5].pages = 'pp. 209–384';
+    THEMES[6].pages = 'pp. 387–496';
+    THEMES[1].quiz[1].exp = 'Static agreements can be inspected in source; runtime coordination requires tracing execution. Strength, locality, and degree still matter (Ch. 3, pp. 49–53; Figure 3-5 appears on p. 52).';
+    GLOSSARY.find(g => g.term === 'Architecture Quantum').def = 'A scope of characteristics considering functional cohesion, independent deployment, external implementation coupling, and required synchronous communication. Protocol choice alone does not establish its boundary.';
+    THEMES[0].quiz[1] = {
+      q: 'In the illustrated topology, which change lets Bid History receive events without changing the producer’s destinations?',
+      opts: ['Add a topic subscription', 'Assume topics deliver with zero latency', 'Assume queues cannot carry JSON'],
+      ans: 0, exp: 'Subscription avoids a producer wiring change in this particular example (Ch. 2, pp. 30–33). Exchanges can route publications to subscriber queues too; actual topology and broker capabilities matter.'
+    };
     const STORAGE_KEY = 'software-architecture-visual-atlas-v1';
 
     // App State
@@ -2336,6 +2810,8 @@
       view: 'learn',
       diagramId: 'ch1-4d',
       suppliedFigures: { modes: {}, selected: {} },
+      bookModes: {},
+      drivingCharacteristics: ['Performance', 'Availability', 'Elasticity'],
       mindMapExpanded: [],
       mode: `guided`, // 'guided' | 'free'
       deeperOpen: false,
@@ -2391,7 +2867,10 @@
         migrated: 1,
         teamInteraction: 'service',
         separateZones: false,
-        growthStep: 0
+        growthStep: 0,
+        ccBranches: 1, arrivalRate: 8, processingRate: 5, bufferTicks: 1,
+        pipelineRecord: 'duration', pipelineSinkFailed: false,
+        eventDedupe: true, riskImpact: 3, riskLikelihood: 2, soaCategory: 0
       }
     };
 
@@ -2686,7 +3165,7 @@
     function renderLevel2And3(c) {
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setTxt(`l2-citation`, c.cite === 'Added conceptual lesson' ? c.cite : `Guide reference: ${c.cite}`);
-      document.getElementById('l2-citation').title = 'Original guide references are retained for orientation and have not been independently checked against the book.';
+      document.getElementById('l2-citation').title = c.sourceReviewed ? 'Chapter and printed-page range checked against the supplied second-edition PDF. The diagram is an original teaching model.' : 'Original guide references are retained for orientation and have not been independently checked against the book.';
       setTxt(`l2-concept-code`, c.code);
       setTxt(`l2-title`, c.title);
       setTxt(`l2-explanation`, c.explanation);
@@ -2697,7 +3176,10 @@
       setTxt(`l2-misconception`, c.misconception);
       setTxt(`l2-significance`, c.significance);
       setTxt(`l3-nuance`, c.deeperNuance);
-      setTxt(`l3-evidence`, c.cite === 'Added conceptual lesson' ? c.deeperEvidence : `Reference retained from supplied guide; not independently verified: ${c.deeperEvidence}`);
+      setTxt(`l3-evidence`, c.sourceReviewed ? c.deeperEvidence : c.cite === 'Added conceptual lesson' ? c.deeperEvidence : `Reference retained from supplied guide; not independently verified: ${c.deeperEvidence}`);
+      const topicNotes = document.getElementById('l3-book-topics');
+      topicNotes.hidden = !c.bookTopics?.length;
+      topicNotes.innerHTML = (c.bookTopics || []).map(topic => `<details class="book-topic"><summary>${escapeHTML(topic.title)}</summary><p>${escapeHTML(topic.explanation)}</p>${topic.example ? `<p><strong>Worked example.</strong> ${escapeHTML(topic.example)}</p>` : ''}<p><strong>Trade-off / failure.</strong> ${escapeHTML(topic.tradeoff)}</p><p><strong>Try it.</strong> ${escapeHTML(topic.practice)}</p><small>${escapeHTML(topic.source)}</small></details>`).join('');
       const prediction = document.getElementById('prediction');
       prediction.open = false;
       setTxt('prediction-question', c.question || `Predict: ${PREDICTIONS[c.figType]?.[0] || 'what changes when you change the highlighted decision?'}`);
@@ -2814,7 +3296,8 @@
       appState.sim[key] = val;
       if (key === 'sagaFail') appState.sim.sagaStep = 0;
       if (key === 'riskPhase' && val !== 3) appState.sim.riskMitigated = false;
-      renderInteractiveFigure(getConcept(appState.currentConceptId).figType);
+      if (appState.view === 'diagrams') diagramLibrary.refresh();
+      else renderInteractiveFigure(getConcept(appState.currentConceptId).figType);
       persistState();
     }
 
@@ -2833,7 +3316,13 @@
       const el = document.createElement('div');
       const s = appState.sim;
 
-      if (EXTRA_LESSONS.some(c => c.figType === type)) {
+      if (type === 'bookReview') {
+        const concept = getConcept(appState.currentConceptId);
+        el.innerHTML = bookControls(concept) + bookDiagram(concept, appState.bookModes[concept.id] || 0);
+        enableDiagramTracing(el);
+        commitFigure(target, el, `${type}/${concept.id}`);
+        return;
+      } else if (EXTRA_LESSONS.some(c => c.figType === type)) {
         el.innerHTML = additionalControls(type);
       } else if (type === `dimensions`) {
         const dims = [
@@ -2998,7 +3487,7 @@
         const A = Number(s.mainA);
         const I = Number(s.mainI);
         const D = Math.abs(A + I - 1);
-        const zone = D <= 0.25 ? `On Main Sequence (Balanced)` : (A + I < 1 ? `Zone of Pain (Rigid Concrete)` : `Zone of Uselessness (Over-Abstracted)`);
+        const zone = D <= 0.25 ? `Within illustrative D ≤ 0.25 band` : (A + I < 1 ? `Investigate concrete-code rigidity` : `Investigate unused abstraction`);
         const px = 60 + I * 260;
         const py = 200 - A * 170;
         el.innerHTML = `
@@ -3302,7 +3791,12 @@
         `;
       }
       const visual = teachingDiagram(type);
-      if (visual) el.insertAdjacentHTML('beforeend', visual);
+      if (visual) {
+        let controls = [...el.querySelectorAll('.sim-controls')];
+        if (!controls.length && el.firstElementChild?.querySelector('button,input')) controls = [el.firstElementChild];
+        el.replaceChildren(...controls);
+        el.insertAdjacentHTML('beforeend', visual);
+      }
       el.querySelectorAll('svg').forEach(svg => {
         if (!svg.parentElement.classList.contains('diagram-scroll')) {
           const wrap = document.createElement('div');
@@ -3324,7 +3818,46 @@
           }
         }
       });
+      enableDiagramTracing(el);
       commitFigure(target, el, type);
+    }
+    function enableDiagramTracing(container) {
+      let enabled = 0;
+      container.querySelectorAll('svg g').forEach(node => {
+        const rect = node.querySelector(':scope > rect');
+        if (!rect || node.getAttribute('role') === 'button') return;
+        const name = [...node.querySelectorAll(':scope > text')].map(text => text.textContent).join(' ');
+        if (!name) return;
+        node.setAttribute('role', 'button');
+        node.setAttribute('tabindex', '0');
+        node.setAttribute('aria-label', `Inspect ${name}`);
+        node.ownerSVGElement.setAttribute('role', 'group');
+        const existingClick = node.hasAttribute('onclick');
+        if (!existingClick) node.addEventListener('click', event => {
+          event.stopPropagation();
+          const svg = node.ownerSVGElement;
+          svg.querySelectorAll('.is-traced').forEach(item => item.classList.remove('is-traced'));
+          node.classList.add('is-traced');
+          const x = Number(rect.getAttribute('x')), y = Number(rect.getAttribute('y'));
+          const w = Number(rect.getAttribute('width')), h = Number(rect.getAttribute('height'));
+          const touches = point => { const [px,py] = point.split(',').map(Number); return px >= x-3 && px <= x+w+3 && py >= y-3 && py <= y+h+3; };
+          svg.querySelectorAll('[data-edge-from]').forEach(path => {
+            if (touches(path.dataset.edgeFrom) || touches(path.dataset.edgeTo)) path.classList.add('is-traced');
+          });
+          document.getElementById('l2-fig-interactive').querySelector('.diagram-inspection').textContent = `${name}. Highlighted arrows show its directly drawn connections. Change the controls to test a different state.`;
+        });
+        node.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); node.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+        });
+        enabled++;
+      });
+      if (enabled) {
+        const detail = document.createElement('p');
+        detail.className = 'diagram-inspection';
+        detail.setAttribute('role','status');
+        detail.textContent = 'Select a box to inspect its state and highlight its connections.';
+        container.append(detail);
+      }
     }
 
     const THEME_PROMPTS = {
@@ -3471,6 +4004,7 @@
     function syncDepth() {
       const libraryOpen = appState.view === 'diagrams';
       const mapOpen = appState.view === 'mindmap';
+      if (!mapOpen && document.body.classList.contains('map-reading-mode')) mindMap.readingMode(false);
       const visualView = libraryOpen || mapOpen;
       document.querySelector('.app-shell').dataset.view = appState.view;
       document.querySelector('.app-shell').dataset.depth = String(appState.depth);
@@ -3587,7 +4121,7 @@
       return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fills[kind]}" stroke="${strokes[kind]}" stroke-width="1.5"/>${lines.map((t, i) => `<text x="${x + w / 2}" y="${ty + i * 18}" text-anchor="middle" fill="${kind === 'core' ? '#faf9f5' : 'var(--on-surface)'}" font-size="14" font-family="var(--font-body)" font-weight="600">${escapeHTML(t)}</text>`).join('')}${sub ? `<text x="${x + w / 2}" y="${y + h - 12}" text-anchor="middle" fill="${kind === 'core' ? '#faf9f5' : 'var(--on-surface-variant)'}" font-size="11" font-family="var(--font-body)">${escapeHTML(sub)}</text>` : ''}</g>`;
     }
     function edge(x1, y1, x2, y2, text = '', async = false, bad = false) {
-      return `<path d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${bad ? 'var(--error)' : 'var(--secondary)'}" stroke-width="2" ${async ? 'stroke-dasharray="6 5"' : ''} marker-end="url(#atlas-arrow${bad ? '-bad' : ''})"/>${text ? label((x1 + x2) / 2, (y1 + y2) / 2 - 9, text, 'text-anchor="middle" style="font-size:11px;paint-order:stroke;stroke:#fffefa;stroke-width:5px;"') : ''}`;
+      return `<path data-edge-from="${x1},${y1}" data-edge-to="${x2},${y2}" d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${bad ? 'var(--error)' : 'var(--secondary)'}" stroke-width="2" ${async ? 'stroke-dasharray="6 5"' : ''} marker-end="url(#atlas-arrow${bad ? '-bad' : ''})"/>${text ? label((x1 + x2) / 2, (y1 + y2) / 2 - 9, text, 'text-anchor="middle" style="font-size:11px;paint-order:stroke;stroke:#fffefa;stroke-width:5px;"') : ''}`;
     }
     function boundary(x, y, w, h, text, color = 'var(--outline-variant)') {
       return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 5"/>${label(x + 12, y + 22, text, 'style="font-size:12px;fill:var(--on-surface-variant);"')}`;
@@ -3617,16 +4151,12 @@
     }
     function renderCoverage() {
       document.getElementById('book-meta').textContent = `Richards & Ford · 2nd edition companion · ${CONCEPTS.length} visual lessons`;
-      const rows = [
-        ['Foundations', 'Four dimensions, laws, breadth, business drivers', 'Role and decision scope'],
-        ['Modularity', 'Cohesion, main sequence, connascence', 'LCOM4 correction; dependency-direction lab'],
-        ['Characteristics', 'Qualities, priorities, fitness functions, quanta', 'Scaling, availability, p95 measurements'],
-        ['Components', 'Identification, knowledge, partitioning', 'All eight fallacies with fault injection'],
-        ['Monolithic styles', 'Layered, modular monolith, pipeline, microkernel', 'Structural diagrams for packaging and plug-ins'],
-        ['Distributed styles', 'Service-based, EDA, space-based, microservices', 'SOA; style matrix; saga, CQRS, circuit, sidecar, strangler'],
-        ['People & decisions', 'ADRs, risk storming, C4, negotiation', 'Four team types; deployment evidence; practice loop']
-      ];
-      document.getElementById('coverage-content').innerHTML = `<table class="coverage-table"><caption class="sr-only">Evaluation of original and enhanced topic coverage</caption><thead><tr><th scope="col">Theme</th><th scope="col">Original foundation retained</th><th scope="col">Visual coverage added or corrected</th></tr></thead><tbody>${rows.map((r, i) => `<tr><th scope="row"><button type="button" onclick="toggleUtilityPanel('coverage');selectTheme('t${i+1}')">${r[0]} →</button></th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table><p class="coverage-note">The original 28 lessons are retained and extended with ${EXTRA_LESSONS.length} conceptual lessons. Every lesson has a diagram and a working control. ${THEMES.reduce((sum,t) => sum+t.quiz.length,0)} checkpoint questions support retrieval practice. Diagram controls, not decorative stock images, explain the relationships.</p>`;
+      const total = diagramLibrary.search('').length;
+      document.getElementById('coverage-summary').textContent = `Reviewed against the supplied 2025 second edition: ${BOOK_REVIEW.length} chapters. Preserves the previous 44 lessons and 31 supplied schematics; adds ${BOOK_LESSONS.length} visual learning destinations. Explore ${CONCEPTS.length} lessons through Mind map or ${total} diagrams through All diagrams. Detailed explanations stay behind “Explain it” and “Go deeper”. Exploration is not mastery.`;
+      document.querySelectorAll('[data-diagram-total]').forEach(button => { button.textContent = `Explore all ${total} diagrams →`; });
+      document.getElementById('diagram-library-summary').textContent = `${total} diagrams across 27 chapters. Change inputs or cases, inspect a component, and trace the outcome.`;
+      document.getElementById('coverage-content').innerHTML = '<p class="coverage-note">Printed pages below refer to the supplied second edition; PDF page = printed page + 24. The seven learning themes are editorial, not the book’s three parts.</p>' +
+        BOOK_REVIEW.map(chapter => `<details class="chapter-review"><summary>Ch. ${chapter.chapter}: ${escapeHTML(chapter.title)} · pp. ${chapter.pages}</summary><ul>${chapter.links.map(([id,title]) => `<li><button type="button" class="btn btn-sm" onclick="toggleUtilityPanel('coverage');selectConcept('${id}',true)">${escapeHTML(title)} →</button></li>`).join('')}</ul></details>`).join('');
     }
     function choice(key, value, text) {
       return `<button type="button" class="btn btn-sm ${appState.sim[key] === value ? 'btn-active' : ''}" onclick="setSim('${key}',${JSON.stringify(value).replace(/"/g, '&quot;')})">${escapeHTML(text)}</button>`;
@@ -3637,6 +4167,124 @@
     function action(text, code, disabled = false) {
       return `<button type="button" class="btn btn-sm" onclick="${code}" ${disabled ? 'disabled' : ''}>${escapeHTML(text)}</button>`;
     }
+    function setBookMode(id, mode) {
+      const lesson = BOOK_LESSONS.find(c => c.id === id);
+      if (!lesson || !Number.isInteger(mode) || !lesson.states[mode]) throw new RangeError(`Unknown book walkthrough state: ${id}/${mode}`);
+      appState.bookModes[id] = mode;
+      renderInteractiveFigure('bookReview');
+      persistState();
+    }
+    function bookControls(lesson, gallery = false) {
+      const selected = appState.bookModes[lesson.id] || 0;
+      let live = '';
+      if (lesson.live === 'priorities') live = ['Performance','Availability','Elasticity','Customizability','Deployability','Recoverability'].map(name =>
+        `<button type="button" class="btn btn-sm ${appState.drivingCharacteristics.includes(name) ? 'btn-active' : ''}" aria-pressed="${appState.drivingCharacteristics.includes(name)}" onclick="toggleDriver('${name}')">${name}</button>`).join('');
+      if (lesson.live === 'complexity') live = range('ccBranches', 'Independent decisions', 0, 3);
+      if (lesson.live === 'buffer') live = range('arrivalRate', 'Accepted per tick', 0, 12) + range('processingRate', 'Processing capacity per tick', 0, 12) + range('bufferTicks', 'Ticks at these rates', 0, 10);
+      if (lesson.live === 'pipeline') live = ['duration','uptime','other','broken'].map(type => choice('pipelineRecord', type, `${type} record`)).join('') +
+        choice('pipelineSinkFailed', false, 'Sink healthy') + choice('pipelineSinkFailed', true, 'Fail the sink');
+      if (lesson.live === 'eventRecovery') live = choice('eventDedupe', true, 'Idempotent consumer') + choice('eventDedupe', false, 'No deduplication');
+      if (lesson.live === 'risk') live = range('riskImpact', 'Impact: 1 low, 3 high', 1, 3) + range('riskLikelihood', 'Likelihood: 1 low, 3 high', 1, 3);
+      const modes = !gallery && lesson.states.length > 1 ? lesson.states.map((state, index) =>
+        `<button type="button" class="btn btn-sm ${selected === index ? 'btn-active' : ''}" aria-pressed="${selected === index}" onclick="setBookMode('${lesson.id}',${index})">${escapeHTML(state.label)}</button>`).join('') : '';
+      const navigation = !gallery && lesson.states.length > 1 ? action('← Previous', `setBookMode('${lesson.id}',${selected - 1})`, selected === 0) +
+        action('Next →', `setBookMode('${lesson.id}',${selected + 1})`, selected === lesson.states.length - 1) + action('Reset', `setBookMode('${lesson.id}',0)`) : '';
+      return `<div class="sim-controls" aria-label="Compare cases or step through the mechanism">${live}${modes}${navigation}</div>`;
+    }
+    function toggleDriver(name) {
+      const drivers = appState.drivingCharacteristics;
+      if (drivers.includes(name)) drivers.splice(drivers.indexOf(name), 1);
+      else if (drivers.length === 3) {
+        document.getElementById('book-node-detail').textContent = 'Three drivers are selected. Remove one before adding another; baseline requirements still apply.';
+        return;
+      } else drivers.push(name);
+      renderInteractiveFigure('bookReview');
+      persistState();
+    }
+    function liveBookState(lesson, mode) {
+      const s = appState.sim, original = lesson.states[mode];
+      if (lesson.live === 'priorities') return {...original, nodes: [['Business evidence','Lunch spike + regional rules','core'],['Driving qualities',appState.drivingCharacteristics.join(', ') || 'None selected','active'],['Baseline requirements','Security + correct orders remain','good']], edges: [[0,1,'derive'],[1,2,'do not discard']], takeaway: `${appState.drivingCharacteristics.length} of 3 drivers selected. Treat these as an unordered set; each needs requirement evidence.`};
+      if (lesson.live === 'buffer') {
+        const accepted = s.arrivalRate * s.bufferTicks, completed = Math.min(s.arrivalRate, s.processingRate) * s.bufferTicks, backlog = accepted - completed;
+        return {...original, nodes: [['Producer',`${accepted} accepted`,'core'],['Durable buffer',`${backlog} pending`,backlog ? 'active' : 'good'],['Processor',`${completed} completed`,s.processingRate ? 'normal' : 'bad']], edges: [[0,1,'accept',true],[1,2,'process',true]], takeaway: `After ${s.bufferTicks} ticks: ${accepted} accepted = ${completed} completed + ${backlog} pending. Rates are constant, initial backlog is zero, and capacity is unbounded in this teaching model.`};
+      }
+      if (lesson.live === 'pipeline') {
+        const valid = ['duration','uptime'].includes(s.pipelineRecord), transformed = s.pipelineRecord === 'duration' ? 'duration = 100 ms' : 'uptime = 99%';
+        return {...original, nodes: [
+          ['Producer',`${s.pipelineRecord} record`,'core'],
+          ['Tester',mode ? valid ? `${s.pipelineRecord} branch` : s.pipelineRecord === 'broken' ? 'Contract rejected' : 'Unmatched: terminate' : 'Not examined',mode && !valid ? 'bad' : 'active'],
+          ['Transformer',mode >= 2 && valid ? transformed : 'No result yet',mode >= 2 && valid ? 'good' : 'muted'],
+          ['Consumer',mode === 3 && valid ? s.pipelineSinkFailed ? 'Write failed; retain for retry' : 'Result stored' : 'No result stored',mode === 3 && valid ? s.pipelineSinkFailed ? 'bad' : 'good' : 'muted']
+        ], edges: [[0,1,'input'],...(mode && valid ? [[1,2,'selected pipe']] : []),...(mode >= 2 && valid ? [[2,3,'transformed record']] : [])], takeaway: !valid && mode ? 'The record stops at the tester. No downstream calculation or storage has succeeded.' : mode === 3 && s.pipelineSinkFailed ? 'The sink failed. Keep recoverable input and choose a bounded retry/replay policy; do not report success.' : original.takeaway};
+      }
+      return original;
+    }
+    function inspectBookNode(id, index) {
+      const lesson = BOOK_LESSONS.find(c => c.id === id);
+      const node = liveBookState(lesson, appState.bookModes[id] || 0).nodes[index];
+      document.getElementById('book-node-detail').textContent = `${node[0]}: ${node[1]}`;
+    }
+    function bookDiagram(lesson, mode = 0, gallery = false) {
+      if (lesson.live === 'complexity') return complexityDiagram(lesson);
+      if (lesson.live === 'risk') return riskDiagram(lesson, mode);
+      const state = liveBookState(lesson, mode);
+      const positions = state.nodes.map((node, index) => ({x: 30 + (index % 3) * 240, y: 45 + Math.floor(index / 3) * 155, node}));
+      const arrows = state.edges.map(([from, to, text = '', asynchronous = false, failed = false]) => {
+        const a = positions[from], b = positions[to];
+        if (a.y === b.y && Math.abs(from - to) > 1) {
+          const y = a.y - 22;
+          return `<path d="M${a.x + 95} ${a.y} V${y} H${b.x + 95} V${b.y}" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>${label((a.x + b.x) / 2 + 95, y - 6, text, 'text-anchor="middle" style="font-size:11px;"')}`;
+        }
+        if (a.y === b.y) return edge(a.x + (a.x < b.x ? 190 : 0), a.y + 45, b.x + (a.x < b.x ? 0 : 190), b.y + 45, text, asynchronous, failed);
+        return edge(a.x + 95, a.y + (a.y < b.y ? 90 : 0), b.x + 95, b.y + (a.y < b.y ? 0 : 90), text, asynchronous, failed);
+      }).join('');
+      const nodes = positions.map(({x, y, node}, index) => {
+        const attributes = gallery ? `data-comp="${['context','mechanism','outcome'][index % 3]}"` :
+          `role="button" tabindex="0" aria-label="${escapeHTML(`${node[0]}: ${node[1]}`)}" onclick="inspectBookNode('${lesson.id}',${index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();inspectBookNode('${lesson.id}',${index})}"`;
+        const kind = node[2] || 'normal';
+        const fill = {normal:'#fffefa',core:'var(--secondary)',active:'var(--primary-container)',good:'var(--positive-soft)',bad:'var(--error-soft)',muted:'var(--surface-container)'}[kind];
+        const color = kind === 'core' ? '#faf9f5' : 'var(--on-surface)';
+        const heading = splitLabel(node[0], 24), detail = splitLabel(node[1], 27);
+        const height = Math.max(90, 22 + heading.length * 18 + detail.length * 14);
+        return `<g ${attributes} data-book-node="${index}"><rect x="${x}" y="${y}" width="190" height="${height}" rx="4" fill="${fill}" stroke="var(--outline-variant)"/>${heading.map((line,i) => label(x + 95,y + 25 + i * 18,line,`text-anchor="middle" style="fill:${color};font-weight:600;"`)).join('')}${detail.map((line,i) => label(x + 95,y + 38 + heading.length * 18 + i * 14,line,`text-anchor="middle" style="fill:${color};font-size:11px;"`)).join('')}</g>`;
+      }).join('');
+      const height = Math.ceil(state.nodes.length / 3) * 155 + 45;
+      const inspector = gallery ? '' : `<p id="book-node-detail" role="status">Select a box to inspect its state. Solid arrows: direct dependency; dashed arrows: asynchronous transfer.</p>`;
+      return scene(`${lesson.title}: ${state.label}`, arrows + nodes, height, escapeHTML(state.takeaway)).replace('role="img"', 'role="group"') + inspector;
+    }
+    function complexityDiagram(lesson) {
+      const decisions = appState.sim.ccBranches, nodes = 2 + 2 * decisions, edges = 1 + 3 * decisions;
+      let body = box(250, 20, 190, 60, 'Start', '', 'core');
+      for (let i = 0; i < decisions; i++) {
+        const y = 130 + i * 140, nextY = y + 140;
+        body += box(250,y,190,70,`Decision ${i + 1}`,'', 'active') + box(500,y,190,70,`Action ${i + 1}`);
+        body += edge(440,y+35,500,y+35,'yes') + edge(345,y+70,345,nextY,'no');
+        body += `<path d="M595 ${y+70} V${nextY-20} H345 V${nextY}" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>`;
+      }
+      const endY = 130 + decisions * 140;
+      body += edge(345,80,345,130) + box(250,endY,190,60,'Finish','', 'good');
+      return `<div data-cc="${edges - nodes + 2}" data-nodes="${nodes}" data-edges="${edges}">` +
+        scene(lesson.title, body, endY + 90, `E = ${edges}, N = ${nodes}, P = 1. CC = E − N + 2P = ${edges - nodes + 2}. Graph paths are not a proof of semantic quality.`) + '</div>';
+    }
+    function setRiskCell(impact, likelihood) {
+      appState.sim.riskImpact = impact;
+      appState.sim.riskLikelihood = likelihood;
+      if (appState.view === 'diagrams') diagramLibrary.refresh();
+      else renderInteractiveFigure('bookReview');
+      persistState();
+    }
+    function riskDiagram(lesson, mode) {
+      const {riskImpact: impact, riskLikelihood: likelihood} = appState.sim;
+      let grid = '';
+      for (let i = 1; i <= 3; i++) for (let l = 1; l <= 3; l++) {
+        const x = 70 + (l-1)*105, y = 225 - (i-1)*75, score = i*l, selected = i===impact && l===likelihood;
+        grid += `<g role="button" tabindex="0" aria-label="Impact ${i}, likelihood ${l}, ordinal score ${score}" onclick="setRiskCell(${i},${l})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setRiskCell(${i},${l})}"><rect x="${x}" y="${y}" width="95" height="65" fill="${score>=6?'var(--error-soft)':score>=3?'var(--tertiary-soft)':'var(--positive-soft)'}" stroke="${selected?'var(--on-surface)':'var(--outline-variant)'}" stroke-width="${selected?4:1}"/>${label(x+47,y+39,score,'text-anchor="middle"')}</g>`;
+      }
+      grid += label(70,320,'Likelihood: 1 low → 3 high') + label(70,40,'Impact: 3 high at top') +
+        box(430,90,260,90,`Selected score: ${impact*likelihood}`,'Ordinal priority, not probability','active') +
+        box(430,220,260,75,['Independent evidence','Discuss evidence + uncertainty','Mitigation still untested'][mode],'',mode===2?'active':'core');
+      return `<div data-risk-score="${impact*likelihood}">` + scene(lesson.title,grid,350,escapeHTML(lesson.states[mode].takeaway)).replace('role="img"','role="group"') + '</div>';
+    }
     function additionalControls(type) {
       const s = appState.sim;
       const controls = {
@@ -3646,7 +4294,7 @@
         availabilityLab: () => range('nines','Nines per component',2,6) + range('chainCount','Required dependencies',1,5),
         measurementLab: () => choice('slowTail',false,'Tight latency distribution') + choice('slowTail',true,'Introduce a slow tail'),
         fallaciesLab: () => FALLACIES.map((f,i) => choice('fallacyIndex',i,`${i+1}. ${f[0]}`)).join('') + action(s.faultInjected?'Remove the fault':'Inject a fault',`setSim('faultInjected',${!s.faultInjected})`),
-        soaLab: () => choice('soaChange',false,'Stable shared contract') + choice('soaChange',true,'Change the shared contract'),
+        soaLab: () => ['Business','Enterprise','Application','Infrastructure'].map((name,index) => choice('soaCategory',index,name)).join('') + choice('soaChange',false,'Stable shared contract') + choice('soaChange',true,'Change the shared contract'),
         styleLab: () => ['simplicity','independence','elasticity','extensions','consistency'].map(key => choice('stylePriority',key,STYLE_PRIORITIES[key])).join(''),
         sagaLab: () => choice('sagaFail',true,'Shipping fails') + choice('sagaFail',false,'Successful order') + action('← Previous step',`setSim('sagaStep',${s.sagaStep-1})`,s.sagaStep===0) + action('Next step →',`setSim('sagaStep',${s.sagaStep+1})`,s.sagaStep>=(s.sagaFail?5:3)) + action('Reset',`setSim('sagaStep',0)`),
         cqrsLab: () => action('1. Change price to $120',`writePrice()`,s.cqrsWritten) + action('2. Deliver projection event',`deliverProjection()`,!s.cqrsWritten||s.cqrsDelivered) + action('Reset',`resetProjection()`),
@@ -3714,6 +4362,7 @@
     ];
     function teachingDiagram(type) {
       const s = appState.sim;
+      if (type === 'layerFlow') return layerDiagram(s.layerMode === 'open', s.layerReqSent);
       if (type === 'driverMatrix') {
         const d = {
           flash: ['Flash sale','Elasticity','Availability','Fault tolerance','Capacity + queue policy'],
@@ -3836,8 +4485,11 @@
         return scene('Separately deployed domain services sharing a data dependency',
           label(360,28,'Each box is a deployment boundary','text-anchor="middle"') +
           Array.from({length:count},(_,i)=>box(20+(i%4)*175,55+Math.floor(i/4)*70,155,50,`Domain ${i+1}`,'',i===0?'active':'normal')).join('') +
-          `<path d="M40 ${dbY-20} H680" fill="none" stroke="var(--secondary)" stroke-width="2"/>` +
-          Array.from({length:4},(_,i)=>edge(97+i*175,55+(rows-1)*70+50,97+i*175,dbY-20)).join('') +
+          `<path d="M40 ${dbY-20} H710" fill="none" stroke="var(--secondary)" stroke-width="2"/>` +
+          Array.from({length:count},(_,i)=>{
+            const x=175+(i%4)*175, y=80+Math.floor(i/4)*70;
+            return `<path data-edge-from="${x},${y}" data-edge-to="${x+10},${dbY-20}" d="M${x} ${y} H${x+10} V${dbY-20}" fill="none" stroke="var(--secondary)" stroke-width="1.5"/>`;
+          }).join('') +
           edge(360,dbY-20,360,dbY+10) + box(150,dbY+15,420,55,'Shared database','Schema ownership and change contracts','core'),
           dbY+100, 'Independent service deployment can coexist with shared-data change coupling. Measure actual dependencies, not just boxes.');
       }
@@ -3906,6 +4558,19 @@
           245, 'Agreement is not guaranteed. Good negotiation makes constraints and local pain visible so the team can compare actual alternatives.');
       }
       return additionalDiagram(type);
+    }
+    function layerDiagram(open, sent = true) {
+      let body = box(200,30,320,65,'Presentation','Business remains mandatory') +
+        box(200,145,320,65,'Business','Closed boundary','core') +
+        box(200,260,320,65,'Services',open?'Open: Business may bypass':'Closed: must traverse',open?'muted':'active') +
+        box(200,375,320,65,'Persistence','Access governed by layer rules');
+      if (sent) {
+        body += edge(360,95,360,145,'request');
+        if (open) body += `<path data-edge-from="520,177" data-edge-to="520,407" d="M520 177 H610 V407 H520" fill="none" stroke="var(--secondary)" stroke-width="2" marker-end="url(#atlas-arrow)"/>` + label(620,245,'Allowed', 'style="font-size:11px;"') + label(620,263,'bypass','style="font-size:11px;"');
+        else body += edge(360,210,360,260,'invoke') + edge(360,325,360,375,'persist');
+      }
+      return scene('Open Services beneath a closed Business layer',body,475,
+        open ? 'Business can bypass open Services. Presentation cannot skip the closed Business boundary.' : 'This request traverses each closed boundary. Measure useful work before calling the path a sinkhole.');
     }
     function duration(seconds) {
       if (seconds >= 86400) return `${(seconds/86400).toFixed(2)} days`;
@@ -4112,7 +4777,7 @@ const diagramLibrary = (() => {
         var ly = (y1 + y2) / 2 + (o.ly || -6);
         labelHtml = `<text x="${lx}" y="${ly}" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="${stroke}">${o.label}</text>`;
       }
-      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${sw}"${dash}${markerEnd}${markerStart}/>${labelHtml}`;
+      return `<line data-edge-from="${x1},${y1}" data-edge-to="${x2},${y2}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${sw}"${dash}${markerEnd}${markerStart}/>${labelHtml}`;
     }
 
     function svgDb(x, y, w, h, label, opts) {
@@ -4501,7 +5166,7 @@ const diagramLibrary = (() => {
             title: 'Business Drivers to Least Worst Architecture',
             caption: `Decomposing composite business goals into explicit/implicit "-ilities" and capping top driving characteristics (typically 3–7).`,
             tags: ['business drivers', 'least worst architecture', 'prioritization', 'customizability'],
-            takeaway: `Never aim for the "best" architecture; optimize the top 3–7 driving characteristics to deliver the "least worst architecture" for your exact context.`,
+            takeaway: `Select a small evidence-backed, unordered set of driving characteristics. Keep baseline requirements visible and compare alternatives in context.`,
             components: [
               { id: 'biz', name: 'Business & Domain Drivers', role: `M&A growth, regulatory deadlines, time-to-market, or localized overrides (e.g., Silicon Sandwiches customizability).` },
               { id: 'decomp', name: 'Characteristic Decomposition', role: `Breaking vague goals like "fast and reliable" into measurable latency, availability, and recoverability.` },
@@ -4537,7 +5202,7 @@ const diagramLibrary = (() => {
             ],
             takeaway: `An architecture characteristic must be objectively measurable before a team can automate a fitness function in CI/CD to govern it.`,
             components: [
-              { id: 'cc', name: 'Cyclomatic Complexity (CC = E − N + 2P)', role: `Measures independent paths through code; high CC signals accidental complexity and harms testability & deployability.` },
+              { id: 'cc', name: 'Cyclomatic Complexity (CC = E − N + 2P)', role: `The pictured diamond has E = 4, N = 4, P = 1, so CC = 2. It counts independent control-flow paths, not semantic necessity, correctness, or accidental complexity.` },
               { id: 'ff', name: 'Triggered & Continuous Fitness Functions', role: `Automated ArchUnit, NetArchTest, or latency monitors running in CI/CD or production to verify architectural invariants.` },
               { id: 'cyc', name: 'Cyclic Dependency Check', role: `Prevents IDE auto-import habits from tangling Component A → B → C → A into a Big Ball of Mud.` }
             ],
@@ -4731,7 +5396,7 @@ const diagramLibrary = (() => {
               { id: 'closed', label: 'Closed Layers (Isolation)' },
               { id: 'open', label: 'Fig 10-4: Open / Bypass' }
             ],
-            takeaway: `If >20% of requests simply pass straight through layers with zero business logic (Architecture Sinkhole), consider opening a layer or switching styles.`,
+            takeaway: `Measure pass-through cost and useful work. The source’s proportions are heuristics, not a correctness threshold; an allowed bypass must still respect closed boundaries.`,
             components: [
               { id: 'pres', name: 'Presentation Layer (Closed)', role: `Handles UI/API routing. Under closed isolation, cannot bypass the Business layer to hit Persistence or Database directly.` },
               { id: 'biz', name: 'Business Layer', role: `Executes domain rules. May host a Shared Services open layer—but governance is needed to keep Presentation out.` },
@@ -5391,7 +6056,7 @@ const diagramLibrary = (() => {
             takeaway: `Always learn, always practice, and treat trade-off analysis—not picking trendy technology—as the primary job of the software architect.`,
             components: [
               { id: 'c1', name: 'Corollary 1: Missing Trade-Offs', role: `If an option appears purely superior, widen the lens to uncover hidden operational, cost, or coupling trade-offs.` },
-              { id: 'c2', name: 'Corollary 2: Trade-Off Analysis Is Job #1', role: `Evaluating competing forces quantitatively and qualitatively is the core value an architect brings.` },
+              { id: 'c2', name: 'Corollary 2: You Can’t Do It Just Once', role: `Context changes and each application requires renewed trade-off analysis. Recheck assumptions rather than repeating a past decision automatically.` },
               { id: 'c3', name: 'Continuous Practice Loop', role: `Combining technical kata practice, fitness governance, and clear stakeholder communication.` }
             ],
             render: function() {
@@ -5414,6 +6079,28 @@ const diagramLibrary = (() => {
     // =========================================================================
 
 
+  CHAPTERS.forEach(chapter => chapter.diagrams.forEach(diagram => {
+    diagram.fig = 'Supplied schematic · not a verified book-figure reproduction';
+  }));
+  const layered = CHAPTERS.find(chapter => chapter.num === 10).diagrams.find(diagram => diagram.id === 'ch10-layered');
+  layered.caption = 'Business stays closed; the Services layer below it can be open. Compare an ordinary path with a permitted Business-to-Persistence bypass.';
+  layered.render = mode => layerDiagram(mode === 'open');
+  BOOK_LESSONS.forEach(lesson => {
+    CHAPTERS.find(chapter => chapter.num === lesson.chapter).diagrams.push({
+      id: `review-${lesson.id}`, title: lesson.title, sourceLesson: lesson,
+      fig: `Original learning model · Ch. ${lesson.chapter}, pp. ${lesson.pages}`,
+      caption: 'Change the case or input. Inspect a component and trace the outcome.',
+      tags: [lesson.title, 'book review', 'original', ...(lesson.live ? [lesson.live] : [])],
+      takeaway: lesson.states[0].takeaway,
+      modes: lesson.states.length > 1 ? lesson.states.map((state,index) => ({id: String(index), label: state.label})) : null,
+      components: [
+        {id:'context',name:'Input / context',role:lesson.example},
+        {id:'mechanism',name:'Mechanism / boundary',role:lesson.explanation},
+        {id:'outcome',name:'Outcome / cost',role:lesson.tradeoff}
+      ],
+      render: mode => bookDiagram(lesson, Number(mode || 0), true)
+    });
+  });
   const entries = CHAPTERS.flatMap(chapter => chapter.diagrams.map(diagram => ({ chapter, diagram })));
   const byId = new Map(entries.map(entry => [entry.diagram.id, entry]));
   const lessonDiagrams = {
@@ -5443,6 +6130,7 @@ const diagramLibrary = (() => {
     'ch18-saga': 'Lesson clarification: a saga uses local transactions and compensations, not a globally atomic rollback. A sidecar does not by itself guarantee independent deployment or resilience.',
     'ch20-cqrs': 'Lesson clarification: CQRS separates command and query responsibilities. Separate databases, event sourcing, asynchronous synchronization, and eventual consistency are options, not requirements.'
   };
+  BOOK_LESSONS.forEach(lesson => { lessonDiagrams[lesson.id] = [`review-${lesson.id}`]; });
   let matches = entries;
   let activeId = entries[0].diagram.id;
   let hostId = '';
@@ -5591,7 +6279,8 @@ const diagramLibrary = (() => {
     const prefix = targetId === 'library-figure' ? 'library' : 'related';
     target.dataset.diagram = id;
     target.className = 'supplied-diagram';
-    target.innerHTML = `
+    const fresh = document.createElement('div');
+    fresh.innerHTML = `
       <header class="supplied-head">
         <p class="dossier-meta">Chapter ${chapter.num}: ${escapeHTML(chapter.title)} · ${escapeHTML(diagram.fig)}</p>
         <h3 id="${prefix}-diagram-title">${escapeHTML(diagram.title)}</h3>
@@ -5599,6 +6288,7 @@ const diagramLibrary = (() => {
       </header>
       ${diagram.modes ? `<div class="supplied-controls" role="group" aria-label="Diagram views">${diagram.modes.map(item =>
         `<button type="button" class="btn btn-sm ${mode === item.id ? 'btn-active' : ''}" data-mode="${item.id}" aria-pressed="${mode === item.id}">${escapeHTML(item.label)}</button>`).join('')}</div>` : ''}
+      ${diagram.sourceLesson?.live ? bookControls(diagram.sourceLesson, true) : ''}
       <div class="supplied-body">
         <div class="supplied-visual">
           <div class="supplied-svg-scroll" tabindex="0" role="region" aria-label="Interactive diagram; scroll horizontally on small screens">${diagram.render(mode)}</div>
@@ -5614,7 +6304,8 @@ const diagramLibrary = (() => {
           ${clarifications[id] ? `<p class="library-notice">${escapeHTML(clarifications[id])}</p>` : ''}
         </div>
       </div>`;
-    target.querySelectorAll('[onclick]').forEach(node => node.removeAttribute('onclick'));
+    commitFigure(target, fresh, `gallery/${id}`);
+    if (!diagram.sourceLesson) target.querySelectorAll('[onclick]').forEach(node => node.removeAttribute('onclick'));
     target.querySelectorAll('[data-comp=""]').forEach(node => node.removeAttribute('data-comp'));
     target.querySelector('svg').setAttribute('role', 'group');
     target.querySelector('svg').setAttribute('aria-labelledby', `${prefix}-diagram-title`);
@@ -5671,6 +6362,13 @@ const diagramLibrary = (() => {
       node.classList.toggle(node.dataset.component ? 'btn-active' : 'is-selected', selected);
       node.setAttribute('aria-pressed', String(selected));
     });
+    const selectedBoxes = [...target.querySelectorAll(`[data-comp="${componentId}"] rect`)].map(rect => ({
+      x:Number(rect.getAttribute('x')),y:Number(rect.getAttribute('y')),w:Number(rect.getAttribute('width')),h:Number(rect.getAttribute('height'))
+    }));
+    target.querySelectorAll('[data-edge-from]').forEach(line => {
+      const touches = point => { const [x,y]=point.split(',').map(Number); return selectedBoxes.some(box => x>=box.x-3 && x<=box.x+box.w+3 && y>=box.y-3 && y<=box.y+box.h+3); };
+      line.classList.toggle('is-traced',touches(line.dataset.edgeFrom)||touches(line.dataset.edgeTo));
+    });
     if (save) persistState();
   }
   function setMode(id, mode) {
@@ -5689,12 +6387,13 @@ const diagramLibrary = (() => {
     }
   }
   function id() { return activeId; }
+  function refresh() { render('library-figure', activeId); }
   function has(diagramId) { return byId.has(diagramId); }
   function forLesson(conceptId) {
     return (lessonDiagrams[conceptId] || []).map(diagramId => byId.get(diagramId).diagram);
   }
   return { init, open, close, search, filter, clearFilters, choose, step, openLesson, syncLesson,
-    toggleRelated, chooseRelated, selectNode, setMode, restore, id, has, forLesson };
+    toggleRelated, chooseRelated, selectNode, setMode, restore, id, has, forLesson, refresh };
 })();
 
 /* END SUPPLIED_DIAGRAM_LIBRARY */
@@ -5703,9 +6402,12 @@ const mindMap = (() => {
   const themes = THEMES.map(theme => ({
     id: theme.id, title: theme.title, kind: 'theme', description: theme.takeaway,
     children: CONCEPTS.filter(concept => concept.themeId === theme.id).map(concept => ({
-      id: concept.id, title: concept.title, kind: 'concept', description: concept.explanation,
+      id: concept.id, title: concept.title, kind: 'concept', description: concept.explanation.split('. ')[0],
       children: [
         { id: `lesson-${concept.id}`, title: 'Open lesson & interactive simulation', kind: 'lesson', target: concept.id },
+        ...(concept.states || []).map((state, index) => ({
+          id: `idea-${concept.id}-${index}`, title: state.label, kind: 'idea', target: concept.id, mode: index, description: state.takeaway
+        })),
         ...diagramLibrary.forLesson(concept.id).map(diagram => ({
           id: `${concept.id}-${diagram.id}`, title: diagram.title, kind: 'diagram', target: diagram.id
         }))
@@ -5785,11 +6487,11 @@ const mindMap = (() => {
   function drawNode(node) {
     const { width, height, wrapped, x, y, kind } = node;
     const isBranch = kind === 'theme' || kind === 'concept';
-    const isLink = kind === 'lesson' || kind === 'diagram';
+    const isLink = kind === 'lesson' || kind === 'diagram' || kind === 'idea';
     const tag = isLink ? 'a' : 'g';
-    const href = kind === 'lesson' ? ` href="#concept/${node.target}"` : kind === 'diagram' ? ` href="#diagram/${node.target}"` : '';
+    const href = kind === 'lesson' || kind === 'idea' ? ` href="#concept/${node.target}"` : kind === 'diagram' ? ` href="#diagram/${node.target}"` : '';
     const attrs = isBranch ? ` role="button" tabindex="0" aria-expanded="${expanded(node.id)}"` : isLink ? ' tabindex="0"' : ' role="img"';
-    const hint = kind === 'root' ? '7 themes · 44 visual lessons' : kind === 'theme' ? `${node.children.length} concepts` : kind === 'concept' ? `Lesson${node.children.length > 1 ? ` + ${node.children.length - 1} supplied ${node.children.length === 2 ? 'diagram' : 'diagrams'}` : ' & simulation'}` : kind === 'diagram' ? 'Supplied diagram →' : 'Visual lesson →';
+    const hint = kind === 'root' ? `${THEMES.length} themes · ${CONCEPTS.length} visual lessons` : kind === 'theme' ? `${node.children.length} concepts` : kind === 'concept' ? 'Expand for lesson, diagrams & cases' : kind === 'diagram' ? 'Interactive diagram →' : kind === 'idea' ? 'Inspect this case →' : 'Visual lesson →';
     const lineTop = -((wrapped.length - 1) * 18) / 2 - 7;
     return `<${tag}${href} data-map-node="${node.id}" data-kind="${kind}" class="map-node map-${kind}${selectedId === node.id ? ' is-selected' : ''}" transform="translate(${x},${y})"${attrs} aria-label="${escapeHTML(node.title + (isBranch ? `. ${hint}. ${expanded(node.id) ? 'Collapse' : 'Expand'} branch.` : ''))}">
       <title>${escapeHTML(node.title)}</title>
@@ -5810,7 +6512,7 @@ const mindMap = (() => {
     }).join('');
     document.getElementById('mindmap-scene').innerHTML = edges + visible.map(drawNode).join('');
     const concepts = visible.filter(node => node.kind === 'concept').length;
-    document.getElementById('mindmap-status').textContent = `7 themes · ${concepts} of 44 concepts visible · ${visible.filter(node => node.kind === 'diagram').length} diagram links revealed`;
+    document.getElementById('mindmap-status').textContent = `${THEMES.length} themes · ${concepts} of ${CONCEPTS.length} concepts visible · ${visible.filter(node => node.kind === 'diagram').length} diagram links revealed`;
     document.getElementById('mindmap-theme').value = byId.get(selectedId)?.kind === 'theme' ? selectedId : '';
     document.querySelectorAll('[data-map-branch]').forEach(element => {
       if (element.open !== expanded(element.dataset.mapBranch)) element.open = expanded(element.dataset.mapBranch);
@@ -5828,7 +6530,7 @@ const mindMap = (() => {
     document.getElementById('mindmap-svg').setAttribute('viewBox', `0 0 ${Math.max(1, width)} ${Math.max(1, height)}`);
     document.getElementById('mindmap-scene').setAttribute('transform', `translate(${width / 2},${height / 2}) scale(${camera.scale}) translate(${-camera.x},${-camera.y})`);
     document.getElementById('mindmap-zoom').textContent = `${Math.round(camera.scale * 100)}%`;
-    document.getElementById('mindmap-zoom-out').disabled = camera.scale <= .07;
+    document.getElementById('mindmap-zoom-out').disabled = camera.scale <= .01;
     document.getElementById('mindmap-zoom-in').disabled = camera.scale >= 2.4;
   }
   function frame(nodes) {
@@ -5836,7 +6538,7 @@ const mindMap = (() => {
     const box = extent(nodes);
     camera.x = (box.left + box.right) / 2;
     camera.y = (box.top + box.bottom) / 2;
-    camera.scale = Math.max(.07, Math.min(1.05, (viewport().clientWidth - 48) / (box.right - box.left), (viewport().clientHeight - 48) / (box.bottom - box.top)));
+    camera.scale = Math.max(.01, Math.min(1.05, (viewport().clientWidth - 48) / (box.right - box.left), (viewport().clientHeight - 48) / (box.bottom - box.top)));
     updateCamera();
   }
   function fit() {
@@ -5875,6 +6577,7 @@ const mindMap = (() => {
     const node = byId.get(id);
     if (!node) throw new RangeError(`Unknown mind-map node: ${id}`);
     if (node.kind === 'lesson') selectConcept(node.target, true);
+    else if (node.kind === 'idea') { selectConcept(node.target, true); setBookMode(node.target, node.mode); }
     else if (node.kind === 'diagram') diagramLibrary.open(node.target);
     else if (node.kind !== 'root') toggle(id);
   }
@@ -5887,6 +6590,13 @@ const mindMap = (() => {
   }
   function allConcepts() {
     appState.mindMapExpanded = themes.map(theme => theme.id);
+    selectedId = 'book';
+    render();
+    fit();
+    persistState();
+  }
+  function expandAll() {
+    appState.mindMapExpanded = [...byId.values()].filter(node => ['theme', 'concept'].includes(node.kind)).map(node => node.id);
     selectedId = 'book';
     render();
     fit();
@@ -5905,7 +6615,7 @@ const mindMap = (() => {
     const rect = viewport().getBoundingClientRect();
     const dx = (clientX ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
     const dy = (clientY ?? rect.top + rect.height / 2) - rect.top - rect.height / 2;
-    const next = Math.max(.07, Math.min(2.4, camera.scale * factor));
+    const next = Math.max(.01, Math.min(2.4, camera.scale * factor));
     camera.x += dx / camera.scale - dx / next;
     camera.y += dy / camera.scale - dy / next;
     camera.scale = next;
@@ -5929,6 +6639,17 @@ const mindMap = (() => {
     document.getElementById('concept-search').setAttribute('aria-expanded', 'false');
     persistState();
   }
+  function actualSize() {
+    camera.scale = 1;
+    updateCamera();
+  }
+  function readingMode(value = !document.body.classList.contains('map-reading-mode')) {
+    document.body.classList.toggle('map-reading-mode', value);
+    const button = document.getElementById('mindmap-reading-mode');
+    button.setAttribute('aria-pressed', String(value));
+    button.textContent = value ? 'Exit full-window map (Esc)' : 'Full-window map';
+    requestAnimationFrame(() => { if (!compact) fit(); });
+  }
   function restore(saved) {
     if (Array.isArray(saved.mindMapExpanded)) appState.mindMapExpanded = [...new Set(saved.mindMapExpanded.filter(id => ['theme', 'concept'].includes(byId.get(id)?.kind)))];
   }
@@ -5951,7 +6672,7 @@ const mindMap = (() => {
       <details class="map-outline-theme" data-map-branch="${theme.id}"><summary>${escapeHTML(theme.title)} · ${theme.children.length} concepts</summary>
       ${theme.children.map(concept => `<details class="map-outline-concept" data-map-branch="${concept.id}"><summary>${escapeHTML(concept.title)}</summary>
         <p>${escapeHTML(concept.description)}</p><div class="map-outline-links">${concept.children.map(child =>
-          `<button type="button" class="btn btn-sm" data-map-action="${child.id}">${escapeHTML(child.kind === 'diagram' ? `Diagram: ${child.title}` : 'Open visual lesson')}</button>`).join('')}</div>
+          `<button type="button" class="btn btn-sm" data-map-action="${child.id}">${escapeHTML(child.kind === 'diagram' ? `Diagram: ${child.title}` : child.kind === 'idea' ? `Case: ${child.title}` : 'Open visual lesson')}</button>`).join('')}</div>
       </details>`).join('')}</details>`).join('');
     document.getElementById('mindmap-outline-content').addEventListener('click', event => {
       const action = event.target.closest('[data-map-action]');
@@ -6048,9 +6769,15 @@ const mindMap = (() => {
     element.addEventListener('pointerup', finishDrag);
     element.addEventListener('pointercancel', finishDrag);
     element.addEventListener('lostpointercapture', finishDrag);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && document.body.classList.contains('map-reading-mode')) {
+        readingMode(false);
+        document.getElementById('mindmap-reading-mode').focus();
+      }
+    });
     new ResizeObserver(() => { if (appState.view === 'mindmap' && !compact) updateCamera(); }).observe(element);
   }
-  return { init, open, restore, toggle, overview, allConcepts, fit, zoom, goToTheme, setCompact };
+  return { init, open, restore, toggle, overview, allConcepts, expandAll, fit, zoom, actualSize, readingMode, goToTheme, setCompact };
 })();
 
 /* END MIND_MAP */
@@ -6104,13 +6831,15 @@ const mindMap = (() => {
         fallacyMode:['distributed','mono'],layerMode:['closed','open'],mmPackaging:['monolithic','modular'],
         sbMode:['layered','subdomain'],microCoord:['choreo','orch'],adrContext:['ttm','scale'],negPath:['collab','decree'],
         roleScope:['local','system'],scalingMode:['fixed','elastic'],stylePriority:Object.keys(STYLE_PRIORITIES),
-        breakerState:['closed','open','half-open'],teamInteraction:['service','collab','facilitate']
+        breakerState:['closed','open','half-open'],teamInteraction:['service','collab','facilitate'],
+        pipelineRecord:['duration','uptime','other','broken']
       };
       const bounds={
         granularityVal:[0,100],mainA:[0,1],mainI:[0,1],connRung:[0,8],compStep:[0,3],sbCount:[2,16],
         edaStep:[1,3],spaceLoad:[1,5],riskPhase:[1,3],c4Level:[1,4],activeDim:[0,3],
         depIn:[0,5],depOut:[0,5],demand:[1,10],nines:[2,6],chainCount:[1,5],fallacyIndex:[0,7],
-        sagaStep:[0,5],breakerFailures:[0,3],migrated:[0,4],growthStep:[0,3]
+        sagaStep:[0,5],breakerFailures:[0,3],migrated:[0,4],growthStep:[0,3],
+        ccBranches:[0,3],arrivalRate:[0,12],processingRate:[0,12],bufferTicks:[0,10],riskImpact:[1,3],riskLikelihood:[1,3],soaCategory:[0,3]
       };
       const storedSim=saved.sim;
       if (storedSim&&typeof storedSim==='object'&&!Array.isArray(storedSim)) {
@@ -6129,6 +6858,11 @@ const mindMap = (() => {
       if (appState.sim.riskPhase!==3) appState.sim.riskMitigated=false;
       diagramLibrary.restore(saved);
       mindMap.restore(saved);
+      BOOK_LESSONS.forEach(lesson => {
+        const mode = saved.bookModes?.[lesson.id];
+        if (Number.isInteger(mode) && mode >= 0 && mode < lesson.states.length) appState.bookModes[lesson.id] = mode;
+      });
+      if (Array.isArray(saved.drivingCharacteristics)) appState.drivingCharacteristics = [...new Set(saved.drivingCharacteristics.filter(name => ['Performance','Availability','Elasticity','Customizability','Deployability','Recoverability'].includes(name)))].slice(0,3);
     }
     initApp();
   </script>

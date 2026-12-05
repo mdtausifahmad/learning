@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Database Internals — Visual Figure Atlas</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon light) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+      --surface-tint-2: #e8daff;
+      --surface-tint-3: #d9fbfb;
+      --surface-tint-4: #ffd6e8;
+      --surface-tint-pos: #defbe6;
+      --surface-tint-err: #fff1f1;
+
+      /* Typography */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape & Spacing */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Effects & Motion */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Top Masthead */
+    .masthead {
+      border-bottom: var(--rule);
+      background: var(--background);
+      padding: var(--space-lg) var(--space-lg) var(--space-md);
+    }
+    .masthead-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .eyebrow {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+    }
+    .headline strong { font-weight: 600; }
+    .subtitle {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+
+    /* KPI Summary Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-lg);
+      max-width: 1280px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      margin-top: var(--space-xs);
+      display: block;
+      color: var(--on-surface);
+    }
+
+    /* Main Workspace Layout */
+    .page-grid {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Sidebar Chapter Index */
+    .chapter-sidebar {
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .filter-group {
+      margin-bottom: var(--space-md);
+    }
+    .field-label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .search-input {
+      width: 100%;
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+    }
+    .search-input:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    .part-tabs {
+      display: flex;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .part-tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 36px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .part-tab:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .part-tab.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .chapter-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .chapter-group-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      padding: var(--space-md) var(--space-sm) var(--space-xs);
+      border-top: var(--rule);
+      margin-top: var(--space-xs);
+    }
+    .chapter-group-label:first-child {
+      border-top: 0;
+      margin-top: 0;
+      padding-top: var(--space-xs);
+    }
+    .chapter-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-left: 3px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .chapter-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .chapter-btn.is-active {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+    }
+    .chapter-btn-num {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .chapter-btn.is-active .chapter-btn-num {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .chapter-btn-title {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .chapter-count {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      padding: 2px 8px;
+      border-radius: var(--rounded-full);
+    }
+    .chapter-btn.is-active .chapter-count {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Mobile Chapter Selector */
+    .mobile-chapter-bar {
+      display: none;
+      margin-bottom: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .mobile-select {
+      width: 100%;
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-lg) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+
+    /* Main Content Stage */
+    .chapter-stage {
+      min-height: 600px;
+    }
+    .chapter-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .chapter-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+    .chapter-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .chapter-summary {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+    .chapter-nav-actions {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 4px 12px;
+      font-size: 0.8125rem;
+    }
+    .btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Figure Cards */
+    .figures-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+    .figure-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      container-type: inline-size;
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .figure-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .figure-num-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 2px 10px;
+      border-radius: var(--rounded-full);
+      display: inline-block;
+      margin-bottom: var(--space-xs);
+    }
+    .figure-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0;
+    }
+    .figure-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+
+    .figure-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    .diagram-canvas {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .diagram-canvas svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-width: 520px;
+    }
+
+    .figure-footer {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+      padding-top: var(--space-sm);
+    }
+    @container (max-width: 640px) {
+      .figure-footer { grid-template-columns: 1fr; }
+    }
+    .figure-explanation {
+      margin: 0;
+      color: var(--on-surface);
+      max-width: 65ch;
+    }
+    .figure-inspector {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+    }
+    .inspector-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Interactive HTML/CSS Matrix & Structured Visuals */
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .matrix-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .matrix-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+    }
+    .matrix-table tr:nth-child(even) td {
+      background: var(--surface-container-low);
+    }
+    .matrix-table tr.is-highlighted td {
+      background: var(--primary-container);
+    }
+    .pill-yes {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-tint-pos);
+      color: var(--positive);
+      padding: 2px 8px;
+      border-radius: var(--rounded-full);
+      font-weight: 600;
+    }
+    .pill-no {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      padding: 2px 8px;
+      border-radius: var(--rounded-full);
+    }
+    .pill-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 2px 8px;
+      border-radius: var(--rounded-full);
+    }
+
+    /* SVG Typography & Interactive Elements */
+    .svg-box {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1.25;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-box-white {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1.25;
+    }
+    .svg-box-accent {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 1.75;
+    }
+    .svg-box-purple {
+      fill: var(--surface-tint-2);
+      stroke: var(--data-2);
+      stroke-width: 1.5;
+    }
+    .svg-box-teal {
+      fill: var(--surface-tint-3);
+      stroke: var(--data-3);
+      stroke-width: 1.5;
+    }
+    .svg-box-green {
+      fill: var(--surface-tint-pos);
+      stroke: var(--positive);
+      stroke-width: 1.5;
+    }
+    .svg-box-red {
+      fill: var(--surface-tint-err);
+      stroke: var(--error);
+      stroke-width: 1.5;
+    }
+    .svg-node-clickable {
+      cursor: pointer;
+    }
+    .svg-node-clickable:hover .svg-box,
+    .svg-node-clickable:hover .svg-box-white {
+      stroke: var(--primary);
+      stroke-width: 2;
+      fill: var(--primary-container);
+    }
+    .svg-node-clickable.is-inspected .svg-box,
+    .svg-node-clickable.is-inspected .svg-box-white {
+      stroke: var(--primary);
+      stroke-width: 2.25;
+      fill: var(--primary-container);
+    }
+    .svg-title {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-sub {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      fill: var(--on-surface);
+    }
+    .svg-mono-muted {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-arrow {
+      stroke: var(--on-surface);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .svg-arrow-blue {
+      stroke: var(--primary);
+      stroke-width: 2;
+      fill: none;
+    }
+    .svg-arrow-dashed {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+      fill: none;
+    }
+
+    /* Empty search state */
+    .empty-state {
+      background: var(--surface-container);
+      padding: var(--space-xl);
+      border-left: 3px solid var(--primary);
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: 1280px;
+      margin: var(--space-xl) auto 0;
+      padding: var(--space-lg);
+      border-top: var(--rule);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    @media (max-width: 900px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+      }
+      .chapter-sidebar { display: none; }
+      .mobile-chapter-bar { display: block; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid { grid-template-columns: 1fr; padding: var(--space-md); }
+      .masthead { padding: var(--space-md); }
+      .masthead-inner { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .figure-card { padding: var(--space-md); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div>
+        <div class="eyebrow">Alex Petrov · O’Reilly Media (2019) · Visual Study Companion</div>
+        <h1 class="headline"><strong>Database Internals</strong> Figure Atlas</h1>
+        <p class="subtitle">All 14 chapters plus Part I and Part II conclusions organized into interactive, labeled schematic diagrams grounded in the book’s storage engine and distributed systems architecture.</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn-secondary" onclick="showAllOverview()">Browse All Chapters</button>
+      </div>
+    </div>
+    <div class="kpi-strip">
+      <div class="kpi-tile is-primary">
+        <span class="kpi-label">Total Chapters &amp; Parts</span>
+        <span class="kpi-value" id="kpi-chapters">16</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">Recreated Visuals</span>
+        <span class="kpi-value" id="kpi-figures">34</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">Active Chapter</span>
+        <span class="kpi-value" id="kpi-active-ch">Ch. 01</span>
+      </div>
+      <div class="kpi-tile">
+        <span class="kpi-label">Visible Diagrams</span>
+        <span class="kpi-value" id="kpi-visible-figs">6</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-grid">
+    <aside class="chapter-sidebar" aria-label="Chapter navigation">
+      <div class="filter-group">
+        <label for="figure-search" class="field-label">Filter chapters or figures</label>
+        <input id="figure-search" class="search-input" type="search" placeholder="e.g. B-Tree, Raft, WAL, Gossip…" oninput="handleSearch(this.value)">
+      </div>
+      <div class="part-tabs" role="tablist" aria-label="Filter by book part">
+        <button type="button" class="part-tab is-active" id="tab-all" onclick="setPartFilter('all')">All</button>
+        <button type="button" class="part-tab" id="tab-part1" onclick="setPartFilter('part1')">Part I</button>
+        <button type="button" class="part-tab" id="tab-part2" onclick="setPartFilter('part2')">Part II</button>
+      </div>
+      <ul class="chapter-list" id="chapter-list"></ul>
+    </aside>
+
+    <section class="chapter-stage" aria-live="polite">
+      <div class="mobile-chapter-bar">
+        <label for="mobile-chapter-select" class="field-label">Select Chapter or Conclusion</label>
+        <select id="mobile-chapter-select" class="mobile-select" onchange="selectChapter(this.value)"></select>
+      </div>
+      <div id="stage-content"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Source: <em>Database Internals: A Deep Dive into How Distributed Data Systems Work</em> by Alex Petrov (O’Reilly Media, 2019).</span>
+    <span>Click highlighted diagram components or control toggles to inspect state transitions and internals.</span>
+  </footer>
+
+  <script>
+    const CHAPTERS = [
+      {
+        id: 'ch1', part: 'part1', code: 'Chapter 01', shortCode: 'Ch. 01',
+        title: 'Introduction and Overview',
+        summary: 'DBMS architecture layers, memory vs. disk-based engines, row vs. column vs. wide-column layouts, and how data and index files connect.',
+        figures: [
+          {
+            num: 'Figure 1-1', title: 'Architecture of a database management system',
+            explanation: 'Requests enter through the transport subsystem, pass through query parsing and optimization, execute via the execution engine, and persist through the storage engine’s transaction, lock, access, buffer, and recovery managers.',
+            inspectorDefault: 'Click any subsystem block in the diagram to inspect its exact role in the DBMS pipeline.',
+            renderer: 'fig1_1'
+          },
+          {
+            num: 'Figure 1-2', title: 'Data layout in column- and row-oriented stores',
+            explanation: 'Row-oriented DBMSs store all fields of a record contiguously (ideal for OLTP point lookups), whereas column-oriented stores pack values from the same column together for vectorized analytical scans and compression.',
+            inspectorDefault: 'Toggle between Column-Oriented (vertical) and Row-Oriented (horizontal) layout to compare spatial locality.',
+            renderer: 'fig1_2'
+          },
+          {
+            num: 'Figure 1-3', title: 'Conceptual structure of a Webtable',
+            explanation: 'Wide-column stores model data as a sparse, multidimensional sorted map indexed by row key, column family (contents, anchor), qualifier, and version timestamp.',
+            inspectorDefault: 'Select a column family or timestamp cell to trace the multidimensional lookup coordinates.',
+            renderer: 'fig1_3'
+          },
+          {
+            num: 'Figure 1-4', title: 'Physical structure of a Webtable',
+            explanation: 'Physically, each column family is stored in separate files on disk, keeping values belonging to the same row key grouped together inside each family.',
+            inspectorDefault: 'Compare how row keys align across separated column-family SSTable files on disk.',
+            renderer: 'fig1_4'
+          },
+          {
+            num: 'Figure 1-5', title: 'Storing data records in an index file vs. storing offsets',
+            explanation: 'Clustered (index-organized) tables store full data records inside the index structure in key order; nonclustered indexes store offsets pointing into a separate heap data file.',
+            inspectorDefault: 'Switch between Clustered (index-organized) and Nonclustered (heap file) storage.',
+            renderer: 'fig1_5'
+          },
+          {
+            num: 'Figure 1-6', title: 'Referencing data tuples directly (a) vs. primary index indirection (b)',
+            explanation: 'Secondary indexes can point directly to physical data file offsets (fast reads, costly updates on relocation) or point to a primary key that resolves through the primary index.',
+            inspectorDefault: 'Toggle between Direct Offset (a) and Primary Key Indirection (b) to see read vs. update trade-offs.',
+            renderer: 'fig1_6'
+          }
+        ]
+      },
+      {
+        id: 'ch2', part: 'part1', code: 'Chapter 02', shortCode: 'Ch. 02',
+        title: 'B-Tree Basics',
+        summary: 'Why disk geometry favors wide, shallow multiway trees over binary trees, B-Tree node hierarchy, and structural maintenance via splits and merges.',
+        figures: [
+          {
+            num: 'Figure 2-6', title: 'Paged binary trees vs. unpaged pointer chasing',
+            explanation: 'Grouping binary tree nodes into fixed-size disk pages improves spatial locality, reducing random disk seeks, though rebalancing still triggers cross-page pointer updates.',
+            inspectorDefault: 'Compare unpaged node-per-seek traversal against a page-grouped tree block.',
+            renderer: 'fig2_6'
+          },
+          {
+            num: 'Figure 2-7 & 2-8', title: 'Binary tree, 2-3-Tree, and B-Tree nodes side by side',
+            explanation: 'Increasing node fanout packs many separator keys and child pointers into each page, keeping tree height logarithmic with a high base (hundreds of keys per node).',
+            inspectorDefault: 'Select a tree type to inspect fanout capacity and height scaling.',
+            renderer: 'fig2_7'
+          },
+          {
+            num: 'Figure 2-9', title: 'B-Tree node hierarchy',
+            explanation: 'A B-Tree consists of one Root node, zero or more Internal levels holding separator keys and child page IDs, and Leaf nodes storing keys and record payloads (or pointers).',
+            inspectorDefault: 'Click Root, Internal, or Leaf layer to inspect occupancy and page contents.',
+            renderer: 'fig2_9'
+          },
+          {
+            num: 'Figure 2-14', title: 'Nonleaf node merge on underflow',
+            explanation: 'When deletion drops a node below minimum occupancy and sibling rebalancing cannot fix it, elements from the right node are copied left, the parent separator key is demoted, and the right node is freed.',
+            inspectorDefault: 'Step through the 3-phase nonleaf merge sequence.',
+            renderer: 'fig2_14'
+          }
+        ]
+      },
+      {
+        id: 'ch3', part: 'part1', code: 'Chapter 03', shortCode: 'Ch. 03',
+        title: 'File Formats',
+        summary: 'Fixed-size page addressing, slotted pages for variable-size records, in-memory availability lists, versioning, and page checksumming.',
+        figures: [
+          {
+            num: 'Figure 3-6', title: 'Slotted page structure and cell layout',
+            explanation: 'Slotted pages place a fixed header at the top, a slot directory (cell offset pointers) growing downward, and variable-size key/value cells growing upward from the bottom toward free space.',
+            inspectorDefault: 'Insert or delete a variable-size cell to watch the slot directory and free space adjust.',
+            renderer: 'fig3_6'
+          },
+          {
+            num: 'Figure 3-9', title: 'Fragmented page and in-memory availability list',
+            explanation: 'Deleting cells leaves free gaps without immediately shifting bytes. An in-memory availability list tracks freed segment offsets and sizes so new inserts can reuse space before compaction.',
+            inspectorDefault: 'Inspect fragmented free segments and availability list entries.',
+            renderer: 'fig3_9'
+          }
+        ]
+      },
+      {
+        id: 'ch4', part: 'part1', code: 'Chapter 04', shortCode: 'Ch. 04',
+        title: 'Implementing B-Trees',
+        summary: 'On-disk page header fields, magic numbers, sibling links, rightmost pointers, node high keys, and overflow page chains.',
+        figures: [
+          {
+            num: 'Figure 4-1', title: 'B-Tree page header, sibling links, and high keys',
+            explanation: 'Production B-Tree headers store magic numbers for sanity validation, page type flags, left/right sibling links for range scans, a rightmost child pointer, and a node high key bounding its key range.',
+            inspectorDefault: 'Click any header field to inspect its byte-level validation or traversal purpose.',
+            renderer: 'fig4_1'
+          },
+          {
+            num: 'Figure 4-2', title: 'Overflow pages for large variable-size payloads',
+            explanation: 'When a record exceeds the single-cell size limit on a slotted page, the primary cell stores a pointer to a linked chain of dedicated overflow pages.',
+            inspectorDefault: 'Trace how a slotted leaf cell links to chained overflow pages.',
+            renderer: 'fig4_2'
+          }
+        ]
+      },
+      {
+        id: 'ch5', part: 'part1', code: 'Chapter 05', shortCode: 'Ch. 05',
+        title: 'Transaction Processing and Recovery',
+        summary: 'Buffer pool management and WAL lockstep, serializable histories vs. anomalies, and B-Tree latch crabbing for concurrent traversal.',
+        figures: [
+          {
+            num: 'Figure 5-1', title: 'Buffer pool and write-ahead log (WAL) lockstep',
+            explanation: 'Dirty pages stay pinned in the buffer pool until associated WAL records are flushed; page replacement algorithms (LRU, 2Q, CLOCK) evict clean pages while maintaining durability.',
+            inspectorDefault: 'Step through a page write, WAL flush, and clean page eviction cycle.',
+            renderer: 'fig5_1'
+          },
+          {
+            num: 'Figure 5-4', title: 'Concurrent transactions and sequential execution histories',
+            explanation: 'Concurrent transactions T1 and T2 interleave operations; conflict-serializable schedules match at least one serial execution order, preventing dirty reads, dirty writes, and write skew.',
+            inspectorDefault: 'Compare a serializable schedule against a write-skew anomaly under Snapshot Isolation.',
+            renderer: 'fig5_4'
+          },
+          {
+            num: 'Figure 5-9', title: 'Latch crabbing during insert',
+            explanation: 'To traverse concurrently without locking the whole tree, a thread latches the parent, acquires the child latch, and releases ancestor latches as soon as the child is verified safe against splits.',
+            inspectorDefault: 'Step through root-to-leaf latch acquisition and safe ancestor release.',
+            renderer: 'fig5_9'
+          }
+        ]
+      },
+      {
+        id: 'ch6', part: 'part1', code: 'Chapter 06', shortCode: 'Ch. 06',
+        title: 'B-Tree Variants',
+        summary: 'Lock-free Bw-Trees using mapping tables and delta chains, plus cache-oblivious B-Trees arranged in van Emde Boas memory layouts.',
+        figures: [
+          {
+            num: 'Figure 6-1', title: 'Bw-Tree mapping table and delta update chains',
+            explanation: 'Bw-Trees avoid in-place page mutations and latches by mapping logical page IDs through an atomic compare-and-swap (CAS) mapping table to a linked chain of delta records above a base node.',
+            inspectorDefault: 'Append a delta node via CAS or consolidate the chain into a fresh base page.',
+            renderer: 'fig6_1'
+          },
+          {
+            num: 'Figure 6-2', title: 'Cache-oblivious B-Tree and van Emde Boas layout',
+            explanation: 'By recursively splitting a tree of height h at h/2 and storing top and bottom subtrees contiguously, lookups achieve optimal memory-hierarchy transfers without tuning to a fixed block size.',
+            inspectorDefault: 'Toggle between breadth-first order and recursive van Emde Boas layout.',
+            renderer: 'fig6_2'
+          }
+        ]
+      },
+      {
+        id: 'ch7', part: 'part1', code: 'Chapter 07', shortCode: 'Ch. 07',
+        title: 'Log-Structured Storage',
+        summary: 'Multicomponent LSM Tree lifecycle, priority-queue multiway merge compaction with tombstones, RUM tradeoffs, and unordered log-structured stores.',
+        figures: [
+          {
+            num: 'Figure 7-3', title: 'Multicomponent LSM Tree data life cycle',
+            explanation: 'Writes append to a WAL and active memtable; when full, the memtable switches atomically to flushing state while a new memtable accepts writes, eventually compacting into immutable disk SSTables.',
+            inspectorDefault: 'Trigger a memtable switch and flush cycle to observe immutable SSTable creation.',
+            renderer: 'fig7_3'
+          },
+          {
+            num: 'Figure 7-4', title: 'Multiway merge compaction with priority queue',
+            explanation: 'Compaction reads sorted SSTables via iterators into a min-heap priority queue, discarding shadowed older versions while preserving tombstones until reaching the bottommost level.',
+            inspectorDefault: 'Step through iterator polling and same-key deduplication in the priority queue.',
+            renderer: 'fig7_4'
+          },
+          {
+            num: 'Figure 7-16', title: 'Unaligned multistream writes vs. RUM Conjecture',
+            explanation: 'Interleaving unaligned streams degrades SSD garbage collection; meanwhile the RUM Conjecture captures the unavoidable trade-off among Read, Update (Write), and Memory (Space) amplification.',
+            inspectorDefault: 'Select an optimization target (Read, Update, or Space) to see how storage engines trade off.',
+            renderer: 'fig7_16'
+          }
+        ]
+      },
+      {
+        id: 'part1_conc', part: 'part1', code: 'Part I Conclusion', shortCode: 'Part I End',
+        title: 'Storage Engines Synthesis',
+        summary: 'Classifying all Part I storage structures along the three foundational axes: Buffering, Immutability, and Ordering.',
+        figures: [
+          {
+            num: 'Figure I-1', title: 'Buffering, immutability, and ordering properties of storage structures',
+            explanation: 'Every storage engine mixes and matches buffering, immutable vs. mutable files, and ordered vs. unordered keys to balance point reads, range scans, and write throughput.',
+            inspectorDefault: 'Filter or highlight rows to compare B-Trees, Bw-Trees, LSM Trees, Bitcask, and WiscKey.',
+            renderer: 'figI_1'
+          }
+        ]
+      },
+      {
+        id: 'ch8', part: 'part2', code: 'Chapter 08', shortCode: 'Ch. 08',
+        title: 'Introduction and Overview (Distributed)',
+        summary: 'Shared memory vs. message passing, fallacies of distributed computing, queueing/pipelining, Two Generals’ Problem, and FLP impossibility.',
+        figures: [
+          {
+            num: 'Figure 8-1', title: 'Single-node shared state vs. distributed message passing',
+            explanation: 'Unlike single-node threads sharing memory, distributed nodes communicate over unreliable links with variable latency, packet loss, and partial failures, using queues and pipelining to absorb bursts.',
+            inspectorDefault: 'Inspect how network partition or message delay breaks synchronous assumptions.',
+            renderer: 'fig8_1'
+          },
+          {
+            num: 'Figure 8-2', title: 'Two Generals’ Problem & system synchrony spectrum',
+            explanation: 'Over an unreliable channel, no finite sequence of messages guarantees common knowledge (Two Generals); FLP proves deterministic consensus cannot guarantee termination in pure asynchronous networks.',
+            inspectorDefault: 'Compare Synchronous, Partially Synchronous, and Asynchronous guarantees.',
+            renderer: 'fig8_2'
+          }
+        ]
+      },
+      {
+        id: 'ch9', part: 'part2', code: 'Chapter 09', shortCode: 'Ch. 09',
+        title: 'Failure Detection',
+        summary: 'Direct vs. outsourced heartbeats and the continuous Phi-Accrual (φ-accrual) suspicion scale.',
+        figures: [
+          {
+            num: 'Figure 9-1', title: 'Direct heartbeats vs. outsourced heartbeats',
+            explanation: 'When a direct heartbeat times out, a monitor asks peer nodes to probe the suspected node in parallel, distinguishing local link glitches from true node crashes.',
+            inspectorDefault: 'Simulate a local link glitch vs. full node crash to compare direct and outsourced probes.',
+            renderer: 'fig9_1'
+          },
+          {
+            num: 'Figure 9-2', title: 'Phi-Accrual (φ-accrual) failure detector',
+            explanation: 'Rather than binary up/down timeouts, φ-accrual tracks recent heartbeat arrival intervals in a sliding window and computes a continuous suspicion level φ reflecting crash probability.',
+            inspectorDefault: 'Adjust elapsed time since last heartbeat to observe the continuous φ suspicion curve.',
+            renderer: 'fig9_2'
+          }
+        ]
+      },
+      {
+        id: 'ch10', part: 'part2', code: 'Chapter 10', shortCode: 'Ch. 10',
+        title: 'Leader Election',
+        summary: 'Rank-based Bully algorithm failover using designated alternatives and split-brain conflict resolution.',
+        figures: [
+          {
+            num: 'Figure 10-2', title: 'Bully algorithm with failover alternatives',
+            explanation: 'When leader 6 (with designated alternatives {5, 4}) crashes, node 3 contacts the highest-ranked alternative (5); 5 confirms it is alive and broadcasts its leadership to the cluster.',
+            inspectorDefault: 'Step through phases (a), (b), and (c) of the Bully failover sequence.',
+            renderer: 'fig10_2'
+          }
+        ]
+      },
+      {
+        id: 'ch11', part: 'part2', code: 'Chapter 11', shortCode: 'Ch. 11',
+        title: 'Replication and Consistency',
+        summary: 'Linearizability vs. sequential consistency, quorum intersections, witness replicas, and CRDTs.',
+        figures: [
+          {
+            num: 'Figure 11-5', title: 'Ordering in sequential consistency vs. linearizability',
+            explanation: 'Sequential consistency enforces a single global order respecting each client’s program order, while linearizability additionally binds every operation to real-time wall-clock bounds.',
+            inspectorDefault: 'Toggle between Sequential Consistency (stale read allowed) and Linearizability (real-time bound).',
+            renderer: 'fig11_5'
+          },
+          {
+            num: 'Figure 11-6', title: 'Quorum intersection (R + W > N) and CRDT reconciliation',
+            explanation: 'Majority quorums guarantee read/write overlap of at least one node to observe the latest write; under partitions, CRDTs allow divergent updates to merge deterministically without conflict.',
+            inspectorDefault: 'Adjust cluster size N, write quorum W, and read quorum R to test strict quorum overlap.',
+            renderer: 'fig11_6'
+          }
+        ]
+      },
+      {
+        id: 'ch12', part: 'part2', code: 'Chapter 12', shortCode: 'Ch. 12',
+        title: 'Anti-Entropy and Dissemination',
+        summary: 'Comparing one-to-all broadcast, pairwise anti-entropy exchange, and probabilistic fanout-driven gossip protocols.',
+        figures: [
+          {
+            num: 'Figure 12-1', title: 'Broadcast (a), anti-entropy (b), and gossip (c)',
+            explanation: 'Direct broadcast relies on a single sender; pairwise anti-entropy syncs state periodically; cooperative gossip selects f random peers per round so recipients relay hot updates reliably around failures.',
+            inspectorDefault: 'Switch between (a) Broadcast, (b) Anti-Entropy, and (c) Gossip topologies.',
+            renderer: 'fig12_1'
+          }
+        ]
+      },
+      {
+        id: 'ch13', part: 'part2', code: 'Chapter 13', shortCode: 'Ch. 13',
+        title: 'Distributed Transactions',
+        summary: 'Two-Phase Commit (2PC) prepare and commit/abort coordination, and Consistent Hashing rings for partitioned shards.',
+        figures: [
+          {
+            num: 'Figure 13-1', title: 'Two-Phase Commit (2PC) coordinator and cohorts',
+            explanation: 'In Phase 1 (Prepare), the coordinator asks all cohorts to vote; only if every cohort votes Yes does Phase 2 send Commit—a single No vote forces global Abort.',
+            inspectorDefault: 'Simulate unanimous Commit vs. single-cohort Abort in 2PC.',
+            renderer: 'fig13_1'
+          },
+          {
+            num: 'Figure 13-2', title: 'Consistent hashing ring for database partitioning',
+            explanation: 'Mapping both nodes and keys onto a circular hash space ensures adding or removing a node relocates only K/n keys between immediate neighbors instead of reshuffling the whole cluster.',
+            inspectorDefault: 'Toggle adding a 4th node to see minimal key range relocation on the ring.',
+            renderer: 'fig13_2'
+          }
+        ]
+      },
+      {
+        id: 'ch14', part: 'part2', code: 'Chapter 14', shortCode: 'Ch. 14',
+        title: 'Consensus',
+        summary: 'Classic Paxos vs. Multi-Paxos leader optimization, Raft terms and state transitions, and Byzantine Fault Tolerant PBFT.',
+        figures: [
+          {
+            num: 'Figure 14-1', title: 'Classic Paxos vs. Multi-Paxos distinguished proposer',
+            explanation: 'Classic Paxos requires both Prepare/Promise and Accept/Accepted rounds for every value; Multi-Paxos elects a leader to reuse its promised ballot and skip Phase 1 across consecutive slots.',
+            inspectorDefault: 'Switch between Classic Paxos (2 RTTs) and Multi-Paxos (1 RTT steady state).',
+            renderer: 'fig14_1'
+          },
+          {
+            num: 'Figure 14-2', title: 'Raft consensus roles and term-based election',
+            explanation: 'Raft decomposes consensus into leader election, log replication, and safety: nodes transition across Follower, Candidate, and Leader states governed by monotonically increasing Term IDs.',
+            inspectorDefault: 'Trigger an election timeout or stale-term discovery to watch Raft state transitions.',
+            renderer: 'fig14_2'
+          },
+          {
+            num: 'Figure 14-3', title: 'PBFT three-phase execution (Pre-prepare, Prepare, Commit)',
+            explanation: 'To tolerate arbitrary Byzantine faults (requiring 3f + 1 nodes), the primary broadcasts Pre-prepare with signed payload digests, followed by all-to-all Prepare and Commit quorums.',
+            inspectorDefault: 'Inspect the 3-phase message flow and digest verification across replicas.',
+            renderer: 'fig14_3'
+          }
+        ]
+      },
+      {
+        id: 'part2_conc', part: 'part2', code: 'Part II Conclusion', shortCode: 'Part II End',
+        title: 'Distributed Systems Synthesis',
+        summary: 'Holistic integration of node-local storage engines (latency & throughput) with cluster-wide replication and consensus (scalability & availability).',
+        figures: [
+          {
+            num: 'Figure II-1', title: 'Holistic stack: node-local storage vs. cluster coordination',
+            explanation: 'Local storage engines govern single-node read/write latency, while distributed consensus, partitioning, and replication govern cluster capacity and fault tolerance—both must align.',
+            inspectorDefault: 'Click any architectural layer to trace how local storage and cluster coordination interact.',
+            renderer: 'figII_1'
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      activeChapterId: 'ch1',
+      partFilter: 'all',
+      searchQuery: '',
+      figState: {}
+    };
+
+    function getFigVar(key, fallback) {
+      return state.figState[key] !== undefined ? state.figState[key] : fallback;
+    }
+
+    function setFigVar(key, val) {
+      state.figState[key] = val;
+      renderStage();
+    }
+
+    function setFigSlider(rendererId, key, val, pillId) {
+      state.figState[key] = val;
+      const fn = RENDERERS[rendererId];
+      if (!fn) return;
+      const rendered = fn(rendererId);
+      const canvas = document.querySelector(`#card-${rendererId} .diagram-canvas`);
+      if (canvas) canvas.innerHTML = rendered.visual;
+      const insp = document.getElementById(`insp-${rendererId}`);
+      if (insp && rendered.inspectorNote) {
+        insp.innerHTML = `<span class="inspector-label">Interactive Detail</span><span>${rendered.inspectorNote}</span>`;
+      }
+      if (pillId && rendered.pillText !== undefined) {
+        const pill = document.getElementById(pillId);
+        if (pill) {
+          pill.textContent = rendered.pillText;
+          if (rendered.pillClass) pill.className = rendered.pillClass;
+        }
+      }
+    }
+
+    function setInspector(figId, label, text) {
+      const el = document.getElementById(`insp-${figId}`);
+      if (!el) return;
+      el.innerHTML = `<span class="inspector-label">${label}</span><span>${text}</span>`;
+    }
+
+    function setPartFilter(part) {
+      state.partFilter = part;
+      const tabs = ['all', 'part1', 'part2'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) btn.classList.toggle('is-active', t === part);
+      });
+      renderSidebar();
+    }
+
+    function handleSearch(q) {
+      state.searchQuery = (q || '').trim().toLowerCase();
+      renderSidebar();
+      renderStage();
+    }
+
+    function selectChapter(id) {
+      state.activeChapterId = id;
+      state.searchQuery = '';
+      const searchEl = document.getElementById('figure-search');
+      if (searchEl) searchEl.value = '';
+      renderSidebar();
+      renderStage();
+      const stage = document.getElementById('stage-content');
+      if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showAllOverview() {
+      state.partFilter = 'all';
+      state.searchQuery = '';
+      const searchEl = document.getElementById('figure-search');
+      if (searchEl) searchEl.value = '';
+      setPartFilter('all');
+      selectChapter('ch1');
+    }
+
+    function getFilteredChapters() {
+      return CHAPTERS.filter(ch => {
+        if (state.partFilter !== 'all' && ch.part !== state.partFilter) return false;
+        if (!state.searchQuery) return true;
+        const q = state.searchQuery;
+        if (ch.title.toLowerCase().includes(q) || ch.code.toLowerCase().includes(q) || ch.summary.toLowerCase().includes(q)) return true;
+        return ch.figures.some(f => f.title.toLowerCase().includes(q) || f.num.toLowerCase().includes(q) || f.explanation.toLowerCase().includes(q));
+      });
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('chapter-list');
+      const mobileSel = document.getElementById('mobile-chapter-select');
+      if (!list) return;
+
+      const filtered = getFilteredChapters();
+      let html = '';
+      let lastPart = '';
+
+      filtered.forEach(ch => {
+        if (ch.part !== lastPart) {
+          lastPart = ch.part;
+          const partLabel = ch.part === 'part1' ? 'Part I · Storage Engines' : 'Part II · Distributed Systems';
+          html += `<li class="chapter-group-label">${partLabel}</li>`;
+        }
+        const activeCls = ch.id === state.activeChapterId ? ' is-active' : '';
+        html += `<li>
+          <button type="button" class="chapter-btn${activeCls}" onclick="selectChapter('${ch.id}')">
+            <span>
+              <span class="chapter-btn-num">${ch.code}</span>
+              <span class="chapter-btn-title">${ch.title}</span>
+            </span>
+            <span class="chapter-count">${ch.figures.length}</span>
+          </button>
+        </li>`;
+      });
+
+      if (!filtered.length) {
+        html = `<li style="padding: var(--space-md); color: var(--on-surface-variant); font-size: 0.875rem;">No chapters match "${state.searchQuery}".</li>`;
+      }
+      list.innerHTML = html;
+
+      if (mobileSel) {
+        mobileSel.innerHTML = CHAPTERS.map(ch =>
+          `<option value="${ch.id}" ${ch.id === state.activeChapterId ? 'selected' : ''}>${ch.code}: ${ch.title} (${ch.figures.length})</option>`
+        ).join('');
+      }
+    }
+
+    function renderStage() {
+      const stage = document.getElementById('stage-content');
+      if (!stage) return;
+
+      const chIdx = CHAPTERS.findIndex(c => c.id === state.activeChapterId);
+      const ch = CHAPTERS[chIdx >= 0 ? chIdx : 0];
+
+      let displayFigures = ch.figures;
+      let searchBanner = '';
+      if (state.searchQuery) {
+        const q = state.searchQuery;
+        const matched = [];
+        CHAPTERS.forEach(c => {
+          c.figures.forEach(f => {
+            if (f.title.toLowerCase().includes(q) || f.num.toLowerCase().includes(q) || f.explanation.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)) {
+              matched.push({ ch: c, fig: f });
+            }
+          });
+        });
+        const kpiActive = document.getElementById('kpi-active-ch');
+        const kpiVis = document.getElementById('kpi-visible-figs');
+        if (kpiActive) kpiActive.textContent = 'Search';
+        if (kpiVis) kpiVis.textContent = String(matched.length);
+
+        if (!matched.length) {
+          stage.innerHTML = `<div class="empty-state">
+            <h2 class="chapter-title">No matching figures found</h2>
+            <p class="chapter-summary">No diagrams matched "${state.searchQuery}". Try keywords like B-Tree, slotted, WAL, LSM, quorum, gossip, 2PC, or Raft.</p>
+            <div style="margin-top: var(--space-md);"><button type="button" class="btn btn-primary" onclick="showAllOverview()">Clear filter</button></div>
+          </div>`;
+          return;
+        }
+        stage.innerHTML = `
+          <div class="chapter-header">
+            <div>
+              <div class="chapter-kicker">Filtered Results · "${state.searchQuery}"</div>
+              <h2 class="chapter-title">${matched.length} Matching Figure${matched.length === 1 ? '' : 's'}</h2>
+            </div>
+            <button type="button" class="btn btn-ghost" onclick="showAllOverview()">Clear Search</button>
+          </div>
+          <div class="figures-stack">
+            ${matched.map(m => renderFigureCard(m.fig, m.ch.code)).join('')}
+          </div>`;
+        return;
+      }
+
+      const kpiActive = document.getElementById('kpi-active-ch');
+      const kpiVis = document.getElementById('kpi-visible-figs');
+      if (kpiActive) kpiActive.textContent = ch.shortCode;
+      if (kpiVis) kpiVis.textContent = String(ch.figures.length);
+
+      const prevCh = chIdx > 0 ? CHAPTERS[chIdx - 1] : null;
+      const nextCh = chIdx < CHAPTERS.length - 1 ? CHAPTERS[chIdx + 1] : null;
+      const partName = ch.part === 'part1' ? 'Part I · Storage Engines' : 'Part II · Distributed Systems';
+
+      stage.innerHTML = `
+        <div class="chapter-header">
+          <div>
+            <div class="chapter-kicker">${partName} · ${ch.code}</div>
+            <h2 class="chapter-title">${ch.title}</h2>
+            <p class="chapter-summary">${ch.summary}</p>
+          </div>
+          <div class="chapter-nav-actions">
+            <button type="button" class="btn btn-ghost" ${prevCh ? `onclick="selectChapter('${prevCh.id}')"` : 'disabled'}>← Prev</button>
+            <button type="button" class="btn btn-primary" ${nextCh ? `onclick="selectChapter('${nextCh.id}')"` : 'disabled'}>Next →</button>
+          </div>
+        </div>
+        <div class="figures-stack">
+          ${displayFigures.map(f => renderFigureCard(f, '')).join('')}
+        </div>`;
+    }
+
+    function renderFigureCard(fig, chapterBadge) {
+      const fn = RENDERERS[fig.renderer];
+      const rendered = fn ? fn(fig.renderer) : { controls: '', visual: '' };
+      return `
+        <article class="figure-card" id="card-${fig.renderer}">
+          <div class="figure-head">
+            <div>
+              <span class="figure-num-badge">${chapterBadge ? `${chapterBadge} · ` : ''}${fig.num}</span>
+              <h3 class="figure-title">${fig.title}</h3>
+            </div>
+            <div class="figure-controls">${rendered.controls}</div>
+          </div>
+          <div class="figure-body">
+            <div class="diagram-canvas">${rendered.visual}</div>
+            <div class="figure-footer">
+              <p class="figure-explanation">${fig.explanation}</p>
+              <div class="figure-inspector" id="insp-${fig.renderer}">
+                <span class="inspector-label">Interactive Detail</span>
+                <span>${rendered.inspectorNote || fig.inspectorDefault}</span>
+              </div>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    const DEFS_ARROW = `
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--on-surface)" />
+        </marker>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+        </marker>
+      </defs>`;
+
+    const RENDERERS = {
+      fig1_1: (id) => {
+        const selected = getFigVar('f11_node', 'storage');
+        const info = {
+          client: ['Client / Application', 'Sends SQL or key-value queries over the network using the client/server model.'],
+          transport: ['Transport Subsystem', 'Accepts client requests and handles cluster-wide inter-node communication.'],
+          processor: ['Query Processor (Parser & Optimizer)', 'Parses, validates, performs access control, and builds an optimized relational dependency tree using index statistics.'],
+          execution: ['Execution Engine', 'Orchestrates local and remote query operators by invoking the storage engine manipulation API.'],
+          storage: ['Storage Engine', 'Contains Transaction Manager, Lock Manager, Access Methods (B-Tree/LSM), Buffer Manager, and Recovery Manager.']
+        };
+        const box = (key, x, y, w, h, title, sub) => `
+          <g class="svg-node-clickable ${selected === key ? 'is-inspected' : ''}" onclick="setFigVar('f11_node','${key}')">
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" class="${selected === key ? 'svg-box-accent' : 'svg-box'}" />
+            <text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" class="svg-title">${title}</text>
+            <text x="${x + w / 2}" y="${y + 39}" text-anchor="middle" class="svg-sub">${sub}</text>
+          </g>`;
+        return {
+          controls: `<span class="pill-note">Click any DBMS layer</span>`,
+          inspectorNote: `${info[selected][0]}: ${info[selected][1]}`,
+          visual: `<svg viewBox="0 0 760 265" role="img" aria-label="Architecture of a database management system">
+            ${DEFS_ARROW}
+            ${box('client', 20, 25, 130, 56, 'Client', 'Application / Driver')}
+            <path d="M 150 53 L 185 53" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            ${box('transport', 190, 25, 160, 56, 'Transport Subsystem', 'Client & Cluster I/O')}
+            <path d="M 350 53 L 385 53" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            ${box('processor', 390, 25, 175, 56, 'Query Processor', 'Parser + Optimizer')}
+            <path d="M 565 53 L 600 53" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            ${box('execution', 605, 25, 135, 56, 'Execution Engine', 'Plan Operators')}
+            <path d="M 672 81 L 672 122" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <g class="svg-node-clickable ${selected === 'storage' ? 'is-inspected' : ''}" onclick="setFigVar('f11_node','storage')">
+              <rect x="20" y="128" width="720" height="118" class="${selected === 'storage' ? 'svg-box-accent' : 'svg-box-white'}" />
+              <text x="36" y="150" class="svg-title">Storage Engine (Node-Local Persistence &amp; Concurrency)</text>
+              <rect x="36" y="164" width="128" height="64" class="svg-box-white" /><text x="100" y="192" text-anchor="middle" class="svg-title">Transaction Mgr</text><text x="100" y="210" text-anchor="middle" class="svg-mono-muted">ACID / Schedule</text>
+              <rect x="176" y="164" width="128" height="64" class="svg-box-white" /><text x="240" y="192" text-anchor="middle" class="svg-title">Lock Manager</text><text x="240" y="210" text-anchor="middle" class="svg-mono-muted">Locks &amp; Latches</text>
+              <rect x="316" y="164" width="132" height="64" class="svg-box-purple" /><text x="382" y="192" text-anchor="middle" class="svg-title">Access Methods</text><text x="382" y="210" text-anchor="middle" class="svg-mono-muted">B-Tree / LSM</text>
+              <rect x="460" y="164" width="128" height="64" class="svg-box-white" /><text x="524" y="192" text-anchor="middle" class="svg-title">Buffer Manager</text><text x="524" y="210" text-anchor="middle" class="svg-mono-muted">Page Cache</text>
+              <rect x="600" y="164" width="124" height="64" class="svg-box-teal" /><text x="662" y="192" text-anchor="middle" class="svg-title">Recovery Mgr</text><text x="662" y="210" text-anchor="middle" class="svg-mono-muted">WAL &amp; Replay</text>
+            </g>
+          </svg>`
+        };
+      },
+
+      fig1_2: () => {
+        const mode = getFigVar('f12_mode', 'both');
+        const colClass = mode === 'row' ? 'svg-box' : 'svg-box-accent';
+        const rowClass = mode === 'col' ? 'svg-box' : 'svg-box-purple';
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'both' ? 'is-selected' : ''}" onclick="setFigVar('f12_mode','both')">Side-by-Side</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'col' ? 'is-selected' : ''}" onclick="setFigVar('f12_mode','col')">Column-Oriented (a)</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'row' ? 'is-selected' : ''}" onclick="setFigVar('f12_mode','row')">Row-Oriented (b)</button>`,
+          inspectorNote: mode === 'col'
+            ? 'Column-oriented layout groups values of the same attribute together for analytical aggregations and high compression.'
+            : mode === 'row'
+              ? 'Row-oriented layout stores full tuples contiguously, minimizing disk seeks for single-record OLTP reads and inserts.'
+              : 'Vertical partitioning (a) optimizes column scans; horizontal partitioning (b) optimizes whole-record access.',
+          visual: `<svg viewBox="0 0 760 230" role="img" aria-label="Column vs row oriented storage layouts">
+            <text x="20" y="24" class="svg-title">(a) Column-Oriented Data Layout (Vertical Partitioning)</text>
+            <rect x="20" y="38" width="330" height="44" class="${colClass}" />
+            <text x="32" y="65" class="svg-mono">File 1 [IDs]:  101 | 102 | 103 | 104</text>
+            <rect x="20" y="92" width="330" height="44" class="${colClass}" />
+            <text x="32" y="119" class="svg-mono">File 2 [Names]: Alice | Bob | Carol | Dan</text>
+            <rect x="20" y="146" width="330" height="44" class="${colClass}" />
+            <text x="32" y="173" class="svg-mono">File 3 [Dates]: 1991 | 1988 | 1995 | 1984</text>
+            <text x="20" y="212" class="svg-sub">Fast AVG/SUM scans · High run-length compression</text>
+
+            <line x1="380" y1="16" x2="380" y2="215" stroke="var(--outline-variant)" stroke-width="1" />
+
+            <text x="410" y="24" class="svg-title">(b) Row-Oriented Data Layout (Horizontal Partitioning)</text>
+            <rect x="410" y="38" width="330" height="36" class="${rowClass}" />
+            <text x="422" y="61" class="svg-mono">Row 1: [ 101 | Alice | 1991 ]</text>
+            <rect x="410" y="82" width="330" height="36" class="${rowClass}" />
+            <text x="422" y="105" class="svg-mono">Row 2: [ 102 | Bob   | 1988 ]</text>
+            <rect x="410" y="126" width="330" height="36" class="${rowClass}" />
+            <text x="422" y="149" class="svg-mono">Row 3: [ 103 | Carol | 1995 ]</text>
+            <rect x="410" y="170" width="330" height="36" class="${rowClass}" />
+            <text x="422" y="193" class="svg-mono">Row 4: [ 104 | Dan   | 1984 ]</text>
+            <text x="410" y="222" class="svg-sub">Single-seek tuple lookup · Natural OLTP writes</text>
+          </svg>`
+        };
+      },
+
+      fig1_3: () => {
+        const fam = getFigVar('f13_fam', 'contents');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${fam === 'contents' ? 'is-selected' : ''}" onclick="setFigVar('f13_fam','contents')">contents:html</button>
+            <button type="button" class="btn btn-sm btn-ghost ${fam === 'anchor' ? 'is-selected' : ''}" onclick="setFigVar('f13_fam','anchor')">anchor:qualifier</button>`,
+          inspectorNote: fam === 'contents'
+            ? 'Column family "contents" stores timestamped HTML snapshots under row key "com.cnn.www" (reversed URL).'
+            : 'Column family "anchor" holds sparse link qualifiers ("cnnsi.com", "my.look.ca") without storing empty nulls.',
+          visual: `<svg viewBox="0 0 760 215" role="img" aria-label="Conceptual structure of a Webtable">
+            <rect x="20" y="20" width="170" height="36" class="svg-box" /><text x="105" y="43" text-anchor="middle" class="svg-title">Row Key</text>
+            <rect x="190" y="20" width="90" height="36" class="svg-box" /><text x="235" y="43" text-anchor="middle" class="svg-title">Time</text>
+            <rect x="280" y="20" width="220" height="36" class="${fam === 'contents' ? 'svg-box-accent' : 'svg-box'}" /><text x="390" y="43" text-anchor="middle" class="svg-title">contents:html</text>
+            <rect x="500" y="20" width="240" height="36" class="${fam === 'anchor' ? 'svg-box-accent' : 'svg-box'}" /><text x="620" y="43" text-anchor="middle" class="svg-title">anchor:cnnsi.com / my.look.ca</text>
+
+            <rect x="20" y="56" width="170" height="136" class="svg-box-white" /><text x="105" y="128" text-anchor="middle" class="svg-mono">"com.cnn.www"</text>
+            <rect x="190" y="56" width="90" height="45" class="svg-box-white" /><text x="235" y="83" text-anchor="middle" class="svg-mono">t9</text>
+            <rect x="280" y="56" width="220" height="45" class="${fam === 'contents' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="390" y="83" text-anchor="middle" class="svg-mono">&lt;html&gt;v3...&lt;/html&gt;</text>
+            <rect x="500" y="56" width="240" height="45" class="${fam === 'anchor' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="620" y="83" text-anchor="middle" class="svg-mono">anchor:cnnsi.com → "CNN"</text>
+
+            <rect x="190" y="101" width="90" height="45" class="svg-box-white" /><text x="235" y="128" text-anchor="middle" class="svg-mono">t8</text>
+            <rect x="280" y="101" width="220" height="45" class="${fam === 'contents' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="390" y="128" text-anchor="middle" class="svg-mono">&lt;html&gt;v2...&lt;/html&gt;</text>
+            <rect x="500" y="101" width="240" height="45" class="${fam === 'anchor' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="620" y="128" text-anchor="middle" class="svg-mono">anchor:my.look.ca → "CNN.com"</text>
+
+            <rect x="190" y="146" width="90" height="46" class="svg-box-white" /><text x="235" y="173" text-anchor="middle" class="svg-mono">t6</text>
+            <rect x="280" y="146" width="220" height="46" class="${fam === 'contents' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="390" y="173" text-anchor="middle" class="svg-mono">&lt;html&gt;v1...&lt;/html&gt;</text>
+            <rect x="500" y="146" width="240" height="46" class="svg-box-white" /><text x="620" y="173" text-anchor="middle" class="svg-sub">(empty — sparse cell omitted)</text>
+          </svg>`
+        };
+      },
+
+      fig1_4: () => ({
+        controls: `<span class="pill-note">Physical Disk Separation</span>`,
+        inspectorNote: 'Each column family writes its own sorted files on disk; keys sharing the same row key live contiguously inside each family file.',
+        visual: `<svg viewBox="0 0 760 190" role="img" aria-label="Physical structure of a Webtable">
+          <rect x="20" y="20" width="340" height="150" class="svg-box-accent" />
+          <text x="36" y="44" class="svg-title">Disk File Group A: Column Family "contents"</text>
+          <rect x="36" y="60" width="308" height="42" class="svg-box-white" />
+          <text x="48" y="86" class="svg-mono">com.cnn.www | html | t9,t8,t6 → [payloads]</text>
+          <rect x="36" y="112" width="308" height="42" class="svg-box-white" />
+          <text x="48" y="138" class="svg-mono">org.apache  | html | t5       → [payload]</text>
+
+          <rect x="400" y="20" width="340" height="150" class="svg-box-purple" />
+          <text x="416" y="44" class="svg-title">Disk File Group B: Column Family "anchor"</text>
+          <rect x="416" y="60" width="308" height="42" class="svg-box-white" />
+          <text x="428" y="86" class="svg-mono">com.cnn.www | cnnsi.com:t9 | my.look.ca:t8</text>
+          <rect x="416" y="112" width="308" height="42" class="svg-box-white" />
+          <text x="428" y="138" class="svg-mono">org.apache  | news.org:t4  → "ASF Home"</text>
+        </svg>`
+      }),
+
+      fig1_5: () => {
+        const mode = getFigVar('f15_mode', 'clustered');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'clustered' ? 'is-selected' : ''}" onclick="setFigVar('f15_mode','clustered')">Clustered (Index-Organized)</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'nonclustered' ? 'is-selected' : ''}" onclick="setFigVar('f15_mode','nonclustered')">Nonclustered (Heap Offset)</button>`,
+          inspectorNote: mode === 'clustered'
+            ? 'In a clustered / index-organized table, data records reside directly inside the ordered index pages.'
+            : 'In a nonclustered layout, index entries store offsets pointing into an unordered heap data file.',
+          visual: `<svg viewBox="0 0 760 205" role="img" aria-label="Clustered vs Nonclustered index files">
+            ${DEFS_ARROW}
+            ${mode === 'clustered' ? `
+              <rect x="20" y="25" width="720" height="155" class="svg-box-accent" />
+              <text x="40" y="52" class="svg-title">Index-Organized Table (Clustered Primary Index)</text>
+              <rect x="40" y="72" width="205" height="86" class="svg-box-white" /><text x="142" y="102" text-anchor="middle" class="svg-mono">Key: 101</text><text x="142" y="128" text-anchor="middle" class="svg-sub">Full Record {Alice, NY}</text>
+              <rect x="275" y="72" width="205" height="86" class="svg-box-white" /><text x="377" y="102" text-anchor="middle" class="svg-mono">Key: 102</text><text x="377" y="128" text-anchor="middle" class="svg-sub">Full Record {Bob, SF}</text>
+              <rect x="510" y="72" width="205" height="86" class="svg-box-white" /><text x="612" y="102" text-anchor="middle" class="svg-mono">Key: 103</text><text x="612" y="128" text-anchor="middle" class="svg-sub">Full Record {Carol, LA}</text>
+            ` : `
+              <rect x="20" y="25" width="280" height="155" class="svg-box-white" />
+              <text x="38" y="50" class="svg-title">Index File (Sorted Keys)</text>
+              <rect x="38" y="68" width="244" height="30" class="svg-box-accent" /><text x="50" y="88" class="svg-mono">Key 101 → offset 0x400</text>
+              <rect x="38" y="104" width="244" height="30" class="svg-box-accent" /><text x="50" y="124" class="svg-mono">Key 102 → offset 0x100</text>
+              <rect x="38" y="140" width="244" height="30" class="svg-box-accent" /><text x="50" y="160" class="svg-mono">Key 103 → offset 0x280</text>
+
+              <rect x="420" y="25" width="320" height="155" class="svg-box" />
+              <text x="438" y="50" class="svg-title">Heap Data File (Unordered)</text>
+              <rect x="438" y="68" width="284" height="30" class="svg-box-white" /><text x="450" y="88" class="svg-mono">0x100: {102, Bob, SF}</text>
+              <rect x="438" y="104" width="284" height="30" class="svg-box-white" /><text x="450" y="124" class="svg-mono">0x280: {103, Carol, LA}</text>
+              <rect x="438" y="140" width="284" height="30" class="svg-box-white" /><text x="450" y="160" class="svg-mono">0x400: {101, Alice, NY}</text>
+
+              <path d="M 282 83 L 434 155" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <path d="M 282 119 L 434 83" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <path d="M 282 155 L 434 119" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            `}
+          </svg>`
+        };
+      },
+
+      fig1_6: () => {
+        const mode = getFigVar('f16_mode', 'a');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'a' ? 'is-selected' : ''}" onclick="setFigVar('f16_mode','a')">(a) Direct Data Offset</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'b' ? 'is-selected' : ''}" onclick="setFigVar('f16_mode','b')">(b) Primary Key Indirection</button>`,
+          inspectorNote: mode === 'a'
+            ? '(a) Direct Offset: Fast single-hop lookup, but moving a record during compaction requires updating every secondary index.'
+            : '(b) Primary Index Indirection: Secondary index stores primary key; extra lookup hop, but zero secondary updates when data moves.',
+          visual: `<svg viewBox="0 0 760 190" role="img" aria-label="Direct offset vs primary key indirection">
+            ${DEFS_ARROW}
+            <rect x="20" y="30" width="210" height="120" class="svg-box-purple" />
+            <text x="125" y="58" text-anchor="middle" class="svg-title">Secondary Index (Email)</text>
+            <text x="125" y="88" text-anchor="middle" class="svg-mono">alice@db.io</text>
+            <text x="125" y="114" text-anchor="middle" class="svg-mono">${mode === 'a' ? '→ Offset 0x400' : '→ Primary Key: 101'}</text>
+
+            ${mode === 'b' ? `
+              <path d="M 230 90 L 282 90" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <rect x="288" y="30" width="210" height="120" class="svg-box-accent" />
+              <text x="393" y="58" text-anchor="middle" class="svg-title">Primary Index (PK)</text>
+              <text x="393" y="88" text-anchor="middle" class="svg-mono">PK: 101</text>
+              <text x="393" y="114" text-anchor="middle" class="svg-mono">→ Offset 0x400</text>
+              <path d="M 498 90 L 548 90" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            ` : `
+              <path d="M 230 90 L 548 90" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            `}
+
+            <rect x="554" y="30" width="186" height="120" class="svg-box" />
+            <text x="647" y="58" text-anchor="middle" class="svg-title">Data Record</text>
+            <text x="647" y="90" text-anchor="middle" class="svg-mono">0x400</text>
+            <text x="647" y="116" text-anchor="middle" class="svg-sub">{101, Alice, alice@db.io}</text>
+          </svg>`
+        };
+      },
+
+      fig2_6: () => {
+        const paged = getFigVar('f26_paged', true);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${!paged ? 'is-selected' : ''}" onclick="setFigVar('f26_paged',false)">Unpaged Binary Tree</button>
+            <button type="button" class="btn btn-sm btn-ghost ${paged ? 'is-selected' : ''}" onclick="setFigVar('f26_paged',true)">Page-Grouped Tree</button>`,
+          inspectorNote: paged
+            ? 'Grouping nodes into 4 KB–16 KB pages lets one disk read fetch multiple levels, exploiting spatial locality.'
+            : 'Unpaged BST nodes scattered across disk trigger an expensive random seek for nearly every pointer hop.',
+          visual: `<svg viewBox="0 0 760 200" role="img" aria-label="Paged binary tree locality">
+            ${DEFS_ARROW}
+            ${paged ? `<rect x="220" y="16" width="320" height="118" class="svg-box-accent" /><text x="236" y="38" class="svg-mono">Disk Page #1 (Fetched in 1 I/O)</text>` : ''}
+            <circle cx="380" cy="56" r="18" class="svg-box-white" /><text x="380" y="61" text-anchor="middle" class="svg-mono">50</text>
+            <line x1="364" y1="68" x2="310" y2="96" class="svg-arrow" /><line x1="396" y1="68" x2="450" y2="96" class="svg-arrow" />
+            <circle cx="300" cy="108" r="18" class="svg-box-white" /><text x="300" y="113" text-anchor="middle" class="svg-mono">25</text>
+            <circle cx="460" cy="108" r="18" class="svg-box-white" /><text x="460" y="113" text-anchor="middle" class="svg-mono">75</text>
+
+            ${paged ? `<rect x="130" y="144" width="180" height="44" class="svg-box-purple" /><text x="220" y="170" text-anchor="middle" class="svg-mono">Page #2 [10, 35]</text>` : `<circle cx="220" cy="166" r="18" class="svg-box" /><text x="220" y="171" text-anchor="middle" class="svg-mono">10</text>`}
+            ${paged ? `<rect x="450" y="144" width="180" height="44" class="svg-box-teal" /><text x="540" y="170" text-anchor="middle" class="svg-mono">Page #3 [60, 90]</text>` : `<circle cx="540" cy="166" r="18" class="svg-box" /><text x="540" y="171" text-anchor="middle" class="svg-mono">90</text>`}
+            <line x1="286" y1="122" x2="236" y2="144" class="svg-arrow-blue" /><line x1="474" y1="122" x2="524" y2="144" class="svg-arrow-blue" />
+          </svg>`
+        };
+      },
+
+      fig2_7: () => ({
+        controls: `<span class="pill-note">Fanout Comparison</span>`,
+        inspectorNote: 'High fanout in B-Trees shrinks tree height to 3–4 levels even for tens of millions of keys.',
+        visual: `<svg viewBox="0 0 760 190" role="img" aria-label="Binary tree, 2-3 tree, and B-Tree nodes">
+          <text x="80" y="28" text-anchor="middle" class="svg-title">Binary Tree (Fanout 2)</text>
+          <rect x="45" y="42" width="70" height="36" class="svg-box" /><text x="80" y="65" text-anchor="middle" class="svg-mono">K1</text>
+          <line x1="60" y1="78" x2="35" y2="115" class="svg-arrow" /><line x1="100" y1="78" x2="125" y2="115" class="svg-arrow" />
+          <text x="35" y="135" text-anchor="middle" class="svg-mono-muted">&lt;K1</text><text x="125" y="135" text-anchor="middle" class="svg-mono-muted">&gt;K1</text>
+
+          <text x="300" y="28" text-anchor="middle" class="svg-title">2-3 Tree (Fanout 3)</text>
+          <rect x="230" y="42" width="140" height="36" class="svg-box-purple" />
+          <line x1="300" y1="42" x2="300" y2="78" stroke="var(--data-2)" />
+          <text x="265" y="65" text-anchor="middle" class="svg-mono">K1</text><text x="335" y="65" text-anchor="middle" class="svg-mono">K2</text>
+          <line x1="245" y1="78" x2="215" y2="115" class="svg-arrow" /><line x1="300" y1="78" x2="300" y2="115" class="svg-arrow" /><line x1="355" y1="78" x2="385" y2="115" class="svg-arrow" />
+          <text x="215" y="135" text-anchor="middle" class="svg-mono-muted">&lt;K1</text><text x="300" y="135" text-anchor="middle" class="svg-mono-muted">K1..K2</text><text x="385" y="135" text-anchor="middle" class="svg-mono-muted">&gt;K2</text>
+
+          <text x="585" y="28" text-anchor="middle" class="svg-title">B-Tree Node (Fanout M)</text>
+          <rect x="440" y="42" width="290" height="36" class="svg-box-accent" />
+          <text x="585" y="65" text-anchor="middle" class="svg-mono">P0 | K1 | P1 | K2 | P2 | ... | Km | Pm</text>
+          <text x="585" y="110" text-anchor="middle" class="svg-sub">Hundreds of separator keys per 4–16 KB page</text>
+          <text x="585" y="132" text-anchor="middle" class="svg-mono-muted">Height = O(log_M N) ≈ 3–4 disk reads</text>
+        </svg>`
+      }),
+
+      fig2_9: () => {
+        const layer = getFigVar('f29_layer', 'leaf');
+        const notes = {
+          root: 'Root Node: Single entry point at the top of the tree (has no parent; contains separator keys and child page pointers).',
+          internal: 'Internal Nodes: Intermediate routing pages connecting the root down to leaf levels using separator keys.',
+          leaf: 'Leaf Nodes: Bottom layer holding sorted keys paired with data records (clustered) or record pointers.'
+        };
+        return {
+          controls: `<span class="pill-note">Click Root, Internal, or Leaf</span>`,
+          inspectorNote: notes[layer],
+          visual: `<svg viewBox="0 0 760 220" role="img" aria-label="B-Tree node hierarchy">
+            ${DEFS_ARROW}
+            <g class="svg-node-clickable" onclick="setFigVar('f29_layer','root')">
+              <rect x="290" y="16" width="180" height="40" class="${layer === 'root' ? 'svg-box-accent' : 'svg-box'}" />
+              <text x="380" y="41" text-anchor="middle" class="svg-title">Root: [ 30 | 70 ]</text>
+            </g>
+            <line x1="320" y1="56" x2="170" y2="88" class="svg-arrow" marker-end="url(#arr)" />
+            <line x1="380" y1="56" x2="380" y2="88" class="svg-arrow" marker-end="url(#arr)" />
+            <line x1="440" y1="56" x2="590" y2="88" class="svg-arrow" marker-end="url(#arr)" />
+
+            <g class="svg-node-clickable" onclick="setFigVar('f29_layer','internal')">
+              <rect x="80" y="90" width="180" height="40" class="${layer === 'internal' ? 'svg-box-accent' : 'svg-box-purple'}" /><text x="170" y="115" text-anchor="middle" class="svg-mono">Internal: [ 10 | 20 ]</text>
+              <rect x="290" y="90" width="180" height="40" class="${layer === 'internal' ? 'svg-box-accent' : 'svg-box-purple'}" /><text x="380" y="115" text-anchor="middle" class="svg-mono">Internal: [ 45 | 55 ]</text>
+              <rect x="500" y="90" width="180" height="40" class="${layer === 'internal' ? 'svg-box-accent' : 'svg-box-purple'}" /><text x="590" y="115" text-anchor="middle" class="svg-mono">Internal: [ 80 | 95 ]</text>
+            </g>
+            <line x1="170" y1="130" x2="110" y2="164" class="svg-arrow" marker-end="url(#arr)" />
+            <line x1="380" y1="130" x2="380" y2="164" class="svg-arrow" marker-end="url(#arr)" />
+            <line x1="590" y1="130" x2="650" y2="164" class="svg-arrow" marker-end="url(#arr)" />
+
+            <g class="svg-node-clickable" onclick="setFigVar('f29_layer','leaf')">
+              <rect x="30" y="166" width="200" height="40" class="${layer === 'leaf' ? 'svg-box-accent' : 'svg-box-teal'}" /><text x="130" y="191" text-anchor="middle" class="svg-mono">Leaf: [5:v, 8:v, 10:v]</text>
+              <rect x="280" y="166" width="200" height="40" class="${layer === 'leaf' ? 'svg-box-accent' : 'svg-box-teal'}" /><text x="380" y="191" text-anchor="middle" class="svg-mono">Leaf: [35:v, 45:v, 50:v]</text>
+              <rect x="530" y="166" width="200" height="40" class="${layer === 'leaf' ? 'svg-box-accent' : 'svg-box-teal'}" /><text x="630" y="191" text-anchor="middle" class="svg-mono">Leaf: [75:v, 80:v, 90:v]</text>
+            </g>
+          </svg>`
+        };
+      },
+
+      fig2_14: () => {
+        const step = getFigVar('f214_step', 1);
+        const notes = {
+          1: 'Step 1 (Underflow): Right child drops below minimum occupancy after key deletion.',
+          2: 'Step 2 (Copy & Demote): Copy right node keys into left node and demote parent separator [50].',
+          3: 'Step 3 (Cleanup): Remove right node pointer from parent and reclaim the freed page.'
+        };
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${step === 1 ? 'is-selected' : ''}" onclick="setFigVar('f214_step',1)">1. Underflow</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 2 ? 'is-selected' : ''}" onclick="setFigVar('f214_step',2)">2. Demote &amp; Copy</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 3 ? 'is-selected' : ''}" onclick="setFigVar('f214_step',3)">3. Node Removed</button>`,
+          inspectorNote: notes[step],
+          visual: `<svg viewBox="0 0 760 185" role="img" aria-label="Nonleaf node merge">
+            ${DEFS_ARROW}
+            <rect x="270" y="18" width="220" height="42" class="svg-box-accent" />
+            <text x="380" y="44" text-anchor="middle" class="svg-mono">${step === 1 ? 'Parent: [ 20 | 50 | 80 ]' : 'Parent: [ 20 | 80 ]'}</text>
+            ${step === 1 ? `
+              <rect x="130" y="105" width="190" height="50" class="svg-box" /><text x="225" y="135" text-anchor="middle" class="svg-mono">Left: [ 25 | 35 ]</text>
+              <rect x="440" y="105" width="190" height="50" class="svg-box-red" /><text x="535" y="135" text-anchor="middle" class="svg-mono">Right: [ 65 ] (Underflow)</text>
+            ` : step === 2 ? `
+              <rect x="130" y="105" width="260" height="50" class="svg-box-green" /><text x="260" y="135" text-anchor="middle" class="svg-mono">Left: [ 25 | 35 | 50 | 65 ]</text>
+              <rect x="460" y="105" width="170" height="50" class="svg-box-red" /><text x="545" y="135" text-anchor="middle" class="svg-mono">Right: [ empty ]</text>
+              <path d="M 380 60 L 285 103" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            ` : `
+              <rect x="230" y="105" width="300" height="50" class="svg-box-green" /><text x="380" y="135" text-anchor="middle" class="svg-mono">Merged Node: [ 25 | 35 | 50 | 65 ]</text>
+              <line x1="380" y1="60" x2="380" y2="103" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            `}
+          </svg>`
+        };
+      },
+
+      fig3_6: () => {
+        const count = getFigVar('f36_cells', 3);
+        const freeW = Math.max(80, 320 - count * 56);
+        const cells = Array.from({ length: count }, (_, i) => i + 1);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost" ${count >= 5 ? 'disabled' : ''} onclick="setFigVar('f36_cells', ${Math.min(5, count + 1)})">+ Insert Cell</button>
+            <button type="button" class="btn btn-sm btn-ghost" ${count <= 1 ? 'disabled' : ''} onclick="setFigVar('f36_cells', ${Math.max(1, count - 1)})">− Remove Cell</button>`,
+          inspectorNote: `Currently ${count} slotted cells. Slot offsets grow right from the header while cell payloads grow left from the end of the page.`,
+          visual: `<svg viewBox="0 0 760 155" role="img" aria-label="Slotted page layout">
+            <rect x="20" y="34" width="95" height="72" class="svg-box-accent" />
+            <text x="67" y="66" text-anchor="middle" class="svg-title">Header</text>
+            <text x="67" y="84" text-anchor="middle" class="svg-mono-muted">flags, cnt=${count}</text>
+
+            <rect x="115" y="34" width="${count * 26}" height="72" class="svg-box-purple" />
+            <text x="${115 + count * 13}" y="64" text-anchor="middle" class="svg-title">Slots</text>
+            <text x="${115 + count * 13}" y="84" text-anchor="middle" class="svg-mono-muted">${cells.map(c => 'p' + c).join(' ')}</text>
+
+            <rect x="${115 + count * 26}" y="34" width="${740 - (115 + count * 26) - count * 58}" height="72" class="svg-box-white" />
+            <text x="${(115 + count * 26 + 740 - count * 58) / 2}" y="74" text-anchor="middle" class="svg-sub">← Free Space (${freeW} bytes) →</text>
+
+            ${cells.map((c, idx) => {
+              const x = 740 - (idx + 1) * 58;
+              return `<rect x="${x}" y="34" width="58" height="72" class="svg-box-teal" /><text x="${x + 29}" y="74" text-anchor="middle" class="svg-mono">Cell ${c}</text>`;
+            }).join('')}
+            <text x="115" y="130" class="svg-mono-muted">Slots grow →</text>
+            <text x="640" y="130" class="svg-mono-muted">← Cells grow</text>
+          </svg>`
+        };
+      },
+
+      fig3_9: () => ({
+        controls: `<span class="pill-note">Availability List Reuse</span>`,
+        inspectorNote: 'Deleted cells stay in place as fragmented gaps; the in-memory availability list tracks (offset, length) to reuse space on subsequent variable-size inserts.',
+        visual: `<svg viewBox="0 0 760 175" role="img" aria-label="Fragmented page and availability list">
+          ${DEFS_ARROW}
+          <text x="20" y="24" class="svg-title">Fragmented On-Disk Page</text>
+          <rect x="20" y="38" width="120" height="48" class="svg-box-teal" /><text x="80" y="67" text-anchor="middle" class="svg-mono">Cell A (64B)</text>
+          <rect x="140" y="38" width="90" height="48" class="svg-box-red" /><text x="185" y="67" text-anchor="middle" class="svg-mono">Free (48B)</text>
+          <rect x="230" y="38" width="160" height="48" class="svg-box-teal" /><text x="310" y="67" text-anchor="middle" class="svg-mono">Cell B (96B)</text>
+          <rect x="390" y="38" width="110" height="48" class="svg-box-red" /><text x="445" y="67" text-anchor="middle" class="svg-mono">Free (60B)</text>
+          <rect x="500" y="38" width="240" height="48" class="svg-box-teal" /><text x="620" y="67" text-anchor="middle" class="svg-mono">Cell C + Tail</text>
+
+          <rect x="140" y="114" width="430" height="44" class="svg-box-accent" />
+          <text x="355" y="141" text-anchor="middle" class="svg-mono">In-Memory Availability List: [ (off: 140, len: 48B), (off: 390, len: 60B) ]</text>
+          <path d="M 185 114 L 185 88" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+          <path d="M 445 114 L 445 88" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+        </svg>`
+      }),
+
+      fig4_1: () => {
+        const fld = getFigVar('f41_fld', 'high');
+        const desc = {
+          magic: 'Magic Number: Fixed header constant validated on page load to detect corrupt or misaligned reads.',
+          sib: 'Sibling Links: Left/right page pointers allowing sequential leaf range scans without re-traversing internal nodes.',
+          right: 'Rightmost Pointer: Dedicated pointer in nonleaf nodes for keys strictly greater than the last separator key.',
+          high: 'Node High Key: Upper bound key stored in the page header so concurrent readers can detect concurrent page splits.'
+        };
+        return {
+          controls: `<span class="pill-note">Click header fields</span>`,
+          inspectorNote: desc[fld],
+          visual: `<svg viewBox="0 0 760 155" role="img" aria-label="B-Tree Page Header fields">
+            <g class="svg-node-clickable" onclick="setFigVar('f41_fld','magic')">
+              <rect x="20" y="34" width="150" height="72" class="${fld === 'magic' ? 'svg-box-accent' : 'svg-box'}" />
+              <text x="95" y="65" text-anchor="middle" class="svg-title">Magic Number</text><text x="95" y="85" text-anchor="middle" class="svg-mono-muted">0x42545245</text>
+            </g>
+            <g class="svg-node-clickable" onclick="setFigVar('f41_fld','sib')">
+              <rect x="175" y="34" width="185" height="72" class="${fld === 'sib' ? 'svg-box-accent' : 'svg-box-purple'}" />
+              <text x="267" y="65" text-anchor="middle" class="svg-title">Sibling Links</text><text x="267" y="85" text-anchor="middle" class="svg-mono-muted">prev_pg | next_pg</text>
+            </g>
+            <g class="svg-node-clickable" onclick="setFigVar('f41_fld','right')">
+              <rect x="365" y="34" width="175" height="72" class="${fld === 'right' ? 'svg-box-accent' : 'svg-box-teal'}" />
+              <text x="452" y="65" text-anchor="middle" class="svg-title">Rightmost Ptr</text><text x="452" y="85" text-anchor="middle" class="svg-mono-muted">child &gt; max_key</text>
+            </g>
+            <g class="svg-node-clickable" onclick="setFigVar('f41_fld','high')">
+              <rect x="545" y="34" width="195" height="72" class="${fld === 'high' ? 'svg-box-accent' : 'svg-box-green'}" />
+              <text x="642" y="65" text-anchor="middle" class="svg-title">Node High Key</text><text x="642" y="85" text-anchor="middle" class="svg-mono-muted">upper_bound_key</text>
+            </g>
+          </svg>`
+        };
+      },
+
+      fig4_2: () => ({
+        controls: `<span class="pill-note">Overflow Chain</span>`,
+        inspectorNote: 'Overflow pages keep B-Tree internal/leaf fanout high by storing huge blobs outside the main slotted page.',
+        visual: `<svg viewBox="0 0 760 155" role="img" aria-label="Overflow page chain">
+          ${DEFS_ARROW}
+          <rect x="20" y="32" width="210" height="84" class="svg-box-accent" />
+          <text x="125" y="60" text-anchor="middle" class="svg-title">B-Tree Leaf Page #14</text>
+          <text x="125" y="84" text-anchor="middle" class="svg-mono">Key: "doc_99" → ovf: #402</text>
+          <path d="M 230 74 L 278 74" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+          <rect x="284" y="32" width="195" height="84" class="svg-box-purple" />
+          <text x="381" y="60" text-anchor="middle" class="svg-title">Overflow Page #402</text>
+          <text x="381" y="84" text-anchor="middle" class="svg-mono">next: #403 | bytes[0..4K]</text>
+          <path d="M 479 74 L 527 74" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+          <rect x="533" y="32" width="205" height="84" class="svg-box-teal" />
+          <text x="635" y="60" text-anchor="middle" class="svg-title">Overflow Page #403</text>
+          <text x="635" y="84" text-anchor="middle" class="svg-mono">next: NULL | bytes[4K..6K]</text>
+        </svg>`
+      }),
+
+      fig5_1: () => {
+        const phase = getFigVar('f51_phase', 'dirty');
+        const notes = {
+          dirty: '1. Write arrives: Append to Write-Ahead Log (WAL) and mark cached page #12 dirty in Buffer Pool (pinned).',
+          flush: '2. Checkpoint / Flush: WAL records are synced to disk, then dirty page #12 is written to Data File.',
+          evict: '3. Eviction (LRU/CLOCK): Once flushed and clean, page #12 can be safely evicted to free buffer frames.'
+        };
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${phase === 'dirty' ? 'is-selected' : ''}" onclick="setFigVar('f51_phase','dirty')">1. Pin Dirty Page</button>
+            <button type="button" class="btn btn-sm btn-ghost ${phase === 'flush' ? 'is-selected' : ''}" onclick="setFigVar('f51_phase','flush')">2. WAL + Flush</button>
+            <button type="button" class="btn btn-sm btn-ghost ${phase === 'evict' ? 'is-selected' : ''}" onclick="setFigVar('f51_phase','evict')">3. Evict Clean</button>`,
+          inspectorNote: notes[phase],
+          visual: `<svg viewBox="0 0 760 185" role="img" aria-label="Buffer Pool and WAL lockstep">
+            ${DEFS_ARROW}
+            <rect x="20" y="20" width="330" height="145" class="svg-box-white" />
+            <text x="36" y="46" class="svg-title">In-Memory Buffer Pool (Page Cache)</text>
+            <rect x="36" y="64" width="140" height="78" class="${phase === 'dirty' ? 'svg-box-red' : phase === 'flush' ? 'svg-box-accent' : 'svg-box-green'}" />
+            <text x="106" y="96" text-anchor="middle" class="svg-mono">Page #12</text>
+            <text x="106" y="118" text-anchor="middle" class="svg-sub">${phase === 'dirty' ? 'DIRTY (Pinned)' : phase === 'flush' ? 'FLUSHING' : 'CLEAN (Evictable)'}</text>
+            <rect x="192" y="64" width="140" height="78" class="svg-box" />
+            <text x="262" y="96" text-anchor="middle" class="svg-mono">Eviction Queue</text>
+            <text x="262" y="118" text-anchor="middle" class="svg-sub">LRU / 2Q / CLOCK</text>
+
+            <rect x="420" y="20" width="320" height="64" class="svg-box-teal" />
+            <text x="580" y="48" text-anchor="middle" class="svg-title">Append-Only WAL (Sequential I/O)</text>
+            <text x="580" y="68" text-anchor="middle" class="svg-mono">LSN 841: Page #12 update</text>
+
+            <rect x="420" y="102" width="320" height="64" class="svg-box-purple" />
+            <text x="580" y="130" text-anchor="middle" class="svg-title">Primary Data File (Disk Pages)</text>
+            <text x="580" y="150" text-anchor="middle" class="svg-mono">Page #12 ${phase === 'dirty' ? '(stale on disk)' : '(synced)'}</text>
+            <path d="M 350 72 L 416 52" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            ${phase !== 'dirty' ? `<path d="M 350 118 L 416 134" class="svg-arrow-blue" marker-end="url(#arr-blue)" />` : ''}
+          </svg>`
+        };
+      },
+
+      fig5_4: () => {
+        const mode = getFigVar('f54_mode', 'serial');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'serial' ? 'is-selected' : ''}" onclick="setFigVar('f54_mode','serial')">Serializable Schedule</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'skew' ? 'is-selected' : ''}" onclick="setFigVar('f54_mode','skew')">Write Skew (SI Anomaly)</button>`,
+          inspectorNote: mode === 'serial'
+            ? 'Serializable execution orders T1 and T2 equivalently to a sequential run (T1 → T2), preserving invariants.'
+            : 'Under Snapshot Isolation, T1 and T2 read the same snapshot, modify disjoint keys (x and y), and both commit—violating invariants.',
+          visual: `<svg viewBox="0 0 760 170" role="img" aria-label="Concurrent transaction histories">
+            <text x="20" y="34" class="svg-title">T1:</text>
+            <text x="20" y="104" class="svg-title">T2:</text>
+            <line x1="60" y1="30" x2="730" y2="30" stroke="var(--outline-variant)" stroke-width="2" />
+            <line x1="60" y1="100" x2="730" y2="100" stroke="var(--outline-variant)" stroke-width="2" />
+            ${mode === 'serial' ? `
+              <rect x="80" y="12" width="110" height="36" class="svg-box-accent" /><text x="135" y="35" text-anchor="middle" class="svg-mono">R(x), W(x)</text>
+              <rect x="210" y="12" width="90" height="36" class="svg-box-green" /><text x="255" y="35" text-anchor="middle" class="svg-mono">Commit</text>
+              <rect x="340" y="82" width="120" height="36" class="svg-box-purple" /><text x="400" y="105" text-anchor="middle" class="svg-mono">R(x), W(y)</text>
+              <rect x="480" y="82" width="90" height="36" class="svg-box-green" /><text x="525" y="105" text-anchor="middle" class="svg-mono">Commit</text>
+              <text x="60" y="150" class="svg-sub">Equivalent to serial history T1 → T2 (No conflict anomalies)</text>
+            ` : `
+              <rect x="80" y="12" width="140" height="36" class="svg-box-accent" /><text x="150" y="35" text-anchor="middle" class="svg-mono">R(x,y) @ t0</text>
+              <rect x="110" y="82" width="140" height="36" class="svg-box-purple" /><text x="180" y="105" text-anchor="middle" class="svg-mono">R(x,y) @ t0</text>
+              <rect x="300" y="12" width="110" height="36" class="svg-box-red" /><text x="355" y="35" text-anchor="middle" class="svg-mono">W(x=0)</text>
+              <rect x="330" y="82" width="110" height="36" class="svg-box-red" /><text x="385" y="105" text-anchor="middle" class="svg-mono">W(y=0)</text>
+              <rect x="490" y="12" width="110" height="36" class="svg-box-red" /><text x="545" y="35" text-anchor="middle" class="svg-mono">Commit!</text>
+              <rect x="520" y="82" width="110" height="36" class="svg-box-red" /><text x="575" y="105" text-anchor="middle" class="svg-mono">Commit!</text>
+              <text x="60" y="150" class="svg-sub">Write Skew: Disjoint writes pass SI check, violating invariant (x + y ≥ 1)</text>
+            `}
+          </svg>`
+        };
+      },
+
+      fig5_9: () => {
+        const step = getFigVar('f59_step', 1);
+        const notes = {
+          1: 'Step 1: Acquire write latch on Root. Traverse down to Internal node.',
+          2: 'Step 2: Latch Internal child. Because it has spare capacity (safe), release Root latch immediately.',
+          3: 'Step 3: Latch Leaf node. Release Internal latch if Leaf will not split; insert key safely.'
+        };
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${step === 1 ? 'is-selected' : ''}" onclick="setFigVar('f59_step',1)">1. Latch Root</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 2 ? 'is-selected' : ''}" onclick="setFigVar('f59_step',2)">2. Crab &amp; Release</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 3 ? 'is-selected' : ''}" onclick="setFigVar('f59_step',3)">3. Latch Leaf</button>`,
+          inspectorNote: notes[step],
+          visual: `<svg viewBox="0 0 760 185" role="img" aria-label="Latch crabbing during insert">
+            <rect x="290" y="14" width="180" height="40" class="${step === 1 ? 'svg-box-red' : 'svg-box-green'}" />
+            <text x="380" y="39" text-anchor="middle" class="svg-mono">Root ${step === 1 ? '[LATCHED]' : '[RELEASED]'}</text>
+            <line x1="380" y1="54" x2="380" y2="76" class="svg-arrow" />
+            <rect x="270" y="76" width="220" height="40" class="${step === 2 ? 'svg-box-red' : step === 3 ? 'svg-box-green' : 'svg-box'}" />
+            <text x="380" y="101" text-anchor="middle" class="svg-mono">Internal (Safe) ${step === 2 ? '[LATCHED]' : step === 3 ? '[RELEASED]' : ''}</text>
+            <line x1="380" y1="116" x2="380" y2="136" class="svg-arrow" />
+            <rect x="250" y="136" width="260" height="40" class="${step === 3 ? 'svg-box-red' : 'svg-box'}" />
+            <text x="380" y="161" text-anchor="middle" class="svg-mono">Leaf Node ${step === 3 ? '[LATCHED: INSERT]' : ''}</text>
+          </svg>`
+        };
+      },
+
+      fig6_1: () => {
+        const deltas = getFigVar('f61_deltas', 2);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost" ${deltas >= 3 ? 'disabled' : ''} onclick="setFigVar('f61_deltas', ${Math.min(3, deltas + 1)})">CAS Append Delta</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="setFigVar('f61_deltas', 0)">Consolidate Base Page</button>`,
+          inspectorNote: deltas === 0
+            ? 'Consolidated: All delta records merged into a single ordered base page, swapped atomically into the mapping table.'
+            : `Atomic CAS updated Mapping Table PID 42 to Delta #${deltas}. Readers traverse the chain lock-free.`,
+          visual: `<svg viewBox="0 0 760 165" role="img" aria-label="Bw-Tree delta chain and mapping table">
+            ${DEFS_ARROW}
+            <rect x="20" y="34" width="165" height="90" class="svg-box-accent" />
+            <text x="102" y="64" text-anchor="middle" class="svg-title">Mapping Table</text>
+            <text x="102" y="92" text-anchor="middle" class="svg-mono">PID 42 → CAS ptr</text>
+            <path d="M 185 79 L 235 79" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+            ${Array.from({ length: deltas }, (_, i) => {
+              const x = 240 + i * 125;
+              const num = deltas - i;
+              return `<rect x="${x}" y="44" width="100" height="70" class="svg-box-purple" />
+                <text x="${x + 50}" y="74" text-anchor="middle" class="svg-title">Delta #${num}</text>
+                <text x="${x + 50}" y="94" text-anchor="middle" class="svg-mono-muted">ins(k${num})</text>
+                <path d="M ${x + 100} 79 L ${x + 123} 79" class="svg-arrow" marker-end="url(#arr)" />`;
+            }).join('')}
+
+            <rect x="${240 + deltas * 125}" y="34" width="160" height="90" class="svg-box-teal" />
+            <text x="${320 + deltas * 125}" y="66" text-anchor="middle" class="svg-title">Base Page</text>
+            <text x="${320 + deltas * 125}" y="90" text-anchor="middle" class="svg-mono-muted">Ordered Keys</text>
+          </svg>`
+        };
+      },
+
+      fig6_2: () => {
+        const veb = getFigVar('f62_veb', true);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${!veb ? 'is-selected' : ''}" onclick="setFigVar('f62_veb',false)">Breadth-First Layout</button>
+            <button type="button" class="btn btn-sm btn-ghost ${veb ? 'is-selected' : ''}" onclick="setFigVar('f62_veb',true)">van Emde Boas Layout</button>`,
+          inspectorNote: veb
+            ? 'van Emde Boas layout groups upper and lower subtrees of height h/2 contiguously in memory, matching every CPU cache/disk block size.'
+            : 'Breadth-first ordering places distant tree levels far apart in memory, reducing locality during root-to-leaf traversals.',
+          visual: `<svg viewBox="0 0 760 175" role="img" aria-label="van Emde Boas cache-oblivious layout">
+            <rect x="280" y="14" width="200" height="58" class="${veb ? 'svg-box-accent' : 'svg-box'}" />
+            <text x="380" y="38" text-anchor="middle" class="svg-title">Top Subtree T₀ (h/2)</text>
+            <text x="380" y="58" text-anchor="middle" class="svg-mono">[ 1 | 2 | 3 ]</text>
+
+            <rect x="110" y="96" width="230" height="54" class="${veb ? 'svg-box-purple' : 'svg-box'}" />
+            <text x="225" y="128" text-anchor="middle" class="svg-mono">Subtree T₁ [ 4 | 5 | 6 ]</text>
+
+            <rect x="420" y="96" width="230" height="54" class="${veb ? 'svg-box-teal' : 'svg-box'}" />
+            <text x="535" y="128" text-anchor="middle" class="svg-mono">Subtree T₂ [ 7 | 8 | 9 ]</text>
+            <text x="380" y="168" text-anchor="middle" class="svg-sub">Linear Memory Order: ${veb ? '[ T₀: 1,2,3 ] [ T₁: 4,5,6 ] [ T₂: 7,8,9 ]' : '[ Level 0: 1 ] [ Level 1: 2,3 ] [ Level 2: 4,5,6,7,8,9 ]'}</text>
+          </svg>`
+        };
+      },
+
+      fig7_3: () => {
+        const flushes = getFigVar('f73_flushes', 1);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost" onclick="setFigVar('f73_flushes', ${(flushes % 3) + 1})">Switch &amp; Flush Memtable</button>`,
+          inspectorNote: `Cycle ${flushes}/3: Active Memtable swaps atomically to Flushing state while a fresh Memtable serves new writes; flushed SSTable lands in L0.`,
+          visual: `<svg viewBox="0 0 760 190" role="img" aria-label="Multicomponent LSM Tree lifecycle">
+            ${DEFS_ARROW}
+            <rect x="20" y="24" width="120" height="58" class="svg-box-white" /><text x="80" y="50" text-anchor="middle" class="svg-title">Writes</text><text x="80" y="68" text-anchor="middle" class="svg-mono">put(k, v)</text>
+            <path d="M 140 53 L 184 53" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <path d="M 80 82 L 80 116" class="svg-arrow" marker-end="url(#arr)" />
+
+            <rect x="20" y="120" width="120" height="48" class="svg-box-teal" /><text x="80" y="149" text-anchor="middle" class="svg-title">WAL (Disk)</text>
+
+            <rect x="190" y="24" width="150" height="58" class="svg-box-accent" /><text x="265" y="50" text-anchor="middle" class="svg-title">Active Memtable</text><text x="265" y="68" text-anchor="middle" class="svg-mono">Skiplist (RW)</text>
+            <path d="M 340 53 L 384 53" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+            <rect x="390" y="24" width="155" height="58" class="svg-box-purple" /><text x="467" y="50" text-anchor="middle" class="svg-title">Flushing Table</text><text x="467" y="68" text-anchor="middle" class="svg-mono">Immutable (RO)</text>
+            <path d="M 467 82 L 467 116" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+            <rect x="210" y="120" width="525" height="54" class="svg-box" />
+            <text x="228" y="152" class="svg-title">Disk SSTables:</text>
+            ${Array.from({ length: flushes }, (_, i) => {
+              const x = 350 + i * 125;
+              return `<rect x="${x}" y="130" width="110" height="34" class="svg-box-green" /><text x="${x + 55}" y="151" text-anchor="middle" class="svg-mono">SSTable L0-${i + 1}</text>`;
+            }).join('')}
+          </svg>`
+        };
+      },
+
+      fig7_4: () => {
+        const step = getFigVar('f74_step', 1);
+        const states = {
+          1: { it1: '{k1:v1, k2:v2}', it2: '{k2:v4, k3:v5}', pq: '{k1:v1, k2:v2, k2:v4}', out: '{}' },
+          2: { it1: '{k2:v2}', it2: '{k2:v4, k3:v5}', pq: '{k2:v2, k2:v4}', out: '{k1:v1}' },
+          3: { it1: '{}', it2: '{k4:v2}', pq: '{k3:v5, k4:v2}', out: '{k1:v1, k2:v4}' }
+        };
+        const st = states[step];
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${step === 1 ? 'is-selected' : ''}" onclick="setFigVar('f74_step',1)">1. Fill Queue</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 2 ? 'is-selected' : ''}" onclick="setFigVar('f74_step',2)">2. Emit k1</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 3 ? 'is-selected' : ''}" onclick="setFigVar('f74_step',3)">3. Merge k2→v4</button>`,
+          inspectorNote: step === 3
+            ? 'Same-key records k2:v2 and k2:v4 are merged by keeping the newer timestamp (v4) and discarding the shadowed copy.'
+            : 'Iterators feed sorted head entries into the min-heap priority queue during multiway merge compaction.',
+          visual: `<svg viewBox="0 0 760 165" role="img" aria-label="Multiway merge priority queue">
+            ${DEFS_ARROW}
+            <rect x="20" y="22" width="175" height="50" class="svg-box" /><text x="107" y="43" text-anchor="middle" class="svg-title">Iterator 1</text><text x="107" y="61" text-anchor="middle" class="svg-mono">${st.it1}</text>
+            <rect x="20" y="92" width="175" height="50" class="svg-box" /><text x="107" y="113" text-anchor="middle" class="svg-title">Iterator 2</text><text x="107" y="131" text-anchor="middle" class="svg-mono">${st.it2}</text>
+            <path d="M 195 47 L 254 75" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <path d="M 195 117 L 254 90" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <rect x="260" y="45" width="215" height="76" class="svg-box-accent" /><text x="367" y="75" text-anchor="middle" class="svg-title">Priority Queue (Min-Heap)</text><text x="367" y="98" text-anchor="middle" class="svg-mono">${st.pq}</text>
+            <path d="M 475 83 L 524 83" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <rect x="530" y="45" width="210" height="76" class="svg-box-green" /><text x="635" y="75" text-anchor="middle" class="svg-title">Merged SSTable Output</text><text x="635" y="98" text-anchor="middle" class="svg-mono">${st.out}</text>
+          </svg>`
+        };
+      },
+
+      fig7_16: () => {
+        const focus = getFigVar('f716_focus', 'update');
+        const notes = {
+          read: 'Read-Optimized (B-Tree): Fast point & range lookups (low Read Amp), at the cost of random in-place Update Amplification.',
+          update: 'Update-Optimized (LSM Tree / WiscKey): Sequential appends yield low Write Amp, trading off higher Read or Space Amplification.',
+          space: 'Space-Optimized (Leveled Compaction): Aggressive compaction bounds Space Amp (~1.1x) at the expense of extra write rewrites.'
+        };
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${focus === 'read' ? 'is-selected' : ''}" onclick="setFigVar('f716_focus','read')">Read Amp</button>
+            <button type="button" class="btn btn-sm btn-ghost ${focus === 'update' ? 'is-selected' : ''}" onclick="setFigVar('f716_focus','update')">Update Amp</button>
+            <button type="button" class="btn btn-sm btn-ghost ${focus === 'space' ? 'is-selected' : ''}" onclick="setFigVar('f716_focus','space')">Memory / Space Amp</button>`,
+          inspectorNote: notes[focus],
+          visual: `<svg viewBox="0 0 760 195" role="img" aria-label="RUM Conjecture and unaligned writes">
+            <text x="190" y="24" text-anchor="middle" class="svg-title">RUM Conjecture Tradeoff Triangle</text>
+            <polygon points="190,46 80,170 300,170" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+            <circle cx="190" cy="46" r="24" class="${focus === 'read' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="190" y="50" text-anchor="middle" class="svg-mono">Read</text>
+            <circle cx="80" cy="166" r="26" class="${focus === 'update' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="80" y="170" text-anchor="middle" class="svg-mono">Update</text>
+            <circle cx="300" cy="166" r="26" class="${focus === 'space' ? 'svg-box-accent' : 'svg-box-white'}" /><text x="300" y="170" text-anchor="middle" class="svg-mono">Space</text>
+
+            <text x="560" y="24" text-anchor="middle" class="svg-title">Unaligned Multistream SSD Writes</text>
+            <rect x="410" y="45" width="320" height="44" class="svg-box-white" />
+            <rect x="414" y="49" width="60" height="36" class="svg-box-accent" />
+            <rect x="478" y="49" width="50" height="36" class="svg-box-purple" />
+            <rect x="532" y="49" width="70" height="36" class="svg-box-accent" />
+            <rect x="606" y="49" width="118" height="36" class="svg-box-red" />
+            <text x="570" y="112" text-anchor="middle" class="svg-sub">Interleaving WAL + SSTables inside one SSD erase block</text>
+            <text x="570" y="132" text-anchor="middle" class="svg-sub">causes garbage collection write amplification; align writes to page size.</text>
+          </svg>`
+        };
+      },
+
+      figI_1: () => {
+        const filter = getFigVar('fI1_filter', 'all');
+        const rows = [
+          { name: 'B-Tree (In-Place)', buf: false, imm: false, ord: true, note: 'Mutable pages updated in place' },
+          { name: 'Copy-on-Write B-Tree (LMDB)', buf: false, imm: true, ord: true, note: 'Appends new shadow pages on write' },
+          { name: 'Lazy B-Tree / Bε-Tree', buf: true, imm: false, ord: true, note: 'Buffers writes in internal nodes' },
+          { name: 'Bw-Tree', buf: true, imm: true, ord: true, note: 'Ordered only in consolidated base nodes' },
+          { name: 'LSM Tree (RocksDB / Cassandra)', buf: true, imm: true, ord: true, note: 'Memtable buffer + immutable sorted SSTables' },
+          { name: 'Bitcask', buf: false, imm: true, ord: false, note: 'Append-only log + in-memory hash keydir' },
+          { name: 'WiscKey', buf: true, imm: true, ord: true, note: 'Buffers only sorted keys in LSM; values in vLog' }
+        ];
+        const filtered = filter === 'all' ? rows : rows.filter(r => filter === 'imm' ? r.imm : filter === 'buf' ? r.buf : !r.ord);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${filter === 'all' ? 'is-selected' : ''}" onclick="setFigVar('fI1_filter','all')">All Structures</button>
+            <button type="button" class="btn btn-sm btn-ghost ${filter === 'buf' ? 'is-selected' : ''}" onclick="setFigVar('fI1_filter','buf')">Uses Buffering</button>
+            <button type="button" class="btn btn-sm btn-ghost ${filter === 'imm' ? 'is-selected' : ''}" onclick="setFigVar('fI1_filter','imm')">Immutable Files</button>`,
+          inspectorNote: `Showing ${filtered.length} storage engines classified by Buffering, Immutability, and Key Ordering.`,
+          visual: `<table class="matrix-table">
+            <thead>
+              <tr><th>Storage Structure</th><th>Buffering</th><th>Immutable Files</th><th>Ordered Keys</th><th>Key Architectural Note</th></tr>
+            </thead>
+            <tbody>
+              ${filtered.map(r => `<tr>
+                <td><strong>${r.name}</strong></td>
+                <td><span class="${r.buf ? 'pill-yes' : 'pill-no'}">${r.buf ? 'Yes' : 'No'}</span></td>
+                <td><span class="${r.imm ? 'pill-yes' : 'pill-no'}">${r.imm ? 'Yes' : 'No'}</span></td>
+                <td><span class="${r.ord ? 'pill-yes' : 'pill-no'}">${r.ord ? 'Yes' : 'Unordered'}</span></td>
+                <td>${r.note}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`
+        };
+      },
+
+      fig8_1: () => {
+        const net = getFigVar('f81_net', 'healthy');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${net === 'healthy' ? 'is-selected' : ''}" onclick="setFigVar('f81_net','healthy')">Normal Link</button>
+            <button type="button" class="btn btn-sm btn-ghost ${net === 'lost' ? 'is-selected' : ''}" onclick="setFigVar('f81_net','lost')">Lost Response</button>`,
+          inspectorNote: net === 'healthy'
+            ? 'Pipelining and request queues absorb short load bursts without dropping connections.'
+            : 'Fallacy of Reliable Network: The remote node may execute the write, yet the ACK is lost—leaving the sender uncertain.',
+          visual: `<svg viewBox="0 0 760 160" role="img" aria-label="Distributed message passing and lost ACK">
+            ${DEFS_ARROW}
+            <rect x="20" y="34" width="160" height="84" class="svg-box-accent" />
+            <text x="100" y="66" text-anchor="middle" class="svg-title">Node A (Sender)</text>
+            <text x="100" y="88" text-anchor="middle" class="svg-mono">Local Clock tA</text>
+
+            <rect x="580" y="34" width="160" height="84" class="svg-box-purple" />
+            <text x="660" y="66" text-anchor="middle" class="svg-title">Node B (Remote)</text>
+            <text x="660" y="88" text-anchor="middle" class="svg-mono">Local Clock tB</text>
+
+            <path d="M 180 55 L 574 55" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <text x="380" y="45" text-anchor="middle" class="svg-mono">Write Request (delivered)</text>
+
+            ${net === 'healthy' ? `
+              <path d="M 580 96 L 186 96" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <text x="380" y="114" text-anchor="middle" class="svg-mono">ACK (received)</text>
+            ` : `
+              <path d="M 580 96 L 400 96" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 3" />
+              <text x="380" y="101" text-anchor="middle" fill="var(--error)" font-family="IBM Plex Mono" font-size="14" font-weight="700">✕ LOST ACK</text>
+              <text x="380" y="128" text-anchor="middle" class="svg-sub">Sender cannot distinguish: slow network vs. crash before/after commit</text>
+            `}
+          </svg>`
+        };
+      },
+
+      fig8_2: () => ({
+        controls: `<span class="pill-note">Impossibility &amp; Synchrony</span>`,
+        inspectorNote: 'Real databases operate under Partial Synchrony: networks behave asynchronously during partitions, then stabilize long enough for consensus.',
+        visual: `<svg viewBox="0 0 760 175" role="img" aria-label="Synchrony models and FLP impossibility">
+          <rect x="20" y="24" width="225" height="126" class="svg-box-green" />
+          <text x="132" y="52" text-anchor="middle" class="svg-title">Synchronous</text>
+          <text x="132" y="78" text-anchor="middle" class="svg-sub">Known upper bound Δ on</text>
+          <text x="132" y="96" text-anchor="middle" class="svg-sub">message delay &amp; clock drift.</text>
+          <text x="132" y="126" text-anchor="middle" class="svg-mono-muted">Unrealistic on WANs</text>
+
+          <rect x="267" y="24" width="226" height="126" class="svg-box-accent" />
+          <text x="380" y="52" text-anchor="middle" class="svg-title">Partially Synchronous</text>
+          <text x="380" y="78" text-anchor="middle" class="svg-sub">Asynchronous during faults,</text>
+          <text x="380" y="96" text-anchor="middle" class="svg-sub">bounded delay after GST.</text>
+          <text x="380" y="126" text-anchor="middle" class="svg-mono">Used by Raft &amp; Paxos</text>
+
+          <rect x="515" y="24" width="225" height="126" class="svg-box-red" />
+          <text x="627" y="52" text-anchor="middle" class="svg-title">Asynchronous</text>
+          <text x="627" y="78" text-anchor="middle" class="svg-sub">Unbounded delays; FLP</text>
+          <text x="627" y="96" text-anchor="middle" class="svg-sub">proves no deterministic</text>
+          <text x="627" y="114" text-anchor="middle" class="svg-sub">consensus with 1 crash.</text>
+        </svg>`
+      }),
+
+      fig9_1: () => {
+        const fault = getFigVar('f91_fault', 'link');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${fault === 'link' ? 'is-selected' : ''}" onclick="setFigVar('f91_fault','link')">Local Link Glitch</button>
+            <button type="button" class="btn btn-sm btn-ghost ${fault === 'crash' ? 'is-selected' : ''}" onclick="setFigVar('f91_fault','crash')">Node Crash</button>`,
+          inspectorNote: fault === 'link'
+            ? 'Outsourced peers B and C still reach Target D—preventing a false-positive failure declaration caused by A’s bad link.'
+            : 'Neither Monitor A nor peers B and C receive responses, confirming Target D is unreachable.',
+          visual: `<svg viewBox="0 0 760 175" role="img" aria-label="Direct vs Outsourced Heartbeats">
+            ${DEFS_ARROW}
+            <circle cx="110" cy="88" r="32" class="svg-box-accent" /><text x="110" y="92" text-anchor="middle" class="svg-title">Monitor A</text>
+            <circle cx="380" cy="40" r="28" class="svg-box-purple" /><text x="380" y="45" text-anchor="middle" class="svg-title">Peer B</text>
+            <circle cx="380" cy="136" r="28" class="svg-box-purple" /><text x="380" y="141" text-anchor="middle" class="svg-title">Peer C</text>
+            <circle cx="640" cy="88" r="32" class="${fault === 'crash' ? 'svg-box-red' : 'svg-box-green'}" /><text x="640" y="92" text-anchor="middle" class="svg-title">Target D</text>
+
+            <path d="M 142 88 L 604 88" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 3" />
+            <text x="380" y="83" text-anchor="middle" fill="var(--error)" font-family="IBM Plex Mono" font-size="11">Direct ping timeout</text>
+
+            <path d="M 142 74 L 348 44" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <path d="M 142 102 L 348 132" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <path d="M 412 44 L 606 76" stroke="${fault === 'link' ? 'var(--positive)' : 'var(--error)'}" stroke-width="2" marker-end="url(#arr)" />
+            <path d="M 412 132 L 606 100" stroke="${fault === 'link' ? 'var(--positive)' : 'var(--error)'}" stroke-width="2" marker-end="url(#arr)" />
+            <text x="530" y="38" class="svg-mono">${fault === 'link' ? 'D Alive!' : 'Timeout'}</text>
+          </svg>`
+        };
+      },
+
+      fig9_2: () => {
+        const delay = getFigVar('f92_delay', 4);
+        const phi = (delay * 0.95).toFixed(1);
+        const status = delay >= 8 ? 'SUSPECTED DOWN (φ ≥ 8)' : delay >= 5 ? 'ELEVATED SUSPICION' : 'HEALTHY';
+        return {
+          pillText: `φ = ${phi}`,
+          controls: `
+            <label for="phi-slider" class="field-label" style="margin:0; margin-right:6px;">Elapsed (s):</label>
+            <input id="phi-slider" type="range" min="1" max="10" value="${delay}" oninput="setFigSlider('fig9_2', 'f92_delay', Number(this.value), 'phi-pill')">
+            <span id="phi-pill" class="pill-note">φ = ${phi}</span>`,
+          inspectorNote: `Sliding window estimates next heartbeat arrival; at ${delay}s delay, suspicion φ = ${phi} (${status}).`,
+          visual: `<svg viewBox="0 0 760 165" role="img" aria-label="Phi-Accrual suspicion scale">
+            <line x1="60" y1="125" x2="700" y2="125" stroke="var(--on-surface)" stroke-width="1.5" />
+            <line x1="60" y1="30" x2="60" y2="125" stroke="var(--on-surface)" stroke-width="1.5" />
+            <line x1="60" y1="50" x2="700" y2="50" stroke="var(--error)" stroke-width="1.5" stroke-dasharray="4 3" />
+            <text x="68" y="44" fill="var(--error)" font-family="IBM Plex Mono" font-size="11">Threshold φ = 8.0</text>
+            <path d="M 60 122 Q 300 116 460 88 T 690 24" fill="none" stroke="var(--primary)" stroke-width="2.5" />
+            <circle cx="${60 + delay * 62}" cy="${Math.max(25, 122 - delay * delay * 0.95)}" r="6" fill="var(--primary)" />
+            <text x="${Math.min(580, 72 + delay * 62)}" y="${Math.max(38, 114 - delay * delay * 0.95)}" class="svg-mono">φ=${phi} (${status})</text>
+            <text x="380" y="148" text-anchor="middle" class="svg-mono-muted">Time since last heartbeat (sliding window distribution)</text>
+          </svg>`
+        };
+      },
+
+      fig10_2: () => {
+        const step = getFigVar('f102_step', 'a');
+        const notes = {
+          a: '(a) Leader 6 (alternatives {5, 4}) crashes. Node 3 detects failure and contacts highest-ranked alternative 5.',
+          b: '(b) Node 5 replies to 3 that it is alive, preventing 3 from falling back to alternative 4.',
+          c: '(c) Node 5 broadcasts leadership notification to all cluster nodes {1..4}.'
+        };
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${step === 'a' ? 'is-selected' : ''}" onclick="setFigVar('f102_step','a')">(a) Detect &amp; Contact</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 'b' ? 'is-selected' : ''}" onclick="setFigVar('f102_step','b')">(b) Alive Reply</button>
+            <button type="button" class="btn btn-sm btn-ghost ${step === 'c' ? 'is-selected' : ''}" onclick="setFigVar('f102_step','c')">(c) New Leader</button>`,
+          inspectorNote: notes[step],
+          visual: `<svg viewBox="0 0 760 175" role="img" aria-label="Bully algorithm failover">
+            ${DEFS_ARROW}
+            <circle cx="110" cy="88" r="28" class="svg-box-red" /><text x="110" y="93" text-anchor="middle" class="svg-title">6 (Dead)</text>
+            <circle cx="270" cy="48" r="28" class="${step === 'c' ? 'svg-box-green' : 'svg-box-accent'}" /><text x="270" y="53" text-anchor="middle" class="svg-title">5 (Alt)</text>
+            <circle cx="270" cy="132" r="24" class="svg-box" /><text x="270" y="137" text-anchor="middle" class="svg-mono">4 (Alt)</text>
+            <circle cx="480" cy="88" r="28" class="svg-box-purple" /><text x="480" y="93" text-anchor="middle" class="svg-title">Node 3</text>
+            <circle cx="645" cy="48" r="24" class="svg-box" /><text x="645" y="53" text-anchor="middle" class="svg-mono">Node 2</text>
+            <circle cx="645" cy="132" r="24" class="svg-box" /><text x="645" y="137" text-anchor="middle" class="svg-mono">Node 1</text>
+
+            ${step === 'a' ? `<path d="M 452 82 L 300 52" class="svg-arrow-blue" marker-end="url(#arr-blue)" /><text x="380" y="54" text-anchor="middle" class="svg-mono">Elect(5)</text>` : ''}
+            ${step === 'b' ? `<path d="M 300 52 L 452 82" class="svg-arrow-blue" marker-end="url(#arr-blue)" /><text x="380" y="54" text-anchor="middle" class="svg-mono">Alive!</text>` : ''}
+            ${step === 'c' ? `
+              <path d="M 300 48 L 618 48" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <path d="M 300 56 L 452 86" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <path d="M 300 60 L 618 128" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <text x="460" y="36" text-anchor="middle" class="svg-mono">I am Leader (5)</text>
+            ` : ''}
+          </svg>`
+        };
+      },
+
+      fig11_5: () => {
+        const model = getFigVar('f115_model', 'seq');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${model === 'seq' ? 'is-selected' : ''}" onclick="setFigVar('f115_model','seq')">Sequential Consistency</button>
+            <button type="button" class="btn btn-sm btn-ghost ${model === 'lin' ? 'is-selected' : ''}" onclick="setFigVar('f115_model','lin')">Linearizability</button>`,
+          inspectorNote: model === 'seq'
+            ? 'Sequential consistency allows Process 2 to read 0 even after Process 1 finishes W(x,1) in wall-clock time, provided all processes agree on one total order.'
+            : 'Linearizability enforces wall-clock real-time bounds: once W(x,1) returns, every subsequent R(x) must observe 1 (or newer).',
+          visual: `<svg viewBox="0 0 760 165" role="img" aria-label="Sequential consistency vs Linearizability">
+            <text x="20" y="45" class="svg-title">P1:</text>
+            <text x="20" y="108" class="svg-title">P2:</text>
+            <line x1="60" y1="40" x2="720" y2="40" stroke="var(--outline-variant)" stroke-width="2" />
+            <line x1="60" y1="103" x2="720" y2="103" stroke="var(--outline-variant)" stroke-width="2" />
+
+            <rect x="90" y="22" width="150" height="36" class="svg-box-accent" /><text x="165" y="45" text-anchor="middle" class="svg-mono">W(x, 1)</text>
+            <rect x="300" y="85" width="150" height="36" class="${model === 'seq' ? 'svg-box-purple' : 'svg-box-green'}" />
+            <text x="375" y="108" text-anchor="middle" class="svg-mono">${model === 'seq' ? 'R(x) → 0 (Allowed)' : 'R(x) → 1 (Required)'}</text>
+            <rect x="520" y="85" width="150" height="36" class="svg-box-green" /><text x="595" y="108" text-anchor="middle" class="svg-mono">R(x) → 1</text>
+            <line x1="240" y1="14" x2="240" y2="132" stroke="var(--primary)" stroke-dasharray="4 3" />
+            <text x="245" y="148" class="svg-mono-muted">Real-time completion boundary of W(x,1)</text>
+          </svg>`
+        };
+      },
+
+      fig11_6: () => {
+        const w = getFigVar('f116_w', 3);
+        const r = getFigVar('f116_r', 3);
+        const n = 5;
+        const overlap = w + r > n;
+        return {
+          pillText: `W(${w}) + R(${r}) ${overlap ? '>' : '≤'} N(${n})`,
+          pillClass: overlap ? 'pill-yes' : 'pill-no',
+          controls: `
+            <label for="w-sel" class="field-label" style="margin:0;">W:</label>
+            <input id="w-sel" type="range" min="1" max="5" value="${w}" oninput="setFigSlider('fig11_6', 'f116_w', Number(this.value), 'quorum-pill')" style="width:80px;">
+            <label for="r-sel" class="field-label" style="margin:0;">R:</label>
+            <input id="r-sel" type="range" min="1" max="5" value="${r}" oninput="setFigSlider('fig11_6', 'f116_r', Number(this.value), 'quorum-pill')" style="width:80px;">
+            <span id="quorum-pill" class="${overlap ? 'pill-yes' : 'pill-no'}">W(${w}) + R(${r}) ${overlap ? '>' : '≤'} N(${n})</span>`,
+          inspectorNote: overlap
+            ? `Strict quorum satisfied (${w} + ${r} > ${n}): at least ${w + r - n} node(s) hold the newest write.`
+            : `Sloppy / stale quorum (${w} + ${r} ≤ ${n}): read set may miss the write set unless reconciled via CRDTs or read repair.`,
+          visual: `<svg viewBox="0 0 760 155" role="img" aria-label="Quorum intersection diagram">
+            ${[0, 1, 2, 3, 4].map(i => {
+              const inW = i < w;
+              const inR = (4 - i) < r;
+              const cls = inW && inR ? 'svg-box-green' : inW ? 'svg-box-accent' : inR ? 'svg-box-purple' : 'svg-box';
+              const lbl = inW && inR ? 'W ∩ R' : inW ? 'Write' : inR ? 'Read' : 'Idle';
+              const x = 40 + i * 140;
+              return `<rect x="${x}" y="30" width="120" height="82" class="${cls}" />
+                <text x="${x + 60}" y="64" text-anchor="middle" class="svg-title">Replica ${i + 1}</text>
+                <text x="${x + 60}" y="88" text-anchor="middle" class="svg-mono">${lbl}</text>`;
+            }).join('')}
+            <text x="380" y="138" text-anchor="middle" class="svg-sub">${overlap ? 'Guaranteed overlap ensures linearizable/latest read' : 'No guaranteed overlap — relies on read-repair or CRDT merge'}</text>
+          </svg>`
+        };
+      },
+
+      fig12_1: () => {
+        const mode = getFigVar('f121_mode', 'c');
+        const notes = {
+          a: '(a) Broadcast: Single source sends directly to every node—high load on sender and fragile if sender fails.',
+          b: '(b) Anti-Entropy: Peers periodically connect pairwise to synchronize state digests and repair missed updates.',
+          c: '(c) Gossip: Each node forwards hot info to f random peers per round, creating resilient, logarithmic dissemination.'
+        };
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'a' ? 'is-selected' : ''}" onclick="setFigVar('f121_mode','a')">(a) Broadcast</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'b' ? 'is-selected' : ''}" onclick="setFigVar('f121_mode','b')">(b) Anti-Entropy</button>
+            <button type="button" class="btn btn-sm btn-ghost ${mode === 'c' ? 'is-selected' : ''}" onclick="setFigVar('f121_mode','c')">(c) Gossip</button>`,
+          inspectorNote: notes[mode],
+          visual: `<svg viewBox="0 0 760 180" role="img" aria-label="Broadcast, Anti-Entropy, and Gossip topologies">
+            ${DEFS_ARROW}
+            <text x="125" y="24" text-anchor="middle" class="svg-title">(a) Broadcast</text>
+            <circle cx="125" cy="56" r="16" class="${mode === 'a' ? 'svg-box-accent' : 'svg-box'}" /><text x="125" y="60" text-anchor="middle" class="svg-mono">S</text>
+            ${[50, 100, 150, 200].map(x => `<line x1="125" y1="72" x2="${x}" y2="132" class="${mode === 'a' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" /><circle cx="${x}" cy="148" r="14" class="svg-box-white" />`).join('')}
+
+            <text x="380" y="24" text-anchor="middle" class="svg-title">(b) Anti-Entropy (Pairwise)</text>
+            <circle cx="320" cy="70" r="16" class="${mode === 'b' ? 'svg-box-accent' : 'svg-box'}" /><circle cx="440" cy="70" r="16" class="${mode === 'b' ? 'svg-box-accent' : 'svg-box'}" />
+            <path d="M 338 70 L 422 70" class="${mode === 'b' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+            <circle cx="320" cy="140" r="16" class="svg-box-white" /><circle cx="440" cy="140" r="16" class="svg-box-white" />
+            <path d="M 338 140 L 422 140" class="${mode === 'b' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+
+            <text x="635" y="24" text-anchor="middle" class="svg-title">(c) Cooperative Gossip</text>
+            <circle cx="635" cy="54" r="16" class="${mode === 'c' ? 'svg-box-accent' : 'svg-box'}" />
+            <circle cx="575" cy="105" r="15" class="${mode === 'c' ? 'svg-box-purple' : 'svg-box-white'}" />
+            <circle cx="695" cy="105" r="15" class="${mode === 'c' ? 'svg-box-purple' : 'svg-box-white'}" />
+            <circle cx="550" cy="152" r="13" class="${mode === 'c' ? 'svg-box-teal' : 'svg-box-white'}" />
+            <circle cx="635" cy="152" r="13" class="${mode === 'c' ? 'svg-box-teal' : 'svg-box-white'}" />
+            <circle cx="720" cy="152" r="13" class="${mode === 'c' ? 'svg-box-teal' : 'svg-box-white'}" />
+            <path d="M 622 66 L 586 92" class="${mode === 'c' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+            <path d="M 648 66 L 684 92" class="${mode === 'c' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+            <path d="M 568 118 L 555 138" class="${mode === 'c' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+            <path d="M 586 116 L 622 144" class="${mode === 'c' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+            <path d="M 702 118 L 714 138" class="${mode === 'c' ? 'svg-arrow-blue' : 'svg-arrow'}" marker-end="url(#arr)" />
+          </svg>`
+        };
+      },
+
+      fig13_1: () => {
+        const outcome = getFigVar('f131_out', 'commit');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${outcome === 'commit' ? 'is-selected' : ''}" onclick="setFigVar('f131_out','commit')">All Vote Yes → Commit</button>
+            <button type="button" class="btn btn-sm btn-ghost ${outcome === 'abort' ? 'is-selected' : ''}" onclick="setFigVar('f131_out','abort')">One Votes No → Abort</button>`,
+          inspectorNote: outcome === 'commit'
+            ? 'Unanimous Yes votes in Phase 1 allow the Coordinator to log and broadcast Commit in Phase 2.'
+            : 'Even a single Abort vote from Cohort B forces the Coordinator to abort the entire distributed transaction.',
+          visual: `<svg viewBox="0 0 760 175" role="img" aria-label="Two-Phase Commit protocol">
+            ${DEFS_ARROW}
+            <rect x="20" y="60" width="160" height="56" class="svg-box-accent" /><text x="100" y="93" text-anchor="middle" class="svg-title">Coordinator</text>
+            <rect x="580" y="20" width="160" height="54" class="${outcome === 'commit' ? 'svg-box-green' : 'svg-box-white'}" /><text x="660" y="52" text-anchor="middle" class="svg-title">Cohort A (Yes)</text>
+            <rect x="580" y="100" width="160" height="54" class="${outcome === 'commit' ? 'svg-box-green' : 'svg-box-red'}" /><text x="660" y="132" text-anchor="middle" class="svg-title">Cohort B (${outcome === 'commit' ? 'Yes' : 'No!'})</text>
+
+            <path d="M 180 74 L 574 42" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <path d="M 180 96 L 574 122" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <text x="380" y="42" text-anchor="middle" class="svg-mono">Phase 1: Prepare(tx)</text>
+            <text x="380" y="138" text-anchor="middle" class="svg-mono">Phase 2: ${outcome === 'commit' ? 'COMMIT ALL' : 'ABORT ALL'}</text>
+          </svg>`
+        };
+      },
+
+      fig13_2: () => {
+        const four = getFigVar('f132_four', false);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${!four ? 'is-selected' : ''}" onclick="setFigVar('f132_four',false)">3 Nodes</button>
+            <button type="button" class="btn btn-sm btn-ghost ${four ? 'is-selected' : ''}" onclick="setFigVar('f132_four',true)">+ Add Node D (K/n moved)</button>`,
+          inspectorNote: four
+            ? 'Adding Node D between C and A relocates only keys in arc (C..D]; all keys owned by B and C stay untouched.'
+            : 'Keys hash onto the ring and route clockwise to the first node encountered.',
+          visual: `<svg viewBox="0 0 760 185" role="img" aria-label="Consistent hashing ring">
+            <circle cx="230" cy="94" r="68" fill="none" stroke="var(--outline)" stroke-width="2" />
+            <circle cx="230" cy="26" r="14" class="svg-box-accent" /><text x="230" y="30" text-anchor="middle" class="svg-mono">A</text>
+            <circle cx="298" cy="94" r="14" class="svg-box-purple" /><text x="298" y="98" text-anchor="middle" class="svg-mono">B</text>
+            <circle cx="170" cy="134" r="14" class="svg-box-teal" /><text x="170" y="138" text-anchor="middle" class="svg-mono">C</text>
+            ${four ? `<circle cx="170" cy="54" r="14" class="svg-box-green" /><text x="170" y="58" text-anchor="middle" class="svg-mono">D</text>` : ''}
+            <rect x="370" y="34" width="365" height="118" class="svg-box-white" />
+            <text x="388" y="64" class="svg-title">Consistent Hash Ring Properties</text>
+            <text x="388" y="90" class="svg-mono">Total Keyspace: 0 .. 2^32 - 1</text>
+            <text x="388" y="114" class="svg-sub">Relocated keys on join/leave: ~K / n</text>
+            <text x="388" y="136" class="svg-sub">${four ? 'Node D takes only the (C, D] slice from Node A.' : 'Virtual nodes smooth load skew across ring.'}</text>
+          </svg>`
+        };
+      },
+
+      fig14_1: () => {
+        const multi = getFigVar('f141_multi', true);
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${!multi ? 'is-selected' : ''}" onclick="setFigVar('f141_multi',false)">Classic Paxos (2 Phases)</button>
+            <button type="button" class="btn btn-sm btn-ghost ${multi ? 'is-selected' : ''}" onclick="setFigVar('f141_multi',true)">Multi-Paxos (Leader)</button>`,
+          inspectorNote: multi
+            ? 'Multi-Paxos establishes a stable leader (distinguished proposer) to skip Phase 1 Prepare/Promise on subsequent log rounds.'
+            : 'Classic Paxos runs Prepare/Promise (Phase 1) and Accept/Accepted (Phase 2) for every single consensus decision.',
+          visual: `<svg viewBox="0 0 760 165" role="img" aria-label="Classic Paxos vs Multi-Paxos">
+            ${DEFS_ARROW}
+            <rect x="20" y="30" width="165" height="104" class="svg-box-accent" />
+            <text x="102" y="75" text-anchor="middle" class="svg-title">${multi ? 'Leader Proposer' : 'Proposer'}</text>
+            <text x="102" y="98" text-anchor="middle" class="svg-mono">Ballot #n</text>
+
+            <rect x="575" y="30" width="165" height="104" class="svg-box-purple" />
+            <text x="657" y="75" text-anchor="middle" class="svg-title">Acceptors (Quorum)</text>
+            <text x="657" y="98" text-anchor="middle" class="svg-mono">Majority N/2 + 1</text>
+
+            ${!multi ? `
+              <path d="M 185 48 L 570 48" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+              <text x="380" y="40" text-anchor="middle" class="svg-mono">Phase 1a/1b: Prepare(n) ⇄ Promise(n)</text>
+            ` : `<text x="380" y="45" text-anchor="middle" class="svg-mono-muted">Phase 1 skipped (leader holds valid ballot)</text>`}
+            <path d="M 185 102 L 570 102" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <text x="380" y="124" text-anchor="middle" class="svg-mono">Phase 2a/2b: Accept(n, v) ⇄ Accepted</text>
+          </svg>`
+        };
+      },
+
+      fig14_2: () => {
+        const role = getFigVar('f142_role', 'leader');
+        const notes = {
+          follower: 'Follower: Passive state; responds to AppendEntries and RequestVote RPCs. Election timeout promotes it to Candidate.',
+          candidate: 'Candidate: Increments Term ID, votes for self, and requests votes from peers to win a majority.',
+          leader: 'Leader: Sends periodic heartbeats, appends client commands, and steps down immediately if it discovers a higher Term.'
+        };
+        return {
+          controls: `<span class="pill-note">Click Raft State</span>`,
+          inspectorNote: notes[role],
+          visual: `<svg viewBox="0 0 760 175" role="img" aria-label="Raft state transitions">
+            ${DEFS_ARROW}
+            <g class="svg-node-clickable" onclick="setFigVar('f142_role','follower')">
+              <rect x="30" y="55" width="175" height="66" class="${role === 'follower' ? 'svg-box-accent' : 'svg-box'}" />
+              <text x="117" y="84" text-anchor="middle" class="svg-title">Follower</text><text x="117" y="104" text-anchor="middle" class="svg-mono">Term t</text>
+            </g>
+            <path d="M 205 88 L 285 88" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <text x="245" y="78" text-anchor="middle" class="svg-mono-muted">Timeout</text>
+            <g class="svg-node-clickable" onclick="setFigVar('f142_role','candidate')">
+              <rect x="290" y="55" width="180" height="66" class="${role === 'candidate' ? 'svg-box-accent' : 'svg-box-purple'}" />
+              <text x="380" y="84" text-anchor="middle" class="svg-title">Candidate</text><text x="380" y="104" text-anchor="middle" class="svg-mono">Term t + 1</text>
+            </g>
+            <path d="M 470 88 L 548 88" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <text x="509" y="78" text-anchor="middle" class="svg-mono-muted">Majority</text>
+            <g class="svg-node-clickable" onclick="setFigVar('f142_role','leader')">
+              <rect x="554" y="55" width="175" height="66" class="${role === 'leader' ? 'svg-box-accent' : 'svg-box-green'}" />
+              <text x="641" y="84" text-anchor="middle" class="svg-title">Leader</text><text x="641" y="104" text-anchor="middle" class="svg-mono">Replicates Log</text>
+            </g>
+            <path d="M 641 121 C 560 162, 200 162, 117 123" class="svg-arrow-dashed" marker-end="url(#arr)" />
+            <text x="380" y="164" text-anchor="middle" class="svg-mono-muted">Discovers higher Term → steps down to Follower</text>
+          </svg>`
+        };
+      },
+
+      fig14_3: () => ({
+        controls: `<span class="pill-note">3f + 1 Byzantine Replicas</span>`,
+        inspectorNote: 'PBFT guards against malicious or tampered messages via cryptographic digests and two all-to-all quorum rounds (Prepare + Commit).',
+        visual: `<svg viewBox="0 0 760 165" role="img" aria-label="PBFT three phases">
+          ${DEFS_ARROW}
+          <rect x="20" y="34" width="160" height="84" class="svg-box-accent" />
+          <text x="100" y="68" text-anchor="middle" class="svg-title">1. Pre-Prepare</text>
+          <text x="100" y="92" text-anchor="middle" class="svg-mono">View + Digest(m)</text>
+          <path d="M 180 76 L 234 76" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+          <rect x="240" y="34" width="220" height="84" class="svg-box-purple" />
+          <text x="350" y="68" text-anchor="middle" class="svg-title">2. Prepare (All-to-All)</text>
+          <text x="350" y="92" text-anchor="middle" class="svg-mono">2f matching digests</text>
+          <path d="M 460 76 L 514 76" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+
+          <rect x="520" y="34" width="220" height="84" class="svg-box-green" />
+          <text x="630" y="68" text-anchor="middle" class="svg-title">3. Commit (Quorum)</text>
+          <text x="630" y="92" text-anchor="middle" class="svg-mono">2f + 1 → Execute &amp; Reply</text>
+        </svg>`
+      }),
+
+      figII_1: () => {
+        const layer = getFigVar('fII1_layer', 'both');
+        return {
+          controls: `
+            <button type="button" class="btn btn-sm btn-ghost ${layer === 'both' ? 'is-selected' : ''}" onclick="setFigVar('fII1_layer','both')">Full Stack</button>
+            <button type="button" class="btn btn-sm btn-ghost ${layer === 'cluster' ? 'is-selected' : ''}" onclick="setFigVar('fII1_layer','cluster')">Cluster Scalability</button>
+            <button type="button" class="btn btn-sm btn-ghost ${layer === 'node' ? 'is-selected' : ''}" onclick="setFigVar('fII1_layer','node')">Node-Local Performance</button>`,
+          inspectorNote: layer === 'cluster'
+            ? 'Cluster coordination (Consensus, 2PC, Sharding, Gossip) determines horizontal scalability and availability.'
+            : layer === 'node'
+              ? 'Node-local storage engines (B-Tree, LSM, WAL, Buffer Pool) govern single-node read/write latency.'
+              : 'Putting a slow atomic commit protocol atop a fast storage engine—or vice versa—limits overall database throughput.',
+          visual: `<svg viewBox="0 0 760 185" role="img" aria-label="Holistic distributed database stack">
+            ${DEFS_ARROW}
+            <rect x="20" y="20" width="720" height="64" class="${layer === 'node' ? 'svg-box' : 'svg-box-accent'}" />
+            <text x="380" y="46" text-anchor="middle" class="svg-title">Part II · Cluster Coordination (Scalability &amp; Fault Tolerance)</text>
+            <text x="380" y="68" text-anchor="middle" class="svg-mono">Consistent Hashing · Quorums · Gossip · 2PC · Paxos / Raft / PBFT</text>
+            <path d="M 380 84 L 380 106" class="svg-arrow-blue" marker-end="url(#arr-blue)" />
+            <rect x="20" y="108" width="720" height="64" class="${layer === 'cluster' ? 'svg-box' : 'svg-box-teal'}" />
+            <text x="380" y="134" text-anchor="middle" class="svg-title">Part I · Node-Local Storage Engine (Latency &amp; Durability)</text>
+            <text x="380" y="156" text-anchor="middle" class="svg-mono">Slotted Pages · B-Trees / Bw-Trees · LSM Compaction · Buffer Pool + WAL</text>
+          </svg>`
+        };
+      }
+    };
+
+    (function init() {
+      const totalFigs = CHAPTERS.reduce((acc, c) => acc + c.figures.length, 0);
+      const kpiCh = document.getElementById('kpi-chapters');
+      const kpiFg = document.getElementById('kpi-figures');
+      if (kpiCh) kpiCh.textContent = String(CHAPTERS.length);
+      if (kpiFg) kpiFg.textContent = String(totalFigs);
+      renderSidebar();
+      renderStage();
+    })();
+  </script>
+</body>
+</html>

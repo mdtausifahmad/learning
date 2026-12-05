@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="artifact-type" content="narrative">
 <meta name="design-style" content="briefing">
-<meta name="description" content="An offline visual learning companion with 28 interactive lessons, 32 reference diagrams, an expandable mind map, and practice exercises for Code That Fits in Your Head.">
+<meta name="description" content="A PDF-audited offline companion with 44 interactive lessons, 48 diagrams, a source-section and figure map, and practice exercises for Code That Fits in Your Head.">
 <title>Code That Fits in Your Head — Visual Learning Studio</title>
 <style>
 :root {
@@ -1026,6 +1026,9 @@ button.mm-root:hover { background: var(--secondary); color: white; }
 .mm-shell.is-focused .mm-inspector { flex-shrink: 0; max-height: 180px; overflow-y: auto; }
 .mm-shell.is-focused .mm-outline { display: none; }
 .mindmap-focus .app-shell > :not(main), .mindmap-focus .skip-link { display: none; }
+.book-seat-mobile { display: none; }
+.book-seat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(32px,1fr)); gap: 8px; margin: 18px 0; }
+.book-seat { display: grid; place-items: center; min-height: 34px; border-radius: 6px; color: white; font-size: 14px; }
 @media (max-width: 760px) {
   .mm-heading, .mm-toolbar, .mm-inspector { padding: 16px; }
   .mm-help, .mm-status { padding: 10px 16px; }
@@ -1050,6 +1053,14 @@ button.mm-root:hover { background: var(--secondary); color: white; }
   .coverage-table th:first-child { width: auto; }
   .coverage-table { min-width: 540px; }
   .lab-control { max-width: none; }
+  .book-controls-capacity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .book-controls-capacity .lab-control { width: auto; }
+  .book-controls-capacity .lab-control:has(select) { grid-column: 1 / -1; }
+  .book-seat-mobile { display: block; }
+  .book-seat-desktop { display: none; }
+  .reading-lesson .brand-title { font-size: 1.25rem; }
+  .reading-lesson .lesson-heading h2 { font-size: 1.65rem; }
+  .reading-lesson .lesson-heading > p { margin-block: 8px; font-size: .875rem; }
   .modal-dialog { padding: 20px; }
   .concept-footer-nav .btn { flex: 1 1 auto; }
   .minimap-toggle { display: inline-flex; }
@@ -1137,7 +1148,7 @@ button.mm-root:hover { background: var(--secondary); color: white; }
     <div class="dossier-bar">
       <div class="dossier-left">
         <span class="dossier-pill">Engineering Field Guide</span>
-        <span class="dossier-meta">Independent companion · 16 chapters · 28 visual lessons</span>
+        <span class="dossier-meta">PDF-audited companion · 16 chapters · 44 visual lessons</span>
       </div>
       <div class="header-actions">
         <div class="mode-switch" role="group" aria-label="Navigation mode">
@@ -1191,8 +1202,10 @@ button.mm-root:hover { background: var(--secondary); color: white; }
   <main id="main-stage" tabindex="-1"></main>
 
   <footer class="source-footer">
-    <p>Independent learning companion to <em>Code That Fits in Your Head</em> by Mark Seemann (Addison-Wesley; published 2021, copyright 2022). Illustrations are teaching aids, including those from your supplied reference gallery, not verified reproductions of the book’s figures.</p>
-    <p>Coverage checked against the <a href="https://www.informit.com/store/code-that-fits-in-your-head-heuristics-for-software-engineering-9780137464401" target="_blank" rel="noopener noreferrer">publisher’s table of contents and Appendix A</a> and public excerpts. The full book was not supplied, so this is not a page-by-page completeness certification. All simulations run locally.</p>
+    <details><summary>Source, attribution &amp; coverage limits</summary>
+    <p>Independent learning companion to <em>Code That Fits in Your Head</em> by Mark Seemann (Addison-Wesley; published 2021, copyright 2022). Read alongside your own copy. All illustrations are original or retained schematic teaching aids, not reproductions of the book’s artwork.</p>
+    <p>The supplied 408-page PDF was reviewed in three chapter batches, covering printed pp. 3–338, with its contents and 65 numbered figure captions inventoried. The chapter, subsection, practice, and figure maps distinguish learning coverage from reproduction: this is not a substitute for the book’s full prose, listings, or runnable C# application. No PDF text, images, or private attachment paths are embedded. All simulations run locally.</p>
+    </details>
   </footer>
 </div>
 
@@ -2704,6 +2717,7 @@ function phaseFlow(items, active) {
   return `<div class="scene-flow">${items.map(([name,body],i) => `<div class="scene-step ${i === active ? 'active' : ''}"><small>${i+1}${i === active ? ' · CURRENT STEP' : ''}</small><strong>${name}</strong><p>${body}</p></div>`).join('')}</div>`;
 }
 function renderFigure(figureId) {
+  if (BOOK_LABS.includes(figureId)) return renderBookLab(figureId, 'lesson');
   let controls = '';
   switch (figureId) {
     case 'metaphors': controls = labChoice('metaphor','Choose a model',[['house','Fixed construction plan'],['engineering','Empirical engineering']]); break;
@@ -4276,9 +4290,9 @@ function renderDiagramGallery() {
   return `<section class="diagram-gallery" aria-labelledby="gallery-title">
     <header class="gallery-heading">
       <h2 id="gallery-title">All diagrams, chapter by chapter</h2>
-      <p>All <strong>${diagramReference.figures.length} diagrams</strong> from your supplied visual reference, alongside the guide’s 28 interactive lessons and expandable mind map.</p>
+      <p><strong>${diagramReference.figures.length} schematic diagrams</strong>: 32 retained reference illustrations and 16 new PDF-audited interactive explanations, alongside ${CONCEPTS.length} lessons and an expandable mind map.</p>
       <p>Use the controls to compare states. On a narrow screen, scroll a diagram sideways to read its labels without shrinking them.</p>
-      <details class="gallery-note"><summary>About these diagrams and references</summary><p>The diagrams and chapter/page references come from your supplied <code>all_diagram.html</code>. Figure numbers are retained as cross-references, not a claim that these are exact book reproductions. The full book was not supplied. Context notes distinguish useful heuristics from universal guarantees.</p></details>
+      <details class="gallery-note"><summary>About these diagrams and references</summary><p>The earlier reference gallery is retained, but its figure-number labels have been replaced with schematic attribution. The supplied PDF was subsequently reviewed. Use the source-figure index in the Chapter &amp; practice map to find the learning treatment for each of the book’s 65 numbered figures. A conceptual explanation is not a reproduction of its artwork. Interactive timings, workloads, commit histories, and restaurant layouts are explicitly illustrative.</p></details>
     </header>
     <div class="gallery-filters" role="search" aria-label="Filter reference diagrams">
       <label for="diagram-search">Find a diagram<input type="search" id="diagram-search" class="text-input" value="${escapeHtml(diagramGalleryState.query)}" placeholder="Try: hex flower, checklist, STRIDE…" oninput="filterDiagramGallery('query',this.value)" aria-controls="diagram-results"></label>
@@ -4305,6 +4319,7 @@ function resetDiagramFilters() {
   renderDiagramResults();
 }
 function renderReferenceControls(figure) {
+  if (figure.bookLabId) return renderBookControls(figure.bookLabId, `gallery-${figure.id}`);
   const controls=REFERENCE_CONTROLS[figure.interactive];
   if(!controls) return '';
   const state=diagramReference.state();
@@ -4315,6 +4330,7 @@ function renderReferenceControls(figure) {
   return controls.map(control=>`<fieldset class="gallery-options"><legend>${control.label}</legend>${control.options.map(([value,label])=>`<button type="button" class="btn btn-sm" data-field="${control.key}" data-value="${escapeHtml(String(value))}" aria-pressed="${state[control.key]===value}" onclick="updateReferenceDiagram('${figure.id}','${control.key}',this.dataset.value)">${escapeHtml(label)}</button>`).join('')}</fieldset>`).join('');
 }
 function referenceDiagramSvg(figure) {
+  if (figure.bookLabId) return `<div id="book-scene-gallery-${figure.id}">${renderBookScene(figure.bookLabId)}</div>`;
   let svg=figure.svg();
   if(figure.id==='ch3-seven-chunks') svg=svg.replace('4–7 Chunks Maximum','Limited working memory').replace('&gt;7 chunks -&gt; cognitive overflow','Capacity depends on context').replace('>7 chunks -> cognitive overflow','Capacity depends on context');
   if(figure.id==='ch3-bat-ball') svg=svg.replace('Trap: $1.00 - $0.10 = $0.90','Wrong total: $1.20');
@@ -4340,7 +4356,7 @@ function renderDiagramResults() {
   document.getElementById('diagram-count').textContent=`Showing ${figures.length} of ${diagramReference.figures.length} diagrams`;
   const results=document.getElementById('diagram-results');
   if(!figures.length) {
-    results.innerHTML='<div class="gallery-empty"><h3>No matching diagrams</h3><p>Try a different search, chapter, or type.</p><button type="button" class="btn" onclick="resetDiagramFilters()">Show all 32 diagrams</button></div>';
+    results.innerHTML=`<div class="gallery-empty"><h3>No matching diagrams</h3><p>Try a different search, chapter, or type.</p><button type="button" class="btn" onclick="resetDiagramFilters()">Show all ${diagramReference.figures.length} diagrams</button></div>`;
     return;
   }
   results.innerHTML=diagramReference.chapters.map(chapter=>{
@@ -4359,7 +4375,7 @@ function renderDiagramResults() {
         <div id="diagram-scene-${figure.id}" class="gallery-diagram" tabindex="0" role="region" aria-label="${escapeHtml(figure.title)}; scroll horizontally if needed">${referenceDiagramSvg(figure)}</div>
         <button type="button" class="btn btn-sm gallery-size-button" aria-expanded="false" aria-controls="diagram-scene-${figure.id}" onclick="toggleReferenceDiagramSize('${figure.id}',this)">Enlarge diagram</button>
         <div class="gallery-controls">${renderReferenceControls(figure)}</div>
-        <figcaption class="gallery-caption"><p>${escapeHtml(figure.caption)}</p><p class="gallery-takeaway"><strong>Apply it:</strong> ${escapeHtml(figure.heuristic)}</p>${REFERENCE_NOTES[figure.id]?`<p class="gallery-note">${escapeHtml(REFERENCE_NOTES[figure.id])}</p>`:''}</figcaption>
+        <figcaption class="gallery-caption"><details><summary>Explanation, practice &amp; limits</summary><p>${escapeHtml(figure.caption)}</p><p class="gallery-takeaway"><strong>Apply it:</strong> ${escapeHtml(figure.heuristic)}</p>${REFERENCE_NOTES[figure.id]?`<p class="gallery-note">${escapeHtml(REFERENCE_NOTES[figure.id])}</p>`:''}</details></figcaption>
       </figure>`).join('')}</div>
     </section>`;
   }).join('');
@@ -4414,27 +4430,7 @@ function showCoverage() {
   section.scrollIntoView({block:'start'});
 }
 function renderCoverage() {
-  const lessonLink=id=>{const c=CONCEPTS.find(c=>c.id===id); return `<button type="button" class="text-button" onclick="openConcept('${id}')">${escapeHtml(c.title)}${NEW_LESSONS.has(id)?' · added':''}</button>`;};
-  return `
-    <details class="audit-note">
-      <summary>What the evaluation found, and what changed</summary>
-      <p>The original had 21 concept cards and an illustration for each, but only 10 had direct diagram/widget interactions. It was a strong thematic overview, not a complete visual treatment of the published chapter and practice list.</p>
-      <ul>
-        <li><strong>Added seven dedicated lessons:</strong> versioning, performance measurement, property tests and shrinking, behavioral hotspots, request tracing, variable counting, and Red/Green/Refactor.</li>
-        <li><strong>Made all 28 lessons interactive:</strong> compare strategies, vary inputs, follow data, inspect counterexamples, or test a prediction. Decorative stock images were not added; the diagrams explain behavior.</li>
-        <li><strong>Corrected X Out Names:</strong> the public book excerpt masks method names, not bodies. Also distinguished compile-time type checks from runtime parsing, and heuristics from universal laws.</li>
-        <li><strong>Repaired standalone behavior:</strong> local progress storage, explicit storage errors, keyboard-accessible dialogs, readable diagrams, search, and no external fonts or scripts.</li>
-      </ul>
-      <p><strong>Scope:</strong> All 16 chapters and 28 Appendix A practices below have a learning destination. A mapped destination is not proof of exhaustive treatment. The full book was not attached; existing details that cannot be checked from public excerpts should be read alongside your copy.</p>
-      <p><a href="https://www.informit.com/store/code-that-fits-in-your-head-heuristics-for-software-engineering-9780137464401" target="_blank" rel="noopener noreferrer">Publisher: contents and practices</a> · <a href="https://www.informit.com/articles/article.aspx?p=3127766" target="_blank" rel="noopener noreferrer">Method-naming excerpt</a> · <a href="https://www.informit.com/articles/article.aspx?p=3145755" target="_blank" rel="noopener noreferrer">Troubleshooting excerpt</a></p>
-    </details>
-    <details id="coverage" class="coverage-section">
-      <summary>Chapter &amp; practice map — 16 chapters, 28 Appendix A practices</summary>
-      <p class="studio-intro">The six themes are this guide’s learning organization, not the book’s part structure. Jump by chapter below. “Added” marks a new dedicated lesson; all other lessons were retained and enhanced.</p>
-      <div class="table-scroll"><table class="coverage-table"><caption style="text-align:left;padding:12px 0;font-weight:600">Book chapters → visual learning destinations</caption><thead><tr><th scope="col">Chapter</th><th scope="col">Interactive lessons</th></tr></thead><tbody>${CHAPTER_MAP.map(([title,ids],i)=>`<tr><th scope="row">${i+1}. ${title}</th><td><div class="chapter-links">${ids.map(lessonLink).join('')}</div></td></tr>`).join('')}</tbody></table></div>
-      <details style="margin-top:20px"><summary>Appendix A practice checklist — all 28 mapped</summary><div class="table-scroll"><table class="coverage-table"><thead><tr><th scope="col">Practice</th><th scope="col">Learn and try</th></tr></thead><tbody>${PRACTICE_MAP.map(([name,id],i)=>`<tr><th scope="row">A.${i+1} · ${escapeHtml(name)}</th><td>${lessonLink(id)}</td></tr>`).join('')}</tbody></table></div></details>
-      <p class="experiment-notice">These are original schematic teaching examples. They do not reproduce the book’s figures, source tree, measurements, or full chapter text.</p>
-    </details>`;
+  return renderBookCoverage();
 }
 
 const MIND_MAP_THEMES = {
@@ -4539,11 +4535,11 @@ function renderMindMap() {
   return `<section id="mindmap-shell" class="mm-shell" aria-labelledby="mindmap-title">
     <div class="mm-heading">
       <h2 id="mindmap-title">The whole book, connected.</h2>
-      <p>Click a theme to reveal its concepts, then a concept for key ideas. Use <strong>All 28 concepts</strong> for a whole-book overview, or <strong>Expand everything</strong> to reveal every branch. These are the guide’s six learning themes, not the book’s part structure.</p>
+      <p>Click a theme to reveal its concepts, then a concept for key ideas. Use <strong>All ${CONCEPTS.length} concepts</strong> for a whole-book overview, or <strong>Expand everything</strong> to reveal every branch. These are the guide’s six learning themes, not the book’s part structure.</p>
     </div>
     <div class="mm-toolbar" role="group" aria-label="Mind map controls">
       <button type="button" class="btn btn-sm" onclick="setMindMapDepth(1)">Collapse branches</button>
-      <button type="button" class="btn btn-sm btn-primary" onclick="setMindMapDepth(2)">All 28 concepts</button>
+      <button type="button" class="btn btn-sm btn-primary" onclick="setMindMapDepth(2)">All ${CONCEPTS.length} concepts</button>
       <button type="button" class="btn btn-sm" onclick="setMindMapDepth(3)">Expand everything</button>
       <button type="button" class="btn btn-sm" id="mindmap-focus" aria-pressed="false" onclick="toggleMindMapFocus()">Use full window</button>
       <div class="mm-zoom-tools" role="group" aria-label="Mind map zoom">
@@ -4560,7 +4556,7 @@ function renderMindMap() {
     </div>
     <p id="mindmap-status" class="mm-status" role="status"></p>
     <div id="mindmap-inspector" class="mm-inspector"></div>
-    <details class="mm-outline"><summary>Readable outline — the same 6 themes, 28 concepts, and 56 key ideas</summary>${outline}</details>
+    <details class="mm-outline"><summary>Readable outline — the same 6 themes, ${CONCEPTS.length} concepts, and ${CONCEPTS.length*2} key ideas</summary>${outline}</details>
   </section>`;
 }
 function buildMindMapLayout() {
@@ -4575,7 +4571,7 @@ function buildMindMapLayout() {
         id:c.id, kind:'concept', concept:c, theme:t, width:284, height:64,
         expanded:mindMapState.details.has(c.id),
         children:mindMapState.details.has(c.id) ? MIND_MAP_IDEAS[c.id].map((idea,i) => ({
-          id:`${c.id}-idea-${i}`, kind:'leaf', text:idea, theme:t, width:258, height:92, children:[]
+          id:`${c.id}-idea-${i}`, kind:'leaf', text:idea, theme:t, width:258, height:110, children:[]
         })) : []
       })) : []
     }));
@@ -4646,7 +4642,7 @@ function drawMindMap(focusId) {
   renderMindMapInspector();
   const concepts = layout.nodes.filter(n => n.kind === 'concept').length;
   const ideas = layout.nodes.filter(n => n.kind === 'leaf').length;
-  document.getElementById('mindmap-status').textContent = `Visible: ${layout.root.children.length}/6 themes · ${concepts}/28 concepts · ${ideas}/56 key ideas. Branches show relationships, not mandatory prerequisites.`;
+  document.getElementById('mindmap-status').textContent = `Visible: ${layout.root.children.length}/6 themes · ${concepts}/${CONCEPTS.length} concepts · ${ideas}/${CONCEPTS.length*2} key ideas. Branches show relationships, not mandatory prerequisites.`;
   if (focusId) {
     const button = document.getElementById(`mm-node-${focusId}`);
     button?.focus({preventScroll:true});
@@ -4658,7 +4654,7 @@ function renderMindMapInspector() {
   const concept = CONCEPTS.find(c => c.id === id);
   const theme = THEMES.find(t => t.id === id);
   const title = concept?.title || (theme ? MIND_MAP_THEMES[theme.id] : 'One idea connects every branch: keep software understandable.');
-  const description = concept?.plain || theme?.summary || 'Use small, explicit contexts; get fast feedback; preserve safe change. Expand a colored theme to see its concepts. Selecting a concept reveals two key ideas and a route to the hands-on lesson.';
+  const description = concept ? lessonSummary(concept) : theme?.summary || 'Expand a theme, inspect its key ideas, then open an interactive lesson.';
   document.getElementById('mindmap-inspector').innerHTML = `<div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(description)}</p></div>
     ${concept ? `<button type="button" class="btn btn-primary" onclick="openConcept('${concept.id}')">Open this interactive lesson →</button>` : theme ? `<button type="button" class="btn" onclick="openTheme('${theme.id}')">Open theme overview →</button>` : ''}`;
 }
@@ -4851,7 +4847,7 @@ function renderMain() {
       <section class="thesis-banner">
         <div>
           <h2 class="thesis-title">Less to hold in mind.<br>More you can understand.</h2>
-          <p class="thesis-copy">The book’s connecting idea is humane complexity: keep the relevant context small and visible, work in thin slices, and use feedback to change software safely. Explore it through <strong>28 hands-on visual lessons</strong>, not just definitions.</p>
+          <p class="thesis-copy">The book’s connecting idea is humane complexity: keep the relevant context small and visible, work in thin slices, and use feedback to change software safely. Explore it through <strong>${CONCEPTS.length} hands-on visual lessons</strong>, including the gaps found by reading your PDF.</p>
           <div style="margin-top:var(--space-md);display:flex;gap:var(--space-sm);flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" onclick="openConcept('${startConcept.id}')">${appState.visited.length ? `Resume Guided Path` : `Start Guided Path (Theme 01)`}</button>
             <button type="button" class="btn" onclick="openTheme('t1')">Browse Theme 01</button>
@@ -4869,11 +4865,11 @@ function renderMain() {
       </section>
 
       <section class="mindmap-entry">
-        <div><h2>See how the ideas connect</h2><p>An expandable map of the whole book: six themes, 28 concepts, and 56 key ideas. Follow branches without losing the big picture.</p></div>
+        <div><h2>See how the ideas connect</h2><p>An expandable map of the whole book: six themes, ${CONCEPTS.length} concepts, and ${CONCEPTS.length*2} key ideas. Follow branches without losing the big picture.</p></div>
         <button type="button" class="btn btn-gold" onclick="openMindMap()">Explore the mind map →</button>
       </section>
       <section class="mindmap-entry">
-        <div><h2>Browse every reference diagram</h2><p>All 32 diagrams from your visual reference, organized across 16 chapters. Compare models, try the interactive controls, and jump to a related lesson.</p></div>
+        <div><h2>Browse every reference diagram</h2><p>${diagramReference.figures.length} schematic diagrams across 16 chapters, including 16 new interactive explanations. The coverage map links all 65 source figures to their conceptual treatments.</p></div>
         <button type="button" class="btn" onclick="openDiagramGallery()">Browse all diagrams →</button>
       </section>
       <ol class="journey" aria-label="How to use each lesson">
@@ -4996,8 +4992,9 @@ function renderMain() {
     </section>
     <div class="concept-layout">
       <article class="concept-card" style="border-top:5px solid ${t.accent};">
-        <h3 class="theme-title">The idea in plain English</h3>
-
+        <h3 class="theme-title">What to notice</h3>
+        <p class="plain-english">${escapeHtml(lessonSummary(c))}</p>
+        <details><summary>Why it works, examples &amp; limits</summary>
         <p class="plain-english">${c.plain}</p>
 
         <div class="example-box">
@@ -5028,14 +5025,13 @@ function renderMain() {
             </div>
           ` : ``}
         </div>
+        ${renderBookReading(c)}
+        </details>
       </article>
 
       <div style="display:grid;gap:var(--space-lg);">
         <section class="quiz-panel">
-          <div class="figure-header">
-            <strong style="font-family:var(--font-label);font-size:var(--label-size);text-transform:uppercase;">Self-Check Recall</strong>
-            <span class="dossier-meta">Instant Feedback</span>
-          </div>
+          <details ${openQuizLessons.has(c.id)?'open':''} ontoggle="if(this.open) openQuizLessons.add('${c.id}'); else openQuizLessons.delete('${c.id}')"><summary>Check your understanding · ${c.quiz.length} question(s)</summary>
           ${c.quiz.map((q, qIdx) => {
             const picked = appState.quizSolved[`${c.id}_${qIdx}`];
             const hasPicked = typeof picked === `number`;
@@ -5055,7 +5051,9 @@ function renderMain() {
                 ${hasPicked ? `<div class="quiz-feedback" role="status"><strong>${picked === q.ans ? `Spot on:` : `Not quite:`}</strong> ${q.exp}</div>` : ``}
               </div>`;
           }).join(``)}
-          <p class="experiment-notice">Transfer prompt: what assumption does this technique remove, and where would you apply it in a real codebase?</p>
+          </details>
+          ${c.practice?`<details><summary>Practice an unfamiliar case</summary><p>${escapeHtml(c.practice)}</p><details><summary>Hint — open after your attempt</summary><p>${escapeHtml(c.hint)}</p></details></details>`:''}
+          <p class="experiment-notice">Change one input. Explain the result. A visit is not mastery.</p>
         </section>
       </div>
     </div>
@@ -5132,6 +5130,1045 @@ document.addEventListener('keydown',event=>{
 document.querySelectorAll('.modal-backdrop').forEach(backdrop=>backdrop.addEventListener('click',event=>{
   if(event.target===backdrop) closeModal(backdrop.id);
 }));
+
+// PDF-audited additions preserve the earlier lesson IDs and storage contract.
+const BOOK_ADDITIONS = [
+  {
+    id:'c29', themeId:'t1', chapter:3, title:'Purpose, Value & Sustainable Design', figureId:'purpose', category:'cognitive',
+    chapters:'Ch. 1.1–1.3; 3.1–3.3 · pp. 4–14, 34–46',
+    plain:'Software engineering connects useful outcomes with the ability to keep changing the system. A successful product does not end at a project handover. Neither polishing technology without a purpose nor shipping only immediately visible features is sustainable.',
+    example:'A booking system needs a useful reservation feature today, but also tests, security, and understandable code for tomorrow. Compare three policies: ship without safeguards, polish without feedback, or deliver a small behavior with an explicit safety net.',
+    misconception:'Internal quality must show an immediate revenue number before it deserves attention.',
+    whyMatters:'Security and maintainability can protect future value before their benefit is easy to measure. The opposite error is using “quality” to avoid testing whether anyone needs the feature.',
+    deepDive:'The house metaphor mistakes the expensive part: compilation constructs the executable cheaply, while writing source is design. The garden metaphor captures pruning but does not explain how new code is authored. Craft develops situated judgment; the late-1960s software-engineering ambition seeks teachable methods without importing physical construction’s logistics. Computer science establishes and investigates abstractions; engineering applies knowledge under real constraints and supplies new questions back to science. A heuristic is a useful, revisable default, not a guarantee.',
+    code:'// A change should answer both questions:\n// What useful behavior becomes possible?\n// What keeps the next change understandable?',
+    practice:'Choose a small feature in your system. Specify one user-visible outcome, one safety constraint, and a feedback step. Explain why removing either the outcome or the constraint weakens the plan.',
+    hint:'A thin working behavior plus a focused regression test is more concrete than “improve quality.”',
+    quiz:[{q:'Why might security work have value before its benefit is measurable?',opts:['Its consequences can protect future use even without an immediate revenue metric','All internal work is automatically valuable','Useful behavior should always wait for perfect architecture'],ans:0,exp:'Protecting future value matters; it still needs a concrete threat, constraint, or change rationale.'}]
+  },
+  {
+    id:'c30', themeId:'t1', chapter:2, title:'Checklist Ratchets & Justified Warnings', figureId:'ratchet', category:'process',
+    chapters:'Ch. 2.1–2.3; 4.2.3 · pp. 15–32, 57–59',
+    plain:'The new-codebase checklist has three items: use Git, automate the build, and turn on all error messages. It reduces memory burden rather than replacing judgment. Existing code needs an incremental ratchet, not an overnight demand to repair every old warning.',
+    example:'A legacy package has eight known analyzer warnings. Enable one rule or package at a time, record its baseline, and refuse additional warnings in that enabled scope. On a new package, there is no inherited backlog to excuse.',
+    misconception:'A checklist or analyzer makes engineering decisions objective and removes the need for discussion.',
+    whyMatters:'Safeguards make recurring omissions visible. A documented exception preserves useful feedback better than disabling an analyzer for the entire repository.',
+    deepDive:'A read-do checklist guides an unfamiliar sequence; a do-confirm checklist verifies familiar work. Git supports inexpensive experiments and recoverable checkpoints. Automating a build includes its reproducible script and a path toward deployment; it does not magically provide a deployment environment. Enable compiler diagnostics, nullable checks and suitable static analysis, with warnings treated seriously. For legacy work, improve a manageable package or warning category first. Build organizational support through a small demonstrable improvement instead of attempting to bypass people. Suppress a rule locally only when its rationale genuinely does not apply, and explain the scope and reason.',
+    code:'// Illustrative ratchet policy, not analyzer configuration:\nallowedWarnings = inheritedBaseline;\nrejectChange = warningsNow > allowedWarnings;',
+    practice:'Write a scoped warning policy for one existing package. Include the baseline, what blocks a change, a justified-exception format, and the next ratchet step.',
+    hint:'A warning baseline is not permission to introduce unrelated new warnings elsewhere.',
+    quiz:[{q:'What is the safest first step for a large warning backlog?',opts:['Disable every diagnostic permanently','Enable an appropriate rule or package, then prevent regression in that scope','Treat the backlog as proof that analysis is useless'],ans:1,exp:'A scoped ratchet introduces actionable feedback without claiming the whole legacy system is repaired.'}]
+  },
+  {
+    id:'c31', themeId:'t2', chapter:4, title:'Shell, Skeleton & Real Persistence', figureId:'milestones', category:'architecture',
+    chapters:'Ch. 2.2.2; 4.1–4.4 · pp. 19–24, 50–85',
+    plain:'A generated application shell that deploys is not yet a walking skeleton. The skeleton adds the thinnest real behavior with end-to-end feedback. A completed reservation slice also needs correct mapping, real storage, configuration, and evidence that it works across the actual boundary.',
+    example:'Select a milestone: a running shell, characterized HTTP behavior, a JSON POST with a stateful fake, or the SQL-backed path. Watch which claims the available evidence supports. A hard-coded successful response cannot demonstrate that the caller’s reservation was stored.',
+    misconception:'An HTTP 200 or a green unit test proves that deployment, database configuration, and persistence all work.',
+    whyMatters:'Different tests answer different questions. The early outside-in path can expose interface assumptions while storage is still deliberately incomplete.',
+    deepDive:'Start by characterizing observable behavior so a later change has a reference. AAA separates setup, one action, and assertions. Drive JSON reception and POST behavior inward through a DTO, domain value, and deliberately small repository interface. A fake implements useful in-memory behavior; a null object intentionally does nothing, so it cannot prove persistence. The composition root selects implementations, including test-only overrides. Commit the schema with source, keep SQL code a small boundary adapter, configure the real database, and perform a real smoke check. An HTTP test with a fake database verifies the boundary contract but not SQL, deployment configuration, or concurrency.',
+    code:'// Distinct evidence:\n// Fake: handler passes the expected reservation to the port.\n// SQL integration: write then read the actual row.\n// Smoke: deployed request succeeds with real configuration.',
+    practice:'Design three checks for one POST: fake-backed HTTP contract, real repository persistence, and a deployed smoke test. State what each cannot establish.',
+    hint:'Try changing the database connection string while leaving all fake-backed tests green.',
+    quiz:[{q:'Which green result still leaves the real database configuration untested?',opts:['A real deployed smoke test','A real SQL write/read integration test','An HTTP boundary test using an in-memory fake'],ans:2,exp:'The fake tests the caller contract without connecting to the configured SQL database.'}]
+  },
+  {
+    id:'c32', themeId:'t2', chapter:5, title:'DTO-to-Domain Parsing Without Lost Information', figureId:'parsing', category:'testing',
+    chapters:'Ch. 4.3.4; 5.1–5.3; 7.2.4–7.2.5 · pp. 70–73, 87–108, 144–148',
+    plain:'A DTO carries the transport’s shape; a domain object carries the assumptions the program may rely on. Parsing should return the validated value, not a boolean that discards it and forces callers to repeat conversion.',
+    example:'Vary the date, email presence, name, and quantity. A malformed date, missing email, or non-positive quantity prevents construction. An absent optional name can become an empty string. This browser model deliberately accepts only ISO calendar dates; it is not .NET DateTime.TryParse.',
+    misconception:'A field typed as integer is necessarily a natural number, or a successful IsValid check means later parsing cannot fail.',
+    whyMatters:'Keeping the parsed value eliminates duplicated work and inconsistent checks. An invariant remains protected only if every constructor and mutation path enforces it.',
+    deepDive:'Parameterized examples vary real input values to expose a hard-coded DTO-to-domain mapping. First test the ordinary mapping; then add bad dates, null email, and zero or negative quantity. Distinguish syntax, presence, and business rules: a present email string is not proof of ownership or deliverability. Postel’s law here allows representations the system can meaningfully handle, such as normalizing an absent optional name; it does not mean guessing ambiguous dates or accepting unsafe input. In the book’s extraction, Validate returns a nullable Reservation: failed preconditions return null, otherwise it constructs a protected domain value. A result/error type can make the same distinction explicit in another design.',
+    code:'// Original pseudocode:\nparsed = ParseRequest(dto);\nif (parsed is Error) return ClientError(parsed.Reason);\nreturn Decide(parsed.Value); // do not parse again',
+    practice:'Add a bad-date case, a zero-quantity case, and a null-name case to a boundary parser. Require the successful result to contain the parsed date and normalized name; do not return only true.',
+    hint:'Keep rejection reasons visible and distinguish optional name from required email.',
+    quiz:[{q:'What information does returning a parsed value preserve that returning true loses?',opts:['The already converted data and its established invariants','A guarantee that all future business rules succeed','Proof that the caller owns its email address'],ans:0,exp:'Parsing establishes only the constraints it checks, and carries the usable result forward.'}]
+  },
+  {
+    id:'c33', themeId:'t2', chapter:6, title:'Capacity, Existing Bookings & Triangulation', figureId:'capacity', category:'testing',
+    chapters:'Ch. 6.1–6.2 · pp. 111–127',
+    plain:'The early restaurant example has shared bar-style seating and one seating per day. Its rule is intentionally simple: sum all existing reservations for the candidate’s date, add the candidate, and compare with daily capacity.',
+    example:'Use two existing bookings and an incoming party. Compare candidate-only, first-row-only, and summed implementations. Move the second existing booking to another day. Exact capacity is accepted; one additional seat is rejected.',
+    misconception:'Testing one prior reservation proves the implementation handles an arbitrary collection, or a passing test suite proves there are enough tests.',
+    whyMatters:'A shortcut can satisfy a narrow example while violating the intended rule. Triangulation adds an example that forces a distinction the existing tests cannot make.',
+    deepDive:'Chapter 6’s progression rejects a six-plus-five overbooking, then exposes a hard-coded email shortcut by allowing the same email without an existing booking. Tests with several reservations expose SingleOrDefault as an inadequate intermediate approach; Sum accounts for the collection. Reusing long-term familiarity with legacy code can hide incorrect assumptions after refactoring, so executable examples refresh the model. Devil’s Advocate asks what deliberately simplistic implementation still passes: add a discriminating test when the behavior is underspecified; refactor when behavior is sufficient and structure needs improvement. Stop according to the important risks and invariants, not a magical example count. This daily sum is not the later multi-table allocation model and is not atomic under concurrency.',
+    code:'// Original C# teaching fragment:\nvar occupied = existing\n    .Where(r => r.At.Date == candidate.At.Date)\n    .Sum(r => r.Quantity);\nreturn occupied + candidate.Quantity <= capacity;',
+    practice:'Find a counterexample for each shortcut. Include no prior bookings, several prior bookings, another date, exact capacity, and one seat too many. Explain why an always-reject implementation needs a positive acceptance case.',
+    hint:'Two existing bookings of 4 and 4 plus a party of 3 expose a first-row-only rule at capacity 10.',
+    quiz:[{q:'Capacity is 10; same-day bookings are 4 and 4; candidate is 3. What should happen?',opts:['Accept because the first booking plus candidate is 7','Reject because all existing parties plus candidate total 11','Accept because the candidate alone is below capacity'],ans:1,exp:'The entire relevant collection counts. A different-day booking must not consume this day’s capacity.'}]
+  },
+  {
+    id:'c34', themeId:'t3', chapter:7, title:'Cohesion, Feature Envy & Meaningful Extraction', figureId:'cohesion', category:'architecture',
+    chapters:'Ch. 7.2.1–7.2.7 · pp. 136–154',
+    plain:'Extraction should move a coherent responsibility, not just make a method shorter. The validation block reads DTO fields but not controller state: that is a clue to place conversion near the data it understands.',
+    example:'Choose whether validation returns a boolean or a parsed reservation, and whether it lives on the controller or the DTO. See which field relationships cross the boundary and whether the caller must parse again.',
+    misconception:'A static helper is automatically cohesive, or moving lines into any wrapper makes them one meaningful chunk.',
+    whyMatters:'Good decomposition reduces the caller’s required context while keeping necessary inputs explicit. Bad extraction hides work but leaves the caller responsible for its details.',
+    deepDive:'Feature Envy is a signal that behavior repeatedly reaches into another object’s data. Here, move the DTO-field validation toward ReservationDto; staticness is evidence that controller instance state is not used, not a universal ownership rule. IsValid loses the parsed date and forces repetition; returning Reservation? preserves the conversion. The source hex flowers show seven original Post outcomes, four after extracting validation, and five inside Validate. Those are local contexts, not a sum that must remain below seven. Inspect arguments, locals, fields, and properties when counting active context. Fractal decomposition repeats the reasoning at method, class, and package scale; neither seven children nor 80/24 proves good design.',
+    code:'// Prefer one useful result:\nReservation? Parse(ReservationDto dto);\n// over a boolean followed by repeated conversion:\nbool IsValid(ReservationDto dto);',
+    practice:'Choose an extraction in your code. List which data it uses, which instance state it ignores, and what result its caller actually needs. Explain which responsibility moves with it.',
+    hint:'If the caller still repeats conversion or reaches into the extracted helper’s details, the seam has not reduced context.',
+    quiz:[{q:'What makes the validation block a promising extraction in this example?',opts:['It uses DTO fields without depending on controller instance state','All static methods belong on DTOs','It reaches exactly seven lines'],ans:0,exp:'Data usage supplies a concrete cohesion clue; arbitrary size and staticness alone do not settle ownership.'}]
+  },
+  {
+    id:'c35', themeId:'t4', chapter:8, title:'Maître D’, Explicit Time & Table Allocation', figureId:'maitre', category:'testing',
+    chapters:'Ch. 8.1–8.2 · pp. 155–176',
+    plain:'The later Maître D’ API makes time and seating assumptions explicit. Construction supplies opening time, last seating, duration, and tables; WillAccept receives now, existing reservations, and the candidate. A pure decision does not fetch a clock or repository behind your back.',
+    example:'These original private tables seat 2, 4, and 6. A party of 7 fits total capacity 12 but fits no individual table. Change arrival time, party size, and whether a six-seat table is occupied during the requested interval.',
+    misconception:'Summing all seats is sufficient for private-table allocation, or returning bool makes an operation pure.',
+    whyMatters:'An API’s visible inputs let the reader understand constraints and create deterministic tests. Allocation, timing, and shared-versus-private tables are separate business assumptions.',
+    deepDive:'Affordance includes what an IDE can discover from types and signatures. Passive mistake-proofing makes particular invalid calls impossible; active checks such as tests still matter for semantic constraints. The controller supplies current time and repository results, while the composition root supplies immutable configuration. In the book, WillAccept delegates through Allocate and Fits. This browser lab uses a deliberately restricted single-party/private-table fit rule, not that full algorithm. A valid result also needs documented seating interval semantics and a consistent time zone. Specialized types prevent some swaps, but Task Xxx(Reservation) still cannot communicate create versus update without a meaningful name.',
+    code:'// Public API shape discussed in the source:\n// configuration: opensAt, lastSeating, seatingDuration, tables\n// decision: WillAccept(now, existingReservations, candidate)\n// The shell supplies time and data; the domain decides.',
+    practice:'Write tests for a party that fits the total but no table, an arrival after last seating, a past arrival, and a table freed exactly at the next interval boundary. State the table-sharing and time-zone assumptions.',
+    hint:'Make now a test input; do not read the real clock inside the decision.',
+    quiz:[{q:'Why does WillAccept take now as an argument?',opts:['To expose a time-dependent input and allow repeatable decisions','To ensure every candidate must be accepted','To replace the need for an opening-time policy'],ans:0,exp:'Explicit time removes a hidden input; other business constraints still require implementation and tests.'}]
+  },
+  {
+    id:'c36', themeId:'t6', chapter:9, title:'CI as a Practice, Small Changes & Reviews', figureId:'teamwork', category:'process',
+    chapters:'Ch. 9.1–9.2 · pp. 178–199',
+    plain:'Continuous integration is frequent integration of working changes, not just owning a CI server. Small commits preserve maneuverability; small reviewable changes and shared ownership reduce delayed feedback and knowledge silos.',
+    example:'Choose four-hour versus daily integration, a reviewable versus oversized change, and a stale versus current resource revision. The optimistic-locking check makes the concurrency analogy concrete: a stale version cannot silently overwrite another writer.',
+    misconception:'Passing CI proves a request is maintainable, or rejecting an unreviewable change disrespects its author’s effort.',
+    whyMatters:'A review asks whether another person can maintain the behavior. If scope prevents meaningful review, ask for a split rather than rubber-stamping sunk effort.',
+    deepDive:'The book suggests integrating roughly every four hours; the exact cadence is a heuristic. A useful commit subject states the change and its body explains why when needed; the 50/72 convention helps readable history but is not a compulsory essay. Small checkpoints allow selective recovery; coarse changes entangle independent decisions. Pairing provides real-time review, and rotating partners and areas spreads knowledge. Mob programming can help a small group explore a hard problem; extra participants do not guarantee speed. Reviews should focus on behavior, readability, tests, and simplification with respectful written feedback. The version-token model below illustrates optimistic locking; it is not an implementation of Git’s merge algorithm.',
+    code:'// Original optimistic-locking analogy:\nif (submittedVersion != currentVersion)\n    return Conflict; // reread and reconcile\n// Do not blindly overwrite newer state.',
+    practice:'Split one hypothetical large change into behavior-preserving checkpoints. Draft a review response requesting a smaller scope and naming the specific maintenance question the current diff prevents you from answering.',
+    hint:'Keep review feedback about observable behavior or understandability, not personal taste.',
+    quiz:[{q:'A change is too large to understand reliably. What is a legitimate review action?',opts:['Approve because much effort was already spent','Request a coherent split and explain why meaningful review is blocked','Reject every change larger than a fixed line count'],ans:1,exp:'Reviewability is contextual. Sunk effort and a universal line threshold do not answer the maintenance question.'}]
+  },
+  {
+    id:'c37', themeId:'t5', chapter:10, title:'Calendar Discovery, Migration & Advance Warning', figureId:'evolution', category:'architecture',
+    chapters:'Ch. 10.1–10.3 · pp. 204–220',
+    plain:'The book’s calendar flag is a feature-discovery flag, not a date-based activation timer. Disabled production omits calendar links from the REST home resource; an integration-test override exposes the feature for testing while it remains dark for ordinary callers.',
+    example:'Toggle production exposure or select the test override. Then migrate three callers from an old API to a new one. Try removing the old API before all callers move: the intermediate state must not be presented as buildable.',
+    misconception:'“Calendar flag” means enable on a particular calendar date, or keeping two implementations automatically makes migration safe.',
+    whyMatters:'A flag separates integration from exposure. A strangler migration keeps intermediate states usable while callers move; deprecation gives consumers preparation time.',
+    deepDive:'A method-level migration can add a date-range repository operation, delegate the old single-date operation to it, migrate callers, and finally remove the old API. A class-level change may temporarily adapt an old result into a new result type; in C#, return type alone cannot distinguish overloads, so names or adapters are needed. Remove temporary flags and migration bridges after they have served their purpose. Signal a deprecated API with Obsolete or an equivalent mechanism before a planned breaking removal. Semantic versioning communicates compatibility, including for internal consumers; a major label does not perform their migration. The fig-tree image is an analogy, not an assertion that every implementation runs simultaneously.',
+    code:'// Original migration shape:\nReadDay(day) => ReadRange(day, day.AddDays(1));\n// Add new operation -> move callers -> retire old operation.',
+    practice:'Plan a signature migration with three consumers. Identify which intermediate versions build, how old behavior is preserved, how consumers receive advance warning, and the exact condition for deleting the bridge.',
+    hint:'Keep a flag’s exposure rule separate from an API’s source compatibility.',
+    quiz:[{q:'What does the source’s disabled calendar feature flag change?',opts:['It omits the calendar links from the REST home resource','It rejects reservations dated after today','It switches all database reads to a legacy implementation'],ans:0,exp:'The concrete example controls discovery of calendar behavior; the tests can override exposure.'}]
+  },
+  {
+    id:'c38', themeId:'t5', chapter:11, title:'Check That the Edited Safety Net Still Fails', figureId:'safetynet', category:'testing',
+    chapters:'Ch. 11.1–11.2 · pp. 223–234',
+    plain:'Test code usually has no independent test suite protecting its assertions. After a risky test edit, deliberately break the relevant behavior and verify that the intended assertion fails. A green run alone cannot reveal a test that no longer checks anything useful.',
+    example:'Run a happy-path-only suite, then add an over-capacity rejection assertion. Sabotage the decision to accept everything. Both implementations pass the happy case, but the added assertion exposes the mutation.',
+    misconception:'Never edit tests and production in the same change, or a failing fixture is evidence that the test detects the defect.',
+    whyMatters:'Separate risky structural moves to retain a trusted reference. Safe IDE refactorings and additive assertions are different from jointly rewriting behavior and its supposed oracle.',
+    deepDive:'Adding a case or assertion can strengthen postconditions: assert the relevant error or behavior, not merely that some generic error occurred. A test builder or spy can make observations explicit, but changes to it need careful review. The source distinguishes safe coordinated IDE refactorings from risky test/production refactoring; its rule is not an absolute prohibition. During a risky test refactor, hold production behavior steady, then commit before moving production structure. If both sides must change, controlled sabotage checks that the revised test still sees the broken behavior. The type-hierarchy/postcondition diagram motivates stronger observable guarantees; tests must still assert the specific contract.',
+    code:'// Original mutation check:\nCanAccept = (_, _) => true;\n// The over-capacity test must now fail for its assertion.\n// Restore the correct implementation afterward.',
+    practice:'Strengthen a generic error assertion to identify the intended failure. Temporarily remove the production guard, observe the relevant assertion fail, then restore the guard. Keep fixture errors separate.',
+    hint:'A suite with zero relevant assertions is not a stronger safety net because it is green.',
+    quiz:[{q:'A changed test stays green after the behavior it should protect is sabotaged. What follows?',opts:['The test has demonstrated stronger coverage','Investigate whether its assertions or setup actually exercise that behavior','Production must be correct because the suite passed'],ans:1,exp:'Controlled sabotage supplies evidence about detection. Green alone cannot establish the test’s relevance.'}]
+  },
+  {
+    id:'c39', themeId:'t5', chapter:12, title:'Read–Decide–Write Races & Two-Stage Feedback', figureId:'race', category:'testing',
+    chapters:'Ch. 12.1–12.3 · pp. 235–255',
+    plain:'A capacity decision can be correct for its input yet unsafe when two requests read the same old state. A race is about interleaving a read–decision–write sequence, not simply about having two threads.',
+    example:'Nine of ten seats are occupied. Step two one-seat arrivals through an unsafe interleaving: both read nine, both accept, both write, and the total becomes eleven. Compare serializing the whole decision boundary.',
+    misconception:'Atomic writes alone make the preceding capacity check atomic, or a passing flaky test proves that a concurrency defect is absent.',
+    whyMatters:'Reproduction captures a symptom, not proof of its cause. Controlled schedules explain the mechanism; realistic integration checks still need the actual database’s isolation and locking semantics.',
+    deepDive:'State a falsifiable hypothesis, simplify irrelevant setup, and explain the flow aloud when stuck. Record a defect as a test where possible. Keep a fast everyday suite while running necessary slower database tests in a second stage; do not discard them just to improve the fast-suite time. Some nondeterministic failures need repeated or on-demand checks when deterministic control is unavailable, with explicit reporting rather than hiding flakes. A real remedy might require a correctly scoped transaction, locking, serializable conflict handling, or another consistency strategy; a transaction label alone is not enough. Git bisection needs a usable good/bad signal. Unbuildable commits can be skipped, and ambiguous skips can leave several candidates.',
+    code:'// These operations are not one atomic decision:\nread existing;\ndecide candidate;\nwrite accepted;\n// Protect the combined invariant across concurrent requests.',
+    practice:'Write the unsafe six-operation interleaving and the required invariant. Specify a controlled test schedule plus a real integration test and explain which database mechanism would enforce the invariant.',
+    hint:'Locking only the final insert does not make the earlier occupancy read current.',
+    quiz:[{q:'Both requests read nine occupied seats and each adds one. Why can both correct local decisions overbook?',opts:['Each used a stale snapshot before either write became visible','The addition 9 + 1 is incorrect','Tests can never explain concurrency'],ans:0,exp:'Each decision saw a fitting party; their combined writes violate the shared invariant unless the complete decision is coordinated.'}]
+  },
+  {
+    id:'c40', themeId:'t6', chapter:13, title:'Sequential Composition & Replayable Logging', figureId:'composition', category:'architecture',
+    chapters:'Ch. 13.1–13.2 · pp. 258–274',
+    plain:'Nested calls can hide which effects happen and in what order. Sequential composition makes the intermediate data and decisions visible: read external input, calculate a pure result, then perform the required effect.',
+    example:'Compare a nested read/decide/save expression with an explicit pipeline. Choose no logging, boundary logging, or logging everything. Boundary observations can reconstruct a decision without exposing every internal calculation.',
+    misconception:'Logging all pure functions is required for replay, or every non-mutating query is referentially transparent.',
+    whyMatters:'A pure expression can be replaced by its result for the same explicit inputs. A query reading a database or clock can change as the world changes even if it performs no observable mutation.',
+    deepDive:'Decomposition is useful when the resulting pieces compose clearly. Nested composition is not inherently wrong; hidden I/O and unclear evaluation order are the concern. A pure domain calculation needs no repository or clock mocks because the shell supplies its inputs; that benefit is not a rule that all tests in an application use no doubles. Decorators wrap an interface, forward calls, and add cross-cutting observations without moving logging into the capacity rule. Log nondeterministic inputs and impure actions needed to understand or replay execution; pure intermediate results can often be recomputed. Apply redaction, access control, retention, and volume limits: replayability does not authorize logging secrets or unnecessary personal data.',
+    code:'// Original sequential teaching example:\nvar snapshot = ReadBookings(day);\nvar decision = Decide(snapshot, candidate, now);\nif (decision.Accepted) Save(candidate);',
+    practice:'List the nondeterministic inputs and effects for a request. Design a minimal redacted observation record, then reproduce its pure decision from the recorded inputs without querying the clock or database.',
+    hint:'Include the decision-relevant snapshot or a safe versioned reference to it, not just the final boolean.',
+    quiz:[{q:'Which observation is most useful for understanding a pure decision later?',opts:['Only the names of every function called','The decision-relevant external inputs and the impure actions, with appropriate redaction','All sensitive request fields without restrictions'],ans:1,exp:'The boundary observations establish the inputs and effects; pure calculations can be recomputed.'}]
+  },
+  {
+    id:'c41', themeId:'t6', chapter:14, title:'Time Boxes, Maintenance & Team Boundaries', figureId:'maintenance', category:'process',
+    chapters:'Ch. 14.1–14.2 · pp. 276–285',
+    plain:'Rhythm makes valuable but easily postponed work deliberate. A time box is a cue to assess progress and change tactics, not a promise that every problem fits a timer. Maintenance includes more than updating dependencies.',
+    example:'Set a time box, advance elapsed time, and choose whether to keep repeating the same attempt, explain the problem, or take a break. Select a maintenance task to see its specific evidence of completion.',
+    misconception:'The book mandates a universal update cadence, or a dependency version bump proves all operational maintenance is healthy.',
+    whyMatters:'Certificates and domains can expire; a backup that has never been restored may be unusable. Calendar reminders need a verifiable outcome and a responsible owner.',
+    deepDive:'Take breaks to recover attention rather than merely lengthening work. Reserve time for deliberate learning; replace an unnecessary information-sharing meeting with a useful written explanation where appropriate. Touch typing can keep attention on reasoning rather than locating keys; typing speed is not the goal of software design. Schedule small dependency updates and appropriate checks at a cadence suited to the system. Also schedule certificate/domain renewal and backup-restore drills. Conway’s law connects communication structures with system boundaries; inspect the relationship rather than treating it as destiny or a rule to reorganize people from a diagram alone.',
+    code:'// A reminder needs an observable completion condition:\n// renewal -> new certificate deployed and expiration checked\n// backup drill -> recovered data verified in an isolated target',
+    practice:'Create a maintenance plan for a dependency, certificate, and backup. Give each an owner, a suitable reminder, a verification step, and the failure signal that should escalate.',
+    hint:'“The backup job ran” and “we restored and checked the data” are different claims.',
+    quiz:[{q:'Which result establishes that a particular backup can be restored?',opts:['Its scheduled job reported success','A controlled restore completed and the recovered data was checked','The backup file has a large size'],ans:1,exp:'A restore drill checks the capability the backup is intended to provide; job success alone does not.'}]
+  },
+  {
+    id:'c42', themeId:'t6', chapter:15, title:'Schedule Properties Beyond Capacity', figureId:'schedule', category:'testing',
+    chapters:'Ch. 15.3.1 · pp. 300–305',
+    plain:'Property-based testing is about relationships, not merely generating many examples. The source’s schedule property checks the count of distinct reservation times, ascending order, valid configured tables, and reservation relevance for the seating duration.',
+    example:'Inspect a small original schedule, then inject a wrong count, reversed ordering, an unknown table, or an unrelated reservation. The browser recomputes four explicitly bounded checks and shows which property catches the mutation.',
+    misconception:'The schedule must contain every possible time slot or have no gaps, or a capacity-only property catches an implementation that rejects everything.',
+    whyMatters:'A useful property constrains the intended output and excludes plausible wrong implementations. Generated cases, shrinking, and ordinary regression examples complement each other.',
+    deepDive:'The source does not require a full grid of all opening-time slots; the expected entry count is based on distinct reservation times. Its AssertTables and AssertRelevance helpers encode more than their names alone reveal. This browser version uses simpler, stated table-membership and half-open interval relevance checks: it is not a port of those helpers or of FsCheck. A duplicate-time check can be added as a separate strengthening if required; do not claim count plus non-decreasing ordering proves uniqueness. Properties can establish safety, completeness, ordering, or invariance under an input permutation. Shrink while preserving the failing property, then keep a concise example explaining the bug. Finite cases are not a universal proof.',
+    code:'// Source-inspired properties, original teaching notation:\ncount == Distinct(inputTimes).Count;\ntimes are ascending;\ntables belong to configured tables;\nreservations are relevant at each emitted time;',
+    practice:'Write one property a reject-all implementation satisfies and a second that rejects it. For a schedule, distinguish exact output-time coverage, count, ordering, and per-entry relevance rather than conflating them.',
+    hint:'At least one positive acceptance property is needed alongside “never overbook.”',
+    quiz:[{q:'Does the source’s property require an entry for every possible opening-hour time slot?',opts:['Yes, even when there are no reservations','No; its count is based on distinct supplied reservation times','Yes, because sorting implies a gap-free grid'],ans:1,exp:'Do not add a full-grid requirement to the source’s distinct-reservation-time property.'}]
+  },
+  {
+    id:'c43', themeId:'t6', chapter:15, title:'Change Coupling, Ownership & Misleading Proxies', figureId:'coupling', category:'process',
+    chapters:'Ch. 15.1.2; 15.3.2 · pp. 290–291, 305–307',
+    plain:'A legible metric is not the whole system. Churn and complexity identify candidates; change coupling shows files that move together, and knowledge maps show concentrated experience. None is an automatic order to rewrite code or judge a person.',
+    example:'Inspect a small invented commit history. Include or exclude formatting-only commits and recompute co-change counts. A mass edit can create apparent coupling even when behavior did not change.',
+    misconception:'A large hotspot is necessarily defective, or a high test-coverage percentage establishes adequate assertions.',
+    whyMatters:'Proxy metrics can hide the terrain they summarize. Investigate business impact, defect history, structural coupling, and team context before acting.',
+    deepDive:'The cadastral-map analogy illustrates how an easily administered representation can lose local knowledge; metrics are useful but partial maps. Complexity in stable code may pose less immediate change risk than complexity in a heavily edited feature. Temporal coupling can suggest responsibilities that change together, but a shared release or mechanical rewrite also creates co-changes. Ownership concentration can motivate pairing, documentation, or rotation rather than blame. Small history samples need explicit caveats, and aggregated authorship is not a reliable measure of competence. Measure real performance symptoms before optimizing; do not confuse aesthetic discomfort with a bottleneck.',
+    code:'// Original history analysis model:\nfor each meaningful commit:\n    count every unordered pair of changed files;\n// Investigate the pairs; do not treat counts as causation.',
+    practice:'Find two plausible explanations for high co-change frequency. Specify one check that distinguishes semantic coupling from a mechanical-edit artifact, and one knowledge-sharing response without blaming an individual.',
+    hint:'Recalculate after excluding bulk formatting or generated-file commits.',
+    quiz:[{q:'Why exclude formatting-only commits when investigating behavioral change coupling?',opts:['They may create co-change edges unrelated to a shared behavioral responsibility','Formatting is never useful','Excluding them proves the remaining edges are causal'],ans:0,exp:'Filtering removes a known confounder but does not establish causation or remove all ambiguity.'}]
+  },
+  {
+    id:'c44', themeId:'t6', chapter:16, title:'Navigate the Monolith & Listen to Tests', figureId:'navigation', category:'architecture',
+    chapters:'Ch. 16.1–16.3 · pp. 309–326',
+    plain:'The source tour starts from entry points and composition, uses IDE symbol navigation, and presents one production package plus test packages. Its file-organization recommendation generally favors keeping files together rather than adding feature or technical category directories.',
+    example:'Choose configuration, file lookup, dependency cycles, or test usage. Compare an ORM-type leak with a domain-owned interface. A source dependency arrow means “needs this type,” not “this request happens next.”',
+    misconception:'The book requires feature folders or microservices, or every dependency inconvenience requires a new deployment boundary.',
+    whyMatters:'A monolith can remain navigable without network boundaries. Package boundaries can enforce some dependency constraints, but a folder label alone does not remove a cycle.',
+    deepDive:'The Configure, ConfigureServices, and ConfigureRepository flowers show different local contexts: composition selects concrete dependencies and keeps feature decisions elsewhere. Symbol search and references can find details without remembering a folder taxonomy. A small monolith avoids distribution costs; separate packages can enforce an acyclic reference structure when necessary. The actual package diagram differs from the hypothetical split into production and test packages. A domain interface using an ORM entity type creates a reverse reference that undermines dependency inversion; return domain-owned data instead. Read tests to discover object usage. If each test needs extensive setup or unrelated doubles, investigate whether the API is awkward or the responsibility too broad, without assuming every long test is a design failure.',
+    code:'// Domain-owned port:\nIEnumerable<Reservation> Read(DateTime day);\n// Avoid leaking an adapter-owned ORM entity into this signature.',
+    practice:'Trace one entry point to its composition root and a domain decision, then find a test describing that API. Draw source dependencies separately from runtime flow and identify any adapter-owned type crossing inward.',
+    hint:'Changing directories does not change which packages or types reference each other.',
+    quiz:[{q:'Which change addresses the source’s data-access dependency cycle?',opts:['Rename the folders without changing type references','Remove the adapter-owned ORM type from the domain interface and use domain-owned data','Make every method asynchronous'],ans:1,exp:'The dependency leak is in the type contract. Organization labels and async syntax do not eliminate it.'}]
+  }
+];
+
+const BOOK_LABS = [...BOOK_ADDITIONS.map(c => c.figureId), 'hex-source', 'tpp-source'];
+const bookLabState = {
+  purpose:{policy:'balanced'},
+  ratchet:{scope:'legacy',added:0},
+  milestones:{stage:0},
+  parsing:{date:'2026-12-12',email:'present',name:'absent',quantity:4},
+  capacity:{capacity:12,first:6,second:4,party:2,otherDay:'no',rule:'sum'},
+  cohesion:{owner:'dto',result:'parsed'},
+  maitre:{arrival:19,party:4,occupied:'no'},
+  teamwork:{cadence:4,size:'small',revision:2},
+  evolution:{exposure:'off',callers:0,remove:'no'},
+  safetynet:{suite:'happy',mutation:'correct'},
+  race:{mode:'unsafe',step:0},
+  composition:{shape:'sequential',logs:'boundary'},
+  maintenance:{box:30,elapsed:10,action:'continue',task:'backup'},
+  schedule:{mutation:'none'},
+  coupling:{history:'semantic'},
+  navigation:{task:'configuration',boundary:'clean'},
+  'hex-source':{view:'original'},
+  'tpp-source':{step:0}
+};
+const BOOK_CONTROLS = {
+  purpose:[['policy','Design policy',[['ship','Only immediate features'],['polish','Only technical polish'],['balanced','Useful slice + safeguards']]]],
+  ratchet:[['scope','Starting point',[['new','New package'],['legacy','Legacy package (8 known warnings)']]],['added','New warnings in enabled scope',0,4]],
+  milestones:[['stage','Inspect the evidence',[[0,'1 · Deployable shell'],[1,'2 · Characterized HTTP behavior'],[2,'3 · JSON POST + fake storage'],[3,'4 · Real SQL and smoke checks']]]],
+  parsing:[['date','ISO date input','text'],['email','Required email',[['present','Present string'],['missing','Missing / null']]],['name','Optional name',[['absent','Absent / null'],['present','Present string']]],['quantity','Party quantity',-3,12,'number']],
+  capacity:[['capacity','Daily capacity',1,24,'number'],['first','Existing party A',0,12,'number'],['second','Existing party B',0,12,'number'],['party','Candidate party',1,12,'number'],['otherDay','Party B belongs to',[['no','Same day'],['yes','Another day']]],['rule','Candidate implementation',[['candidate','Ignore existing bookings'],['single','Read only first booking'],['sum','Sum all same-day bookings']]]],
+  cohesion:[['owner','Owner of the conversion',[['controller','Controller'],['dto','DTO boundary']]],['result','Conversion result',[['boolean','Boolean IsValid'],['parsed','Parsed Reservation?']]]],
+  maitre:[['arrival','Arrival hour (now is 18:00)',17,22],['party','Candidate party',1,8,'number'],['occupied','Six-seat table',[['no','Available'],['yes','Occupied 19:00–20:30']]]],
+  teamwork:[['cadence','Integration checkpoint',[[4,'About every four hours'],[24,'Once per day']]],['size','Review scope',[['small','One coherent change'],['large','Too many unrelated changes']]],['revision','Submitted resource revision',[[1,'Stale: v1'],[2,'Current: v2']]]],
+  evolution:[['exposure','Calendar discovery',[['off','Production: disabled'],['on','Local / production: enabled'],['test','Integration-test override: enabled']]],['callers','Callers migrated to the new API',0,3],['remove','Old API',[['no','Keep migration bridge'],['yes','Remove old API']]]],
+  safetynet:[['suite','Assertions present',[['happy','Happy acceptance only'],['strong','Add over-capacity rejection'],['none','Remove relevant assertions']]],['mutation','Production decision',[['correct','Correct summed capacity'],['broken','Sabotage: accept everything']]]],
+  race:[['mode','Decision coordination',[['unsafe','Separate read/check/write'],['serialized','Serialize whole decision']]],['step','Operations completed',0,6]],
+  composition:[['shape','Composition',[['nested','Nested expression'],['sequential','Explicit data flow']]],['logs','Observation policy',[['none','No boundary observations'],['boundary','Redacted inputs + effects'],['all','Log all internal calculations']]]],
+  maintenance:[['box','Time box in minutes',10,60],['elapsed','Minutes elapsed',0,90],['action','Tactic at the checkpoint',[['continue','Repeat same attempt'],['explain','Explain / change hypothesis'],['break','Take a break']]],['task','Maintenance evidence',[['dependency','Dependency update'],['certificate','Certificate renewal'],['domain','Domain renewal'],['backup','Backup restore drill'],['learning','Deliberate learning / typing']]]],
+  schedule:[['mutation','Schedule implementation',[['none','Baseline'],['count','Add duplicate entry'],['order','Reverse entry order'],['table','Inject unknown table'],['relevance','Inject unrelated reservation']]]],
+  coupling:[['history','Commit history included',[['semantic','Behavior changes only'],['all','Include bulk formatting']]]],
+  navigation:[['task','What are you trying to understand?',[['configuration','Composition and configuration'],['files','Finding a file / symbol'],['cycles','Package dependencies'],['tests','Usage and test feedback']]],['boundary','Domain port',[['clean','Returns domain Reservation'],['leak','Returns adapter ORM entity']]]],
+  'hex-source':[['view','Source local context',[['original','Original Post: 7 outcomes'],['controller','After extraction: 4 outcomes'],['validate','Inside Validate: 5 outcomes']]]],
+  'tpp-source':[['step','Transformation position (earlier first)',0,9]]
+};
+function renderBookControls(id, prefix) {
+  return `<div class="lab-controls book-controls-${id}">${BOOK_CONTROLS[id].map(([key,label,choices,max,type]) => {
+    const controlId=`book-${prefix}-${key}`, value=bookLabState[id][key];
+    const handler=`updateBookLab('${id}','${key}',this.value,'${prefix}')`;
+    if (Array.isArray(choices)) return `<div class="lab-control"><label for="${controlId}">${escapeHtml(label)}</label><select id="${controlId}" aria-controls="book-scene-${prefix}" onchange="${handler}">${choices.map(([v,text])=>`<option value="${escapeHtml(v)}" ${String(value)===String(v)?'selected':''}>${escapeHtml(text)}</option>`).join('')}</select></div>`;
+    return `<div class="lab-control"><label for="${controlId}">${escapeHtml(label)}</label><input id="${controlId}" class="${choices==='text'?'text-input':''}" type="${choices==='text'?'text':type||'range'}" ${choices==='text'?'':`min="${choices}" max="${max}" step="1"`} value="${escapeHtml(value ?? '')}" aria-controls="book-scene-${prefix}" oninput="${handler}"></div>`;
+  }).join('')}</div>`;
+}
+function updateBookLab(id,key,raw,prefix) {
+  const control=BOOK_CONTROLS[id]?.find(item=>item[0]===key);
+  if (!control) throw new Error(`Unknown book lab control: ${id}/${key}`);
+  const choices=control[2];
+  if (Array.isArray(choices)) {
+    const option=choices.find(([value])=>String(value)===raw);
+    if (!option) throw new Error(`Invalid book lab choice: ${id}/${key}`);
+    bookLabState[id][key]=option[0];
+  } else bookLabState[id][key]=choices==='text'?raw:raw===''?null:Number(raw);
+  const scene=document.getElementById(`book-scene-${prefix}`);
+  if (!scene) throw new Error(`Missing book lab scene: ${prefix}`);
+  scene.innerHTML=renderBookScene(id);
+}
+function renderBookLab(id,prefix) {
+  return renderBookControls(id,prefix)+`<div id="book-scene-${prefix}" class="lab-scene">${renderBookScene(id)}</div>`;
+}
+function bookObservation(text) {
+  const sentences=text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)||[text];
+  const first=sentences[0].trim();
+  return takeaway(escapeHtml(first))+(sentences.length>1?`<details><summary>Why this happens &amp; model limits</summary><p>${escapeHtml(text)}</p></details>`:'');
+}
+function bookFlow(title,steps,result) {
+  return labSvg(title,result,steps.map(([name,detail,kind],i)=>svgNode(15+i*250,35,225,85,name,detail,kind||'normal')).join('')+svgArrow(240,77,265,77)+svgArrow(490,77,515,77),155)+bookObservation(result);
+}
+function bookCheckTable(rows,visible=false) {
+  const table=`<div class="table-scroll"><table class="coverage-table"><thead><tr><th scope="col">Check</th><th scope="col">Observed result</th></tr></thead><tbody>${rows.map(([label,result])=>`<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(result)}</td></tr>`).join('')}</tbody></table></div>`;
+  return visible?table:`<details><summary>Inspect the checks and assumptions</summary>${table}</details>`;
+}
+function bookCapacity(state) {
+  const quantities=[state.capacity,state.first,state.second,state.party];
+  if (quantities.some(value=>!Number.isInteger(value)) || state.capacity<1 || state.capacity>24 || state.first<0 || state.first>12 || state.second<0 || state.second>12 || state.party<1 || state.party>12) return {error:'Enter a capacity from 1 to 24, existing parties from 0 to 12, and a candidate from 1 to 12, using whole numbers.'};
+  const occupied=state.first+(state.otherDay==='yes'?0:state.second);
+  const considered=state.rule==='sum'?occupied:state.rule==='single'?state.first:0;
+  return {occupied,total:occupied+state.party,accepted:considered+state.party<=state.capacity,correct:occupied+state.party<=state.capacity,considered};
+}
+function bookParse(state) {
+  const errors=[];
+  const match=state.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const date=match?new Date(`${state.date}T00:00:00Z`):null;
+  if (!match || !Number.isFinite(date?.getTime()) || date.toISOString().slice(0,10)!==state.date) errors.push('Date must be an actual ISO calendar date (YYYY-MM-DD).');
+  if (state.email!=='present') errors.push('Required email is missing.');
+  if (!Number.isInteger(state.quantity) || state.quantity<1 || state.quantity>12) errors.push('Quantity must be a whole number from 1 to 12 in this bounded exercise.');
+  return errors.length?{errors}:{value:{date:state.date,email:'present (not ownership-verified)',name:state.name==='absent'?'':'provided name',quantity:state.quantity}};
+}
+function bookRaceTrace(mode) {
+  const occupied=9, capacity=10, party=1;
+  let actual=occupied;
+  const reads={},decisions={},rows=[['Start','9 occupied; capacity 10',actual]];
+  const operations=mode==='unsafe'?[['A','read'],['B','read'],['A','decide'],['B','decide'],['A','write'],['B','write']]:[['A','read'],['A','decide'],['A','write'],['B','read'],['B','decide'],['B','write']];
+  for (const [request,operation] of operations) {
+    let explanation;
+    if (operation==='read') {reads[request]=actual;explanation=`Reads ${actual} occupied`;}
+    else if (operation==='decide') {decisions[request]=reads[request]+party<=capacity;explanation=`${reads[request]} + 1: ${decisions[request]?'accept':'reject'}`;}
+    else {if(decisions[request]) actual+=party;explanation=decisions[request]?'Writes one booking':'No write after rejection';}
+    rows.push([`${request}: ${operation}`,explanation,actual]);
+  }
+  return rows;
+}
+function bookSchedule(mutation) {
+  const bookings=[{id:'r1',at:18,table:'T2'},{id:'r2',at:18,table:'T4'},{id:'r3',at:19.5,table:'T2'}];
+  const expectedTimes=[...new Set(bookings.map(r=>r.at))].sort((a,b)=>a-b);
+  let entries=expectedTimes.map(at=>({at,tables:['T2','T4','T6'],reservations:bookings.filter(r=>r.at<=at&&at<r.at+1.5).map(r=>r.id)}));
+  if(mutation==='count') entries.push({...entries[0]});
+  if(mutation==='order') entries.reverse();
+  if(mutation==='table') entries[0].tables.push('UNKNOWN');
+  if(mutation==='relevance') entries[0].reservations.push('foreign');
+  const checks=[
+    ['Distinct-time count',entries.length===expectedTimes.length],
+    ['Ascending times',entries.every((entry,i)=>i===0||entries[i-1].at<=entry.at)],
+    ['Configured table membership',entries.every(entry=>entry.tables.every(t=>['T2','T4','T6'].includes(t)))],
+    ['Per-entry reservation relevance',entries.every(entry=>entry.reservations.every(id=>bookings.some(r=>r.id===id&&r.at<=entry.at&&entry.at<r.at+1.5)))]
+  ];
+  return {entries,checks,expectedTimes};
+}
+function stepBookNumber(id,key,delta,button) {
+  const scene=button.closest('[id^="book-scene-"]');
+  const prefix=scene.id.slice('book-scene-'.length);
+  const value=bookLabState[id][key]+delta;
+  const input=document.getElementById(`book-${prefix}-${key}`);
+  input.value=String(value);
+  updateBookLab(id,key,String(value),prefix);
+  scene.querySelector(`[data-book-step="${key}:${delta}"]`)?.focus({preventScroll:true});
+}
+function renderBookScene(id) {
+  const s=bookLabState[id];
+  if (!s) throw new Error(`Missing book model: ${id}`);
+  if (id==='communication') {
+    const channels=['Types','Names','Comments','Tests','Commit messages','Documentation'];
+    const explanations=[
+      'Types enforce structural constraints, not every semantic promise.',
+      'Names express intent, including create versus update when signatures match.',
+      'Comments can state a promise, but cannot enforce it.',
+      'Tests observe selected behavior; finite examples are not a universal proof.',
+      'Commit messages preserve why a decision was made, not its runtime enforcement.',
+      'Documentation explains wider usage and trade-offs; keep local intent visible too.'
+    ];
+    const query=s.operation==='query',mixed=s.operation==='mixed',after=query?3:4;
+    const levels=channels.map((name,i)=>`<rect x="25" y="${20+i*48}" width="315" height="38" fill="${i===s.channel?'var(--positive-soft)':'var(--surface-container)'}" stroke="${i===s.channel?'var(--positive)':'var(--outline-variant)'}"/>${svgText(182.5,45+i*48,`${i+1}. ${name}`,17,i===s.channel?'var(--positive)':'var(--on-surface-variant)')}`).join('');
+    return labSvg('Six channels and an observable command/query contract',`${channels[s.channel]} selected. ${s.operation} changes 3 bookings to ${after}.`,levels+svgNode(410,35,315,85,query?'ReadAvailability()':mixed?'GetAvailability()':'CreateBooking()',query?'Before: 3 bookings':'Before: 3 bookings')+svgArrow(567,120,567,190)+svgNode(410,190,315,85,`After: ${after} bookings`,query?'No observable mutation':mixed?'Surprise: read also writes':'Intentional command',mixed?'bad':'good'),325)+
+      bookObservation(`${channels[s.channel]}: ${explanations[s.channel]} ${query?'The query keeps observable booking state unchanged.':mixed?'A method presented as a read unexpectedly writes.':'The command intentionally changes booking state.'} This is a bounded browser illustration of the contract, not compiler verification of C# purity.`);
+  }
+  if (id==='purpose') {
+    const policies={
+      ship:[['Ship now','Useful behavior','good'],['No safety net','Next change fragile','bad'],['Future changes','Cost and risk rise','bad']],
+      polish:[['Polish internals','No user feedback'],['Perfect design?','Assumptions untested','bad'],['Future changes','Usefulness unknown','bad']],
+      balanced:[['Thin useful slice','Feedback from use','good'],['Explicit safeguards','Tests and constraints','good'],['Next small change','Revisit assumptions','good']]
+    };
+    const result=s.policy==='balanced'?'Useful behavior and sustainable change reinforce one another; neither substitutes for the other. This is a qualitative policy comparison, not a measured cost forecast.':s.policy==='ship'?'Immediate value matters, but a neglected safety net makes future work harder. Security and internal quality may protect value before benefits are easily measured.':'Technology for its own sake can miss the purpose. Test assumptions with a small useful behavior rather than postponing all feedback until design is perfect.';
+    return bookFlow('Useful outcomes and the ability to keep changing',policies[s.policy],result)+bookCheckTable([['Construction metaphor','Source is design; compilation constructs the executable cheaply.'],['Garden metaphor','Pruning matters, but new code still requires deliberate design.'],['Science ↔ engineering','Theory informs practice; practical problems generate research questions.']]);
+  }
+  if (id==='ratchet') {
+    const baseline=s.scope==='legacy'?8:0, now=baseline+s.added,pass=now<=baseline;
+    return bookFlow('Scoped diagnostic ratchet',[['Inherited baseline',`${baseline} known warnings`],['Proposed change',`${s.added} additional warnings`,pass?'good':'bad'],[pass?'Ratchet preserved':'Block regression',`${now} now; allowed ${baseline}`,pass?'good':'bad']],`${now} warnings versus a scoped baseline of ${baseline}: ${pass?'no new warning in this model':'the change introduces a regression'}. Passing this baseline does not fix the old warnings or establish all other packages are clean.`)+
+      bookCheckTable([['Day-one checklist','Use Git; automate the build; turn on all error messages.'],['Next ratchet','Repair a warning category or package, then lower its baseline.'],['Justified suppression','Document why a specific rule does not apply, and keep the suppression local.']]);
+  }
+  if (id==='milestones') {
+    const steps=[
+      [['Generated shell','Runs / can deploy'],['Build path','Reproducible scaffold'],['No reservation yet','No domain behavior','bad']],
+      [['Existing HTTP','Observed response'],['Characterization','Protect that behavior','good'],['Next small slice','Define JSON contract']],
+      [['JSON boundary','Receive candidate'],['Fake repository','Observe stored value','good'],['SQL still absent','No real storage proof','bad']],
+      [['SQL adapter','Committed schema','good'],['Real configuration','Integration evidence','good'],['Smoke check','Actual deployed path','good']]
+    ];
+    const results=[
+      'A deployable shell establishes plumbing, not the thinnest real reservation behavior. Do not call scaffolding a completed feature.',
+      'A characterization test protects the observed HTTP behavior. Drive the next thin functional change outside-in; a green characterizing test does not establish unimplemented behavior.',
+      'A stateful fake can show the mapped candidate reached the repository port. A no-op null object or hard-coded success cannot show that. Real SQL and configuration remain separate obligations.',
+      'Real write/read checks and a smoke check support persistence and deployment claims for their tested paths. They still do not prove every failure case or concurrent capacity safety.'
+    ];
+    return bookFlow('Deployment milestones make different claims',steps[s.stage],results[s.stage])+bookCheckTable([['Boundary test','HTTP status, body, and port interaction with a fake.'],['Repository test','Real SQL mapping, write/read behavior, and query semantics.'],['Composition root','Select actual collaborators; override them intentionally in tests.']]);
+  }
+  if (id==='parsing') {
+    const parsed=bookParse(s),valid=!parsed.errors;
+    return bookFlow('Keep the successfully parsed domain value',[['Untrusted transport','Date, email, quantity'],['Boundary conversion',valid?'Checks pass':'Input rejected',valid?'good':'bad'],[valid?'Domain value':'Client error',valid?'No repeat parsing':'No value constructed',valid?'good':'bad']],valid?'The parsed value carries the checks this factory actually established. Absent optional name becomes an empty string; email presence is not email ownership.':'No domain object is constructed. The boundary must report the concrete input error, not pretend success.')+
+      (valid?`<pre class="code-block">Reservation {\n  date: "${escapeHtml(parsed.value.date)}", quantity: ${parsed.value.quantity},\n  name: "${escapeHtml(parsed.value.name)}"\n}</pre>`:`<ul role="alert">${parsed.errors.map(error=>`<li>${escapeHtml(error)}</li>`).join('')}</ul>`)+
+      `<details><summary>Parser limits</summary><p>ISO dates only, no time-zone parsing, quantity at most 12, and email presence only. This is not a port of the book’s C# parser.</p></details>`;
+  }
+  if (id==='capacity') {
+    const result=bookCapacity(s);
+    if(result.error) return takeaway(`<strong>Invalid input:</strong> ${escapeHtml(result.error)}`);
+    const seats=Array.from({length:Math.max(s.capacity,result.total)},(_,i)=>{
+      const used=i<result.total,overflow=used&&i>=s.capacity;
+      const color=overflow?'var(--error)':i<result.occupied?'var(--secondary)':used?'var(--positive)':'var(--surface-container)';
+      const x=34+(i%12)*58,y=64+Math.floor(i/12)*56;
+      return `<rect x="${x}" y="${y}" width="44" height="34" rx="7" fill="${color}" stroke="${overflow?'var(--error)':'var(--outline-variant)'}"/>${svgText(x+22,y+23,String(i+1),14,used?'white':'var(--on-surface-variant)')}`;
+    }).join('');
+    const rows=Math.ceil(Math.max(s.capacity,result.total)/12),messageY=88+rows*56;
+    const mobileSeats=Array.from({length:Math.max(s.capacity,result.total)},(_,i)=>{
+      const used=i<result.total,overflow=used&&i>=s.capacity;
+      const color=overflow?'var(--error)':i<result.occupied?'var(--secondary)':used?'var(--positive)':'var(--surface-container)';
+      return `<span class="book-seat" style="background:${color};${used?'':'color:var(--on-surface-variant);'}" aria-label="Seat ${i+1}: ${overflow?'exceeds capacity':i<result.occupied?'existing guest':used?'candidate guest':'empty'}">${i+1}</span>`;
+    }).join('');
+    return `<div class="book-seat-desktop">${labSvg('Seats occupied by the complete same-day collection',`Actual demand ${result.total}, capacity ${s.capacity}; chosen implementation ${result.accepted?'accepts':'rejects'}.`,svgText(380,30,`${result.occupied} existing + ${s.party} candidate = ${result.total}; capacity ${s.capacity}`,20)+seats+svgText(380,messageY,`Chosen rule: counts ${result.considered} existing → ${result.accepted?'ACCEPT':'REJECT'}`,19,result.accepted===result.correct?'var(--positive)':'var(--error)'),messageY+25)}</div>`+
+      `<div class="book-seat-mobile" role="group" aria-label="Daily capacity diagram"><strong>${result.occupied} existing + ${s.party} candidate = ${result.total}; capacity ${s.capacity}</strong><div class="book-seat-grid">${mobileSeats}</div><p>Chosen rule: counts ${result.considered} existing → <strong>${result.accepted?'ACCEPT':'REJECT'}</strong></p></div>`+
+      `<div class="lab-legend"><span>Blue: existing guests</span><span>Green: candidate fits</span><span>Red: demand exceeds capacity</span></div>
+      <div class="lab-button-row"><button type="button" class="btn btn-sm" data-book-step="party:-1" ${s.party<=1?'disabled':''} onclick="stepBookNumber('capacity','party',-1,this)">Remove one guest</button><button type="button" class="btn btn-sm" data-book-step="party:1" ${s.party>=12?'disabled':''} onclick="stepBookNumber('capacity','party',1,this)">Add one guest</button></div>`+
+      bookObservation(`Correct result: ${result.correct?'accept':'reject'}; the chosen rule ${result.accepted===result.correct?'agrees on this input':'is wrong on this input'}. It counts ${result.considered} existing seats, but ${result.occupied} belong to the same day. Move B to another day or add one guest to expose the difference.`)+
+      bookCheckTable([['Source simplification','Shared bar seating, one seating per day; sum relevant quantities.'],['Exact boundary',`${result.total} ${result.correct?'≤': '>'} ${s.capacity}`],['Test stopping question','Could a plausible wrong implementation still satisfy the important examples?']]);
+  }
+  if (id==='cohesion') {
+    const reparse=s.result==='boolean';
+    const owner=s.owner==='dto'?'DTO boundary':'Controller';
+    const convertX=s.owner==='dto'?305:45;
+    const diagram=svgNode(30,40,210,85,'Controller','Orchestration')+svgNode(280,40,215,85,'DTO boundary','Date, email, quantity')+svgNode(540,40,200,85,'Domain','Uses parsed values')+
+      svgNode(convertX,175,180,80,'Conversion',reparse?'Returns bool':'Returns Reservation',reparse?'bad':'good')+
+      svgArrow(388,125,convertX+90,175,s.owner==='controller'?'bad':'normal')+svgArrow(convertX+180,215,640,130,reparse?'bad':'normal');
+    return labSvg('Conversion ownership and the information crossing the seam',`Conversion belongs to ${owner}; it returns ${reparse?'a boolean':'a parsed value'}.`,diagram,290)+
+      bookObservation(`${owner} owns conversion; ${reparse?'a boolean discards the parsed value':'the parsed result is preserved'}. ${s.owner==='dto'?'The operation stays near the fields it understands.':'Controller validation reaches into DTO data; inspect feature envy.'} ${reparse?'The caller must parse again.':'The caller can use the domain value directly.'}`)+
+      bookCheckTable([['Source context counts','Original Post: 7; extracted controller: 4; Validate: 5.'],['Ownership clue','Validation uses DTO fields, not controller instance members.'],['Count active context','Arguments, locals, fields and properties; not just parameters.']]);
+  }
+  if (id==='maitre') {
+    if(!Number.isInteger(s.party)||s.party<1||s.party>8) return takeaway('<strong>Invalid input:</strong> Candidate party must be a whole number from 1 to 8.');
+    const overlap=s.occupied==='yes'&&s.arrival<20.5&&19<s.arrival+1.5;
+    const available=[2,4,6].filter(seats=>seats!==6||!overlap);
+    const fitting=available.find(seats=>s.party<=seats);
+    const timeValid=s.arrival>=18&&s.arrival<=21,accepted=timeValid&&fitting!==undefined;
+    const tables=[2,4,6].map((seats,i)=>{
+      const x=35+i*245,blocked=seats===6&&overlap,chosen=accepted&&fitting===seats;
+      const dots=Array.from({length:seats},(_,j)=>`<circle cx="${x+35+(j%3)*62}" cy="${j<3?75:158}" r="11" fill="${blocked?'var(--on-surface-variant)':chosen&&j<s.party?'var(--positive)':'var(--surface-container-high)'}"/>`).join('');
+      return dots+svgNode(x,94,205,45,`${seats} seats${blocked?' · busy':chosen?' · selected':''}`,'',blocked?'bad':chosen?'good':'normal');
+    }).join('');
+    const timeline=svgText(28,224,'Candidate',14,'var(--on-surface)','start')+`<rect x="${160+(s.arrival-17)*82}" y="210" width="123" height="22" fill="${accepted?'var(--positive)':'var(--error)'}"/>`+
+      svgText(28,266,'Six-seat table',14,'var(--on-surface)','start')+(s.occupied==='yes'?'<rect x="324" y="252" width="123" height="22" fill="var(--on-surface-variant)"/>':'')+
+      Array.from({length:7},(_,i)=>svgText(160+i*82,301,`${17+i}:00`,13)).join('');
+    return labSvg('Private tables and overlapping seating intervals',`Party ${s.party} at ${s.arrival}:00 ${accepted?'fits a table':'is rejected'}.`,svgText(380,32,`Party ${s.party} at ${s.arrival}:00 → ${accepted?'ACCEPT':'REJECT'}`,21,accepted?'var(--positive)':'var(--error)')+tables+timeline,325)+
+      bookObservation(`Party ${s.party} at ${s.arrival}:00: ${accepted?'accepted':'rejected'}. Opening and now are 18:00; last seating is 21:00; duration is 90 minutes. ${overlap?'The six-seat table is unavailable during the overlapping interval.':'The six-seat table is available for this interval.'} This original private-table model does not implement shared-table joining, optimal allocation, timezone conversion, or concurrency protection.`);
+  }
+  if (id==='teamwork') {
+    const current=s.revision===2;
+    return bookFlow('Frequent integration and a meaningful review',[['Integrate working code',`Checkpoint: ${s.cadence} hours`],[s.size==='small'?'Reviewable scope':'Split the change',s.size==='small'?'One maintenance question':'Too many responsibilities',s.size==='small'?'good':'bad'],[current?'Version agrees':'Version conflict',`Submitted v${s.revision}; current v2`,current?'good':'bad']],`${s.cadence===4?'The book suggests roughly four-hour integration as a practical rhythm.':'Daily integration postpones some feedback; owning a CI server alone is not the practice.'} ${s.size==='large'?'Request a smaller coherent change rather than pretending to understand it.':'Independent review still asks about behavior, readability, and tests.'} ${current?'The version token permits this write in the analogy.':'A stale token requires rereading and reconciling, not blindly overwriting.'}`)+
+      bookCheckTable([['Pairing / rotation','Review in real time and spread understanding across areas.'],['Mob programming','Use a small group where shared exploration helps; participant count is not a productivity formula.'],['Optimistic-locking analogy','A version token checks stale state; this is not a simulation of Git merging.']]);
+  }
+  if (id==='evolution') {
+    const visible=s.exposure!=='off', remaining=3-s.callers,build=s.remove==='no'||remaining===0;
+    const callers=Array.from({length:3},(_,i)=>{
+      const migrated=i<s.callers,y=45+i*86;
+      return svgNode(30,y,165,70,`Caller ${i+1}`,migrated?'New API':'Old API')+svgArrow(195,y+35,migrated?550:315,migrated?180:80,!migrated&&s.remove==='yes'?'bad':'normal');
+    }).join('');
+    return labSvg('Each consumer must move before its old operation disappears',`${s.callers} migrated; ${remaining} still use old API; ${build?'buildable':'broken model'}.`,callers+svgNode(315,40,190,85,s.remove==='yes'?'Old API removed':'Old API + bridge',`${remaining} caller(s)`,s.remove==='yes'&&remaining?'bad':'normal')+svgNode(550,140,190,85,'New API',`${s.callers} caller(s)`,'good')+svgText(530,285,build?'Intermediate state builds':'Removal breaks remaining callers',18,build?'var(--positive)':'var(--error)'),320)+
+      `<div class="scene-step"><strong>REST home resource</strong><pre class="code-block" style="margin:8px 0">links: [self${visible?', calendar':''}]${s.exposure==='test'?' // test override':''}</pre></div>`+
+      bookObservation(`${visible?'Calendar link visible':'Calendar link omitted'}; ${build?'all consumers have a supported API':`${remaining} consumers need the removed API`}. Exposure and source compatibility are separate. Remove temporary flags and bridges after their migration purpose is complete.`)+
+      bookCheckTable([['Method strangler','New range API, old-day adapter, migrate consumers, retire old API.'],['Class strangler','Use names/adapters when result types change; C# cannot overload only by return type.'],['Advance warning','Deprecate before planned breaking removal; communicate consumer work.']]);
+  }
+  if (id==='safetynet') {
+    const cases=s.suite==='none'?[]:s.suite==='happy'?[[2,3,true]]:[[2,3,true],[8,3,false]];
+    const results=cases.map(([occupied,party,expected])=>{const actual=s.mutation==='broken'?true:occupied+party<=10;return [`${occupied} occupied + ${party}; expect ${expected?'accept':'reject'}`,`${actual?'accept':'reject'} → ${actual===expected?'PASS':'FAIL (relevant assertion)'}`];});
+    const detects=results.some(([,result])=>result.includes('FAIL'));
+    const caseNodes=cases.map(([occupied,party,expected],i)=>{
+      const actual=s.mutation==='broken'?true:occupied+party<=10,pass=actual===expected;
+      return svgNode(30+i*365,70,330,95,`${occupied} + ${party}: expect ${expected?'accept':'reject'}`,`Observed ${actual?'accept':'reject'} → ${pass?'PASS':'FAIL'}`,pass?'good':'bad');
+    }).join('');
+    return labSvg('Execute assertions against the selected implementation',`${cases.length} cases; ${detects?'sabotage detected':'no failing assertion'}.`,svgText(380,30,s.mutation==='broken'?'Implementation: accept everything':'Implementation: include all demand',20)+caseNodes+(!cases.length?svgText(380,115,'No relevant assertion executes.',22,'var(--error)'):'')+svgText(380,210,detects?'The rejection assertion detects the mutation.':'Green alone does not prove detection strength.',18,detects?'var(--positive)':'var(--error)'),235)+
+      bookObservation(s.mutation==='broken'?(detects?'Sabotage detected by the over-capacity assertion. Restore the correct implementation after the experiment.':'The broken behavior escapes this suite. Add the discriminating rejection assertion; green alone does not establish useful detection.'):'These bounded cases pass the correct rule. Switch to sabotage to check whether the test actually detects the broken behavior.')+
+      bookCheckTable(results.length?results:[['No relevant assertions','No pass claim about capacity is justified.']]);
+  }
+  if (id==='race') {
+    const rows=bookRaceTrace(s.mode).slice(0,s.step+1),last=rows.at(-1),over=last[2]>10;
+    const lane=(name,y)=>svgText(23,y+25,`Request ${name}`,14,'var(--on-surface)','start')+`<line x1="115" y1="${y+22}" x2="745" y2="${y+22}" stroke="var(--outline-variant)"/>`;
+    const operations=bookRaceTrace(s.mode).slice(1);
+    const nodes=operations.map(([name,detail,count],i)=>{
+      const x=130+i*102,y=name.startsWith('A')?65:165,done=i<s.step;
+      const kind=count>10?'bad':done?'good':'normal';
+      return svgNode(x,y,92,72,name.split(': ')[1].toUpperCase(),done?detail.startsWith('Reads')?detail.replace(' occupied',''):detail.includes('reject')?'Reject':detail.includes('accept')?'Accept':detail.startsWith('Writes')?'Saved':'Skipped':'Pending',kind);
+    }).join('');
+    return labSvg('Two request lanes: step the shared read–decide–write trace',`${s.step} operations complete; actual occupancy ${last[2]}.`,lane('A',77)+lane('B',177)+nodes+svgText(380,30,`Step ${s.step}/6 · database occupancy ${last[2]}/10`,21,over?'var(--error)':'var(--secondary)')+svgText(380,282,`${last[0]}: ${last[1]}`,18),310)+
+      `<div class="lab-button-row"><button type="button" class="btn btn-sm" data-book-step="step:-1" ${s.step===0?'disabled':''} onclick="stepBookNumber('race','step',-1,this)">Previous operation</button><button type="button" class="btn btn-sm" data-book-step="step:1" ${s.step===6?'disabled':''} onclick="stepBookNumber('race','step',1,this)">Next operation</button></div>`+
+      bookObservation(`${s.step}/6 operations; ${last[2]} occupied seats. ${s.mode==='unsafe'?'Both decisions can see nine, then both writes overbook.':'B reads after A’s write and rejects if full.'} This controlled trace is not real threads or a database-isolation proof. Protect the complete decision, not only the insert.`)+
+      bookCheckTable(rows.map(([name,detail,count])=>[name,`${detail}; database occupancy ${count}`]));
+  }
+  if (id==='composition') {
+    const result=s.shape==='nested'?'Save(Decide(Read(day), candidate, now)) hides intermediate observations. The nesting itself is not an error; inspect effects and evaluation order.':'snapshot = Read(day); decision = Decide(snapshot, candidate, now); Save only if accepted. Data flow and effects are explicit.';
+    const logs=s.logs==='none'?'No input snapshot or effect evidence: a later explanation is missing external context.':s.logs==='boundary'?'Record decision-relevant external inputs or safe versioned references, and impure actions; redact unnecessary sensitive fields.':'Logging pure intermediates increases volume and exposure without replacing the needed input snapshot and effect evidence.';
+    const diagram=s.shape==='nested'?
+      `<rect x="95" y="25" width="570" height="205" fill="var(--surface-container)" stroke="var(--secondary)"/>${svgText(380,51,'Save ( Decide ( Read(day), candidate, now ) )',18)}<rect x="155" y="72" width="450" height="135" fill="var(--positive-soft)" stroke="var(--positive)"/>${svgText(380,99,'Decide: 4 + 3 ≤ 10',18)}${svgNode(230,126,300,70,'Read external snapshot','4 occupied seats')}`:
+      svgNode(20,60,205,85,'Read','4 occupied seats')+svgArrow(225,102,275,102)+svgNode(275,60,210,85,'Decide','4 + 3 ≤ 10: accept','good')+svgArrow(485,102,535,102)+svgNode(535,60,205,85,'Save','Accepted booking');
+    return labSvg('Compare nested effects with explicit sequential data flow',result,diagram+svgText(380,265,s.logs==='none'?'No boundary observations':s.logs==='boundary'?'Observe: redacted external inputs + effects':'Extra observations: every pure helper',17,s.logs==='none'?'var(--error)':'var(--secondary)'),290)+
+      bookObservation(`${s.shape==='nested'?'Nested expression: inspect effect order':'Sequential flow: inputs and effects are explicit'}. ${logs}`)+
+      bookCheckTable([['Replay inputs','Candidate quantity, decision time, configuration, occupancy snapshot or versioned reference.'],['Effects','Repository read/write outcomes and safe correlation context.'],['Pure intermediates','Recompute from explicit inputs; do not require logging every helper.'],['Privacy boundary','Redaction, protected access, retention, and volume limits remain necessary.']]);
+  }
+  if (id==='maintenance') {
+    const reached=s.elapsed>=s.box;
+    const tasks={
+      dependency:'Update a manageable dependency batch, inspect its changes, and run the affected checks.',
+      certificate:'Renew and deploy the intended certificate, then check actual serving identity and expiry.',
+      domain:'Confirm renewal and authoritative status; calendar reminders alone do not keep a domain valid.',
+      backup:'Restore into an isolated target and verify recovered data; do not overwrite the live system in a drill.',
+      learning:'Reserve time for focused practice and written understanding. Touch typing can reduce attention spent on mechanics; typing speed is not design quality.'
+    };
+    return bookFlow('Use a checkpoint to choose the next tactic',[['Time box',`${s.box} minutes`],['Elapsed',`${s.elapsed} minutes`,reached?'normal':'good'],[reached?'Reassess progress':'Checkpoint ahead',s.action==='continue'?'Same tactic':s.action==='explain'?'New explanation':'Recovery break',reached&&s.action==='continue'?'bad':'good']],`${reached?'The checkpoint has arrived: deliberately assess whether to continue, explain the problem, or recover attention.':'Work within the chosen box, then reassess; the timer is a tool, not a productivity law.'} ${tasks[s.task]}`)+
+      bookCheckTable([['Team schedule','Choose an appropriate cadence and an owner; no universal weekly rule is claimed.'],['Conway’s law','Compare team communication and system seams; investigate rather than infer destiny.'],['Meeting alternative','A focused written explanation may replace a meeting whose purpose is only information transfer.']]);
+  }
+  if (id==='schedule') {
+    const {entries,checks}=bookSchedule(s.mutation);
+    const nodes=entries.map((entry,i)=>svgNode(30+i*240,65,215,95,entry.at===19.5?'19:30':'18:00',entry.reservations.join(', '),checks.every(([,pass])=>pass)?'good':'normal')).join('');
+    return labSvg('Inspect the actual schedule entries after mutation',`${entries.length} entries; ${checks.filter(([,pass])=>pass).length} of four bounded checks pass.`,svgText(380,28,`Input times: 18:00, 18:00, 19:30 → expected count 2`,19)+nodes+svgText(380,205,`${checks.filter(([,pass])=>pass).length}/4 bounded properties pass`,20,checks.every(([,pass])=>pass)?'var(--positive)':'var(--error)'),230)+
+      bookCheckTable(checks.map(([name,pass])=>[name,pass?'PASS':'FAIL']),true)+
+      bookObservation('Each mutation targets a different output relation. These checks simplify the source helpers: only configured table membership and 90-minute half-open relevance are checked. There is no full time grid or universal proof; count plus non-decreasing order does not prove uniqueness.')+
+      bookCheckTable(entries.map((entry,i)=>[`Entry ${i+1}`,`Tables ${entry.tables.join(', ')}; reservations ${entry.reservations.join(', ')}`]));
+  }
+  if (id==='coupling') {
+    const commits=[['A',['Handler','Domain'],true],['B',['DTO','Domain'],true],['A',['Handler','Domain'],true],['C',['DTO','Handler'],true],['B',['Domain'],true],['A',['DTO','Handler','Domain'],false],['A',['DTO','Handler','Domain'],false]];
+    const selected=commits.filter(([, ,semantic])=>s.history==='all'||semantic),pairs=new Map(),authors=new Map();
+    for (const [author,files] of selected) {
+      authors.set(author,(authors.get(author)||0)+1);
+      for(let i=0;i<files.length;i++) for(let j=i+1;j<files.length;j++) {const pair=[files[i],files[j]].sort().join(' ↔ ');pairs.set(pair,(pairs.get(pair)||0)+1);}
+    }
+    const positions={DTO:[115,140],Domain:[380,55],Handler:[630,140]};
+    const edges=[...pairs].map(([pair,count])=>{
+      const [a,b]=pair.split(' ↔ '),[x1,y1]=positions[a],[x2,y2]=positions[b];
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--secondary)" stroke-width="${count*2}"/>${svgText((x1+x2)/2,(y1+y2)/2-14,`${count} co-changes`,15)}`;
+    }).join('');
+    const nodes=Object.entries(positions).map(([name,[x,y]])=>`<circle cx="${x}" cy="${y}" r="42" fill="var(--theme-1-soft)" stroke="var(--secondary)"/>${svgText(x,y+5,name,16)}`).join('');
+    return labSvg('Co-change graph recomputed from the selected commits',`${selected.length} synthetic commits; pair edge weights are co-change counts.`,edges+nodes+svgText(380,240,`${selected.length} invented commits · thicker edge = more co-changes`,17),265)+
+      bookObservation('Bulk formatting increases apparent coupling between every file. These counts come from a small synthetic history, not this repository. Co-change is a clue, not proof of causation; fictional authors are not competence scores.')+
+      bookCheckTable([...pairs].map(([pair,count])=>[pair,`${count} co-changing commits`]),true)+
+      bookCheckTable([...authors].map(([author,count])=>[`Fictional author ${author}`,`${count} selected commits; not a competence score`]))+
+      `<details><summary>How to use this signal</summary><p>Investigate semantic relationships and business risk. Use knowledge concentration to support pairing or documentation, not individual ranking.</p></details>`;
+  }
+  if (id==='navigation') {
+    const descriptions={
+      configuration:'Follow entry point → Configure → ConfigureServices → ConfigureRepository. These are separate local contexts, not one mandatory seven-object count.',
+      files:'The source generally favors keeping files together and using IDE symbols/references. Feature-folder organization is an alternative editorial choice, not the book’s recommendation.',
+      cycles:'The actual sample has one production package and test packages. A proposed package split can make forbidden references build-time errors; a folder alone cannot enforce this.',
+      tests:'Read an API’s tests for construction and usage examples. Unrelated setup or many doubles can signal a broad responsibility; investigate rather than apply a test-length law.'
+    };
+    const leak=s.boundary==='leak';
+    const cycle=svgNode(35,70,210,85,'Domain model',leak?'Needs ORM entity':'Owns Reservation',leak?'bad':'good')+svgNode(515,70,210,85,'SQL adapter','Implements domain port')+svgArrow(515,112,245,112)+(leak?`<path d="M145 155 L145 215 L620 215 L620 155" fill="none" stroke="var(--error)" stroke-width="3"/>${svgArrow(620,195,620,155,'bad')}${svgText(380,242,'ORM type in domain signature creates the reverse reference.',16,'var(--error)')}`:svgText(380,210,'Source reference points inward; domain knows no SQL type.',16,'var(--positive)'));
+    const configuration=['Entry point','Configure','ConfigureServices','ConfigureRepository'].map((name,i)=>svgNode(25+i*185,60,170,85,name,i===3?'Select actual adapter':'Local context')).join('')+Array.from({length:3},(_,i)=>svgArrow(195+i*185,102,210+i*185,102)).join('');
+    const files=svgNode(30,40,215,85,'Symbol search','Find implementation')+svgArrow(245,82,285,82)+svgNode(285,40,220,85,'References','Who uses this type?')+svgArrow(505,82,545,82)+svgNode(545,40,185,85,'Usage tests','How is it called?','good');
+    const tests=svgNode(30,50,210,85,'Construct API','Explicit inputs')+svgArrow(240,92,280,92)+svgNode(280,50,210,85,'Exercise one use','Observe its contract','good')+svgArrow(490,92,530,92)+svgNode(530,50,205,85,'Setup pressure?','Inspect responsibilities');
+    return labSvg('Navigate a selected codebase view',descriptions[s.task],s.task==='cycles'?cycle:s.task==='configuration'?configuration:s.task==='files'?files:tests,s.task==='cycles'?270:180)+
+      bookObservation(`${descriptions[s.task]} ${leak?'The ORM-type leak can create a reverse dependency.':'Domain-owned data avoids that adapter-type leak.'}`)+
+      bookCheckTable([['Actual package view','Production monolith; unit and integration test packages.'],['Hypothetical split','Separate production packages constrain legal dependency directions.'],['Runtime flow','Read → decide → save describes operations, not source-type references.']]);
+  }
+  if (id==='hex-source') {
+    const labels=s.view==='original'?['DTO null','Date invalid','Quantity invalid','Email null','Name null','Too little capacity','Happy path']:s.view==='controller'?['DTO null','Invalid conversion','Too little capacity','Happy path']:['Date invalid','Quantity invalid','Email null','Name null','Valid result'];
+    const body=labels.map((label,i)=>svgNode(30+(i%3)*245,25+Math.floor(i/3)*100,220,80,label,'One local outcome')).join('');
+    return labSvg('Source local contexts after extraction',`${labels.length} outcomes in this selected local context.`,body,330)+takeaway(`Source local context: ${labels.length} outcomes. Controller extraction and Validate are separate views. These rectangular nodes explain the source flower counts; they do not reproduce the flower artwork or assert a universal memory ceiling.`);
+  }
+  if (id==='tpp-source') {
+    const transformations=['constant → constant+','constant → scalar','statement → statements','unconditional → if','scalar → array','array → container','statement → recursion','if → while','expression → function','variable → assignment'];
+    const rungs=transformations.map((name,i)=>`<rect x="120" y="${20+i*36}" width="520" height="30" fill="${i===s.step?'var(--positive-soft)':'var(--surface-container)'}" stroke="${i===s.step?'var(--positive)':'var(--outline-variant)'}"/>${svgText(380,41+i*36,`${i+1}. ${name}`,17,i===s.step?'var(--positive)':'var(--on-surface-variant)')}`).join('');
+    return labSvg('Ten transformations, roughly simpler to more complex',`Selected transformation ${s.step+1}: ${transformations[s.step]}.`,rungs,395)+
+      bookObservation(`Selected ${s.step+1}/10: ${transformations[s.step]}. Prefer an earlier sufficient transformation, not a numerically “higher” rung. The ordering is a guideline, not a measured complexity percentage.`);
+  }
+  throw new Error(`Book lab has no implementation: ${id}`);
+}
+
+for (const c of BOOK_ADDITIONS) {
+  c.figureTitle=c.title;
+  c.figureCaption='Bounded browser model. Source references and limits are in the optional explanation.';
+  CONCEPTS.push(c);
+  NEW_LESSONS.add(c.id);
+  CHAPTER_MAP[c.chapter-1][1].push(c.id);
+  MIND_MAP_LABELS[c.id]=c.title;
+  MIND_MAP_IDEAS[c.id]=[c.plain.split('. ')[0]+'.',c.practice];
+  GLOSSARY.push({term:c.title,ch:c.chapters,def:c.plain});
+  diagramReference.figures.push({
+    id:`pdf-${c.id}`,chapter:c.chapter,title:c.title,category:c.category,
+    ref:`PDF-audited explanation · ${c.chapters}`,tagLabel:'Interactive model',
+    caption:c.plain,heuristic:c.practice,bookLabId:c.figureId
+  });
+}
+CONCEPTS.sort((a,b)=>THEMES.findIndex(t=>t.id===a.themeId)-THEMES.findIndex(t=>t.id===b.themeId));
+CHAPTER_MAP[0][1].push('c29');
+CHAPTER_MAP[1][1].push('c31');
+CHAPTER_MAP[3][1].push('c32');
+CHAPTER_MAP[3][1].push('c30');
+CHAPTER_MAP[4][1].push('c28');
+CHAPTER_MAP[6][1].push('c32');
+CHAPTER_MAP[6][1].push('c44');
+CHAPTER_MAP[7][1].push('c34');
+for (const [index,id] of [[4,'c30'],[9,'c33'],[14,'c32'],[15,'c32'],[17,'c41'],[18,'c39'],[19,'c36'],[21,'c38'],[23,'c37'],[25,'c7']]) PRACTICE_MAP[index][1]=id;
+Object.assign(CONCEPTS.find(c=>c.id==='c7'),{
+  figureId:'tpp-source',figureTitle:'Transformation Priority Premise: earlier sufficient changes',
+  figureCaption:'The ten source transformations are ordered roughly from simpler to more complex. See the capacity lesson for the separate triangulation experiment.',
+  example:'A deliberately simplistic implementation can expose weak test examples. In the capacity progression, a hard-coded email and a first-row-only query are shortcuts later tests must distinguish. Prefer the earliest sufficient transformation, not “higher complexity.”'
+});
+Object.assign(CONCEPTS.find(c=>c.id==='c10'),{
+  figureId:'hex-source',figureTitle:'Hex-flower contexts: original, extracted, and inside validation',
+  figureCaption:'Source counts: seven original Post outcomes, four after extracting validation, and five inside Validate. Each view is local; the nodes here are schematic, not copied hex-flower artwork.'
+});
+Object.assign(CONCEPTS.find(c=>c.id==='c19'),{
+  example:'The source uses one production package plus unit/integration test packages and generally favors files together with IDE symbol navigation. A domain port must not expose an adapter-owned ORM type.',
+  deepDive:'The source’s file-organization advice generally avoids feature and technical category directories, preferring symbol/reference navigation. A monolith can remain readable; the hypothetical package split is distinct from the actual layout and is not a demand for microservices. A package boundary can prevent a source-reference cycle, while a folder label alone cannot. Feature folders are a possible alternative convention, not the book’s recommendation.',
+  code:'// A source dependency follows types and references.\n// Runtime calls can cross an abstraction in another direction.\n// Keep domain contracts independent of adapter-owned ORM types.'
+});
+CONCEPTS.find(c=>c.id==='c3').deepDive+=' The exact three-item source checklist is use Git, automate the build, and turn on all error messages. Static analysis and build/deployment automation are safeguards, not substitutes for judgment or an immediately available deployment environment.';
+CONCEPTS.find(c=>c.id==='c4').deepDive+=' Distinguish the generated deployable shell from the later thinnest real functionality. The early POST and temporary null object are deliberately incomplete; real mapping, SQL configuration, committed schema, and smoke evidence complete the persistent path.';
+CONCEPTS.find(c=>c.id==='c6').deepDive+=' The source converts an absent optional name to an empty string but rejects values it cannot meaningfully handle. Its Validate returns Reservation? rather than a boolean. Protected construction is what establishes invariants; a type name alone is not proof.';
+CONCEPTS.find(c=>c.id==='c8').code='// Cyclomatic complexity is tool/language dependent.\n// Inspect control-flow decisions, loops, and operators counted\n// by your analyzer. A threshold prompts investigation;\n// it does not prove readability or correctness.';
+CONCEPTS.find(c=>c.id==='c13').deepDive+=' The source communication hierarchy has six channels, in order: types, names, comments, tests, commit messages, documentation. Types do not establish every semantic contract; names still distinguish create from update when signatures alone cannot.';
+CONCEPTS.find(c=>c.id==='c15').deepDive+=' The source allows safe coordinated IDE refactorings and considers additive tests/assertions relatively safe. Separate risky structural refactoring, and use controlled sabotage to check edited tests when both sides must change.';
+CONCEPTS.find(c=>c.id==='c16').deepDive+=' A reproducing test captures a symptom, not proof of root cause. Bisect requires a usable classification; skips, flaky predicates, and ambiguous history can leave multiple candidate commits.';
+CONCEPTS.find(c=>c.id==='c18').deepDive+=' A pure core needs no I/O doubles for its decisions, but other application tests may still use fakes or mocks. Record nondeterministic inputs and impure actions with appropriate redaction; pure helper results can be recomputed.';
+CONCEPTS.find(c=>c.id==='c20').deepDive+=' The source calls for a suitable regular dependency-update schedule, not a universal weekly or biweekly interval. Also schedule certificate/domain renewal and controlled backup-restore drills. Learning, written communication, and touch typing protect attention rather than maximizing keystrokes.';
+CONCEPTS.find(c=>c.id==='c21').deepDive+=' Assess each threat in this system’s context: who can mitigate it, what assets and trust changes matter, and what residual risk is acceptable. Presence checks do not prove identity; authentication does not authorize every resource. Existing interactive examples propose mitigations, not implemented protection.';
+CONCEPTS.find(c=>c.id==='c24').deepDive+=' The source schedule property checks distinct-time count, ascending order, valid tables, and relevance at each time. It does not promise a complete grid of every possible opening-hour slot. A reject-all implementation needs a positive acceptance property to be excluded.';
+for (const figure of diagramReference.figures.filter(f=>!f.bookLabId)) {
+  figure.ref=`Retained schematic · Chapter ${figure.chapter}`;
+  figure.caption=figure.caption.replace(/Figures?\s+[\d.]+(?:[–-][\d.]+)?\s*:\s*/g,'');
+}
+Object.assign(diagramReference.figures.find(f=>f.id==='ch5-tpp'),{bookLabId:'tpp-source',caption:'The source’s ten transformations form a rough simpler-to-more-complex guideline, not a numeric complexity scale.'});
+Object.assign(diagramReference.figures.find(f=>f.id==='ch7-hex-flower'),{bookLabId:'hex-source',caption:'Separate local views: original Post has seven outcomes, extracted controller has four, and Validate has five. Seven is a heuristic, not a fixed cognitive law.'});
+
+const BOOK_MAP_IDEAS = {
+  c29:['Deliver useful behavior with a safety net.','Science informs practice; practice raises questions.'],
+  c30:['Use Git, automate builds, enable diagnostics.','Ratchet a legacy warning baseline by scope.'],
+  c31:['Separate shell, skeleton, fake, and SQL evidence.','A smoke check tests actual deployed configuration.'],
+  c32:['Return the parsed value, not only a boolean.','Reject invalid data; normalize optional name.'],
+  c33:['Sum all same-day parties before accepting.','Find the test that exposes a plausible shortcut.'],
+  c34:['Move behavior toward the data it understands.','Preserve conversion across the extracted seam.'],
+  c35:['Supply time and table assumptions explicitly.','Total seats do not imply a private table fits.'],
+  c36:['CI is frequent integration, not just a server.','Request a split when meaningful review is blocked.'],
+  c37:['Calendar links can stay dark while tests run.','Migrate consumers before removing the old API.'],
+  c38:['Sabotage behavior to check test detection.','Separate risky structural moves, not every edit.'],
+  c39:['Two readers can each accept from stale state.','Protect the whole read–decide–write invariant.'],
+  c40:['Make intermediate data and effects explicit.','Record redacted external inputs and actions.'],
+  c41:['A time box prompts a deliberate tactic change.','Verify renewals and practice isolated restores.'],
+  c42:['Check count, ordering, tables, and relevance.','Finite cases are not universal correctness proof.'],
+  c43:['Filter bulk edits before inferring coupling.','Use knowledge concentration to support sharing.'],
+  c44:['Follow symbols, composition, and usage tests.','Keep ORM types out of domain-owned contracts.']
+};
+const BOOK_MAP_LABELS = {
+  c29:'Purpose, value & sustainability',c30:'Checklist ratchets',
+  c31:'Shell → skeleton → persistence',c32:'DTO parsing keeps information',
+  c33:'Daily capacity & triangulation',c34:'Cohesion & feature envy',
+  c35:'Time & private-table fit',c36:'CI practice & reviewable changes',
+  c37:'Calendar discovery & migration',c38:'Check the edited safety net',
+  c39:'Read–decide–write races',c40:'Composition & replayable logs',
+  c41:'Time boxes & maintenance',c42:'Schedule properties',
+  c43:'Change coupling & proxy limits',c44:'Monolith navigation & tests'
+};
+const BOOK_VISUAL_TITLES = {
+  c29:'Compare three design policies',c30:'Watch the warning baseline',
+  c31:'Inspect the implementation milestone',c32:'See the parsed value—or the error',
+  c33:'Can this party fit?',c34:'Move conversion without losing information',
+  c35:'Find a table at the requested time',c36:'Integrate, review, and check the version',
+  c37:'Expose the link; move the callers',c38:'Does the test catch sabotage?',
+  c39:'Step two concurrent requests',c40:'Compare nested and sequential flow',
+  c41:'Choose a tactic at the checkpoint',c42:'Break one schedule property',
+  c43:'Watch the co-change edges',c44:'Choose the codebase view'
+};
+for (const c of BOOK_ADDITIONS) c.figureTitle=BOOK_VISUAL_TITLES[c.id];
+BOOK_LABS.push('communication');
+bookLabState.communication={channel:0,operation:'query'};
+BOOK_CONTROLS.communication=[
+  ['channel','Communication channel',[[0,'1 · Types'],[1,'2 · Names'],[2,'3 · Comments'],[3,'4 · Tests'],[4,'5 · Commit messages'],[5,'6 · Documentation']]],
+  ['operation','Operation', [['query','Query: read availability'],['command','Command: create booking'],['mixed','Surprise: read also writes']]]
+];
+Object.assign(CONCEPTS.find(c=>c.id==='c13'),{
+  figureId:'communication',figureTitle:'Six communication channels; one observable contract',
+  figureCaption:'Types are durable signals, but do not prove a semantic promise such as “this query does not write.”',
+  deepDive:'The source orders six communication channels: types, names, comments, tests, commit messages, documentation. Types constrain structural mistakes and IDE discoverability; names distinguish intent that the same signature cannot express. Comments, examples, tests, history, and broader documentation communicate other aspects of the contract. CQS separates observations from intentional mutations, but C# generally does not enforce that semantic promise. A database read can be non-mutating without being a pure function. The Maître D’ API makes time, reservations, and configuration explicit; see the table-fit lesson for its decision assumptions.'
+});
+Object.assign(diagramReference.figures.find(f=>f.id==='ch8-cqs'),{
+  bookLabId:'communication',
+  caption:'The source communication hierarchy has six channels, not five. Compare them while observing whether a query leaves booking state unchanged.'
+});
+Object.assign(CONCEPTS.find(c=>c.id==='c7'),{
+  deepDive:'The Transformation Priority Premise lists ten transformations roughly from simpler to more complex: prefer an earlier sufficient move, not a numerically higher complexity. It is a guideline, not a rigid law. A hard-coded email response and a first-row-only query illustrate plausible shortcuts that later capacity tests must distinguish. Triangulation adds examples that constrain behavior; refactoring improves structure once that behavior is sufficiently protected. See the daily-capacity lab for the actual same-day summing rule.',
+  code:'// A test should distinguish a plausible shortcut.\n// Candidate-only and first-row-only decisions can pass\n// narrow examples; several same-day parties expose them.\n// Prefer the earliest sufficient transformation.'
+});
+Object.assign(CONCEPTS.find(c=>c.id==='c10'),{
+  deepDive:'The source’s local contexts are seven original Post outcomes, four after extracting validation, and five inside Validate. Moving DTO-field conversion toward ReservationDto improves cohesion, and returning a nullable Reservation preserves parsed information instead of forcing reparsing. Each named chunk can contain another understandable local context. Count arguments, locals, fields, and properties; use seven and 80/24 as investigation heuristics, never universal guarantees.'
+});
+Object.assign(CONCEPTS.find(c=>c.id==='c15'),{
+  misconception:'Every coordinated change to test and production code is forbidden.',
+  whyMatters:'Separate risky structural refactorings to preserve a trusted reference. Safe IDE refactorings and added assertions are different; controlled sabotage checks whether edited tests detect the intended broken behavior.'
+});
+Object.assign(CONCEPTS.find(c=>c.id==='c16'),{
+  plain:'Troubleshoot by stating a falsifiable hypothesis, simplifying the case, and checking the observation. A reproducing test captures the symptom; understanding and further experiments establish the mechanism. Bisection narrows history only when its good/bad signal is usable.',
+  example:'Capture a reproducible capacity failure as a focused test, then distinguish a wrong sum from a stale concurrent snapshot. A passing test in one interleaving does not rule out a race. Use the race lesson to step the two requests.',
+  deepDive:'Predict an observable consequence before experimenting. Simplify irrelevant setup and explain the path aloud when stuck. Reproducing a defect as a test preserves the symptom, not proof of its root cause. Keep necessary slower integration checks in a second stage, and report nondeterministic failures explicitly. Git bisection compares revisions with a reliable predicate; unbuildable revisions may be skipped and ambiguous skips can leave several candidates. A clean linear toy example illustrates the logarithmic strategy, not a universal count or guarantee.'
+});
+const openQuizLessons=new Set();
+const LESSON_FOCUS = {
+  c1:'Use revisable heuristics and feedback instead of treating a plan as proof.',
+  c2:'Keep related context visible; working-memory capacity depends on chunking and experience.',
+  c3:'Automate recurring safeguards so remembering every detail is not the safety net.',
+  c4:'A thin end-to-end behavior exposes integration assumptions before isolated layers do.',
+  c5:'One clear action makes the relationship between setup and result easier to diagnose.',
+  c6:'Reject invalid raw input before constructing a value whose invariants the domain relies on.',
+  c7:'Prefer an earlier sufficient transformation; add a test that rules out a plausible shortcut.',
+  c8:'Use a threshold to trigger investigation, not to declare code automatically good or bad.',
+  c9:'Measure the actual code against 80 columns and 24 lines; the frame is a heuristic.',
+  c10:'Inspect one local context at a time: original Post 7, extracted controller 4, Validate 5.',
+  c11:'Types stop some argument mistakes; runtime parsing still has to reject invalid values.',
+  c12:'Hide method names to see what types communicate—and what still needs a meaningful name.',
+  c13:'Queries observe; commands intentionally change state. A return type does not prove purity.',
+  c14:'Expose new behavior deliberately and migrate old consumers before deleting their path.',
+  c15:'Keep a trusted reference while making risky structural changes to the safety net.',
+  c16:'Use a falsifiable hypothesis and a reliable good/bad signal, not guesswork.',
+  c17:'Small changes and timely reviews shorten feedback; waiting is part of delivery time.',
+  c18:'Keep the decision pure; put I/O and redacted observations around it.',
+  c19:'Source dependencies follow types; runtime flow follows operations. They are different maps.',
+  c20:'Schedule small maintenance work and attention recovery before neglect becomes urgent.',
+  c21:'At a trust boundary, ask who may do what to which protected resource.',
+  c22:'Judge compatibility from the existing consumer’s contract, not the version label alone.',
+  c23:'Speed up measured bottlenecks; unchanged work limits the end-to-end gain.',
+  c24:'Generate a counterexample, then simplify it while preserving the failure.',
+  c25:'Churn plus complexity suggests where to investigate, not what must be rewritten.',
+  c26:'Follow parse → read → decide → save → respond, with a test at each boundary.',
+  c27:'Group values by meaning so the caller no longer needs their internal details.',
+  c28:'Red exposes missing behavior; green implements it; refactor changes structure only.',
+  c29:'Balance useful behavior today with the ability to change safely tomorrow.',
+  c30:'Reject new warnings in the enabled scope; repair and ratchet the inherited baseline.',
+  c31:'Shell, fake-backed behavior, real SQL, and smoke checks establish different evidence.',
+  c32:'Return the parsed value, not a boolean that forces conversion again.',
+  c33:'Count every same-day booking plus the candidate; exact capacity is allowed.',
+  c34:'Move conversion toward the DTO data it uses and preserve its useful result.',
+  c35:'A party can fit total capacity but fit no individual private table.',
+  c36:'Integrate frequently; request a split if a change cannot be meaningfully reviewed.',
+  c37:'The calendar flag controls link discovery; migrate callers before removing the old API.',
+  c38:'Sabotage the decision: a useful test must detect the relevant broken behavior.',
+  c39:'Two requests can both accept from the same stale read and overbook after writing.',
+  c40:'Expose data flow and log the external inputs/effects needed for explanation.',
+  c41:'Use checkpoints to change tactics; verify renewals and actual backup restores.',
+  c42:'Mutate a schedule and see which count, ordering, table, or relevance property fails.',
+  c43:'Bulk formatting can create apparent coupling; investigate before inferring responsibility.',
+  c44:'Follow symbols, composition, and usage tests; keep ORM types out of domain contracts.'
+};
+function lessonSummary(c) {
+  if (!LESSON_FOCUS[c.id]) throw new Error(`Missing concise lesson explanation: ${c.id}`);
+  return LESSON_FOCUS[c.id];
+}
+Object.assign(MIND_MAP_IDEAS,BOOK_MAP_IDEAS);
+Object.assign(MIND_MAP_LABELS,BOOK_MAP_LABELS);
+
+const BOOK_SECTIONS = `
+1.1|4|Building a House|c29
+1.1.1|4|The Problem with Projects|c29
+1.1.2|5|The Problem with Phases|c29
+1.1.3|6|Dependencies|c29
+1.2|7|Growing a Garden|c29
+1.2.1|7|What Makes a Garden Grow?|c29
+1.3|8|Towards Engineering|c29
+1.3.1|8|Software as a Craft|c29
+1.3.2|10|Heuristics|c1
+1.3.3|11|Earlier Notions of Software Engineering|c29
+1.3.4|12|Moving Forward with Software Engineering|c29
+1.4|14|Conclusion|c1
+2.1|15|An Aid to Memory|c30
+2.2|17|Checklist for a New Code Base|c30
+2.2.1|18|Use Git|c30
+2.2.2|19|Automate the Build|c31
+2.2.3|24|Turn On all Error Messages|c30
+2.3|29|Adding Checks to Existing Code Bases|c30
+2.3.1|30|Gradual Improvement|c30
+2.3.2|31|Hack Your Organisation|c30
+2.4|32|Conclusion|c3
+3.1|34|Purpose|c29
+3.1.1|35|Sustainability|c29
+3.1.2|36|Value|c29
+3.2|38|Why Programming Is Difficult|c2
+3.2.1|38|The Brain Metaphor|c2
+3.2.2|39|Code Is Read More Than It’s Written|c2
+3.2.3|40|Readability|c2
+3.2.4|41|Intellectual Work|c2
+3.3|44|Towards Software Engineering|c29
+3.3.1|44|Relationship to Computer Science|c29
+3.3.2|45|Humane Code|c29
+3.4|46|Conclusion|c2
+4.1|50|Start with Working Software|c31
+4.1.1|50|From Data Ingress to Data Persistence|c31
+4.1.2|51|Minimal Vertical Slice|c4
+4.2|53|Walking Skeleton|c31
+4.2.1|54|Characterisation Test|c31
+4.2.2|56|Arrange Act Assert|c5
+4.2.3|57|Moderation of Static Analysis|c30
+4.3|60|Outside-in|c31
+4.3.1|61|Receive JSON|c31
+4.3.2|64|Post a Reservation|c31
+4.3.3|68|Unit Test|c5
+4.3.4|70|DTO and Domain Model|c32
+4.3.5|73|Fake Object|c31
+4.3.6|74|Repository Interface|c31
+4.3.7|74|Create in Repository|c31
+4.3.8|76|Configure Dependencies|c31
+4.4|77|Complete the Slice|c31
+4.4.1|78|Schema|c31
+4.4.2|79|SQL Repository|c31
+4.4.3|81|Configuration with Database|c31
+4.4.4|82|Perform a Smoke Test|c31
+4.4.5|83|Boundary Test with Fake Database|c31
+4.5|85|Conclusion|c4
+5.1|87|Save the Data|c32
+5.1.1|88|The Transformation Priority Premise|c7
+5.1.2|89|Parametrised Test|c32
+5.1.3|91|Copy DTO to Domain Model|c32
+5.2|92|Validation|c32
+5.2.1|93|Bad Dates|c32
+5.2.2|96|Red Green Refactor|c28
+5.2.3|99|Natural Numbers|c32
+5.2.4|102|Postel’s Law|c32
+5.3|105|Protection of Invariants|c32
+5.3.1|106|Always Valid|c32
+5.4|108|Conclusion|c6
+6.1|111|Short-Term versus Long-Term Memory|c33
+6.1.1|113|Legacy Code and Memory|c33
+6.2|114|Capacity|c33
+6.2.1|115|Overbooking|c33
+6.2.2|119|The Devil’s Advocate|c33
+6.2.3|121|Existing Reservations|c33
+6.2.4|123|Devil’s Advocate versus Red Green Refactor|c33
+6.2.5|126|When Do You Have Enough Tests?|c33
+6.3|127|Conclusion|c7
+7.1|129|Code Rot|c8
+7.1.1|130|Thresholds|c8
+7.1.2|132|Cyclomatic Complexity|c8
+7.1.3|134|The 80/24 Rule|c9
+7.2|136|Code That Fits in Your Brain|c34
+7.2.1|136|Hex Flower|c10
+7.2.2|138|Cohesion|c34
+7.2.3|142|Feature Envy|c34
+7.2.4|144|Lost in Translation|c34
+7.2.5|145|Parse, Don’t Validate|c32
+7.2.6|148|Fractal Architecture|c34
+7.2.7|153|Count the Variables|c27
+7.3|153|Conclusion|c10
+8.1|156|Principles of API Design|c35
+8.1.1|156|Affordance|c35
+8.1.2|158|Poka-Yoke|c35
+8.1.3|160|Write for Readers|c12
+8.1.4|160|Favour Well-Named Code over Comments|c12
+8.1.5|161|X Out Names|c12
+8.1.6|164|Command Query Separation|c13
+8.1.7|167|Hierarchy of Communication|c13
+8.2|168|API Design Example|c35
+8.2.1|169|Maître D’|c35
+8.2.2|171|Interacting with an Encapsulated Object|c35
+8.2.3|174|Implementation Details|c35
+8.3|176|Conclusion|c13
+9.1|178|Git|c36
+9.1.1|178|Commit Messages|c17
+9.1.2|182|Continuous Integration|c36
+9.1.3|184|Small Commits|c36
+9.2|187|Collective Code Ownership|c36
+9.2.1|189|Pair Programming|c36
+9.2.2|191|Mob Programming|c36
+9.2.3|192|Code Review Latency|c36
+9.2.4|194|Rejecting a Change Set|c36
+9.2.5|195|Code Reviews|c36
+9.2.6|197|Pull Requests|c36
+9.3|199|Conclusion|c17
+10.1|204|Feature Flags|c37
+10.1.1|204|Calendar Flag|c37
+10.2|209|The Strangler Pattern|c37
+10.2.1|211|Method-Level Strangler|c37
+10.2.2|215|Class-Level Strangler|c37
+10.3|218|Versioning|c22
+10.3.1|219|Advance Warning|c37
+10.4|220|Conclusion|c14
+11.1|223|Refactoring Unit Tests|c38
+11.1.1|224|Changing the Safety Net|c38
+11.1.2|225|Adding New Test Code|c38
+11.1.3|227|Separate Refactoring of Test and Production Code|c38
+11.2|233|See Tests Fail|c38
+11.3|234|Conclusion|c15
+12.1|235|Understanding|c16
+12.1.1|236|Scientific Method|c16
+12.1.2|237|Simplify|c39
+12.1.3|238|Rubber Ducking|c39
+12.2|240|Defects|c39
+12.2.1|241|Reproduce Defects as Tests|c39
+12.2.2|243|Slow Tests|c39
+12.2.3|246|Non-deterministic Defects|c39
+12.3|250|Bisection|c16
+12.3.1|251|Bisection with Git|c16
+12.4|255|Conclusion|c16
+13.1|258|Composition|c40
+13.1.1|258|Nested Composition|c40
+13.1.2|262|Sequential Composition|c40
+13.1.3|264|Referential Transparency|c40
+13.2|267|Cross-Cutting Concerns|c40
+13.2.1|267|Logging|c40
+13.2.2|268|Decorator|c18
+13.2.3|272|What to Log|c40
+13.3|274|Conclusion|c18
+14.1|276|Personal Rhythm|c41
+14.1.1|276|Time-Boxing|c41
+14.1.2|278|Take Breaks|c41
+14.1.3|279|Use Time Deliberately|c41
+14.1.4|280|Touch Type|c41
+14.2|282|Team Rhythm|c41
+14.2.1|282|Regularly Update Dependencies|c41
+14.2.2|283|Schedule Other Things|c41
+14.2.3|284|Conway’s Law|c41
+14.3|285|Conclusion|c20
+15.1|288|Performance|c23
+15.1.1|288|Legacy|c23
+15.1.2|290|Legibility|c43
+15.2|292|Security|c21
+15.2.1|292|STRIDE|c21
+15.2.2|294|Spoofing|c21
+15.2.3|294|Tampering|c21
+15.2.4|296|Repudiation|c21
+15.2.5|296|Information Disclosure|c21
+15.2.6|298|Denial of Service|c21
+15.2.7|299|Elevation of Privilege|c21
+15.3|300|Other Techniques|c42
+15.3.1|300|Property-Based Testing|c42
+15.3.2|305|Behavioural Code Analysis|c43
+15.4|308|Conclusion|c21
+16.1|309|Navigation|c44
+16.1.1|310|Seeing the Big Picture|c44
+16.1.2|314|File Organisation|c44
+16.1.3|316|Finding Details|c44
+16.2|318|Architecture|c44
+16.2.1|318|Monolith|c44
+16.2.2|319|Cycles|c44
+16.3|323|Usage|c44
+16.3.1|323|Learning from Tests|c44
+16.3.2|325|Listen to Your Tests|c44
+16.4|326|Conclusion|c19
+`.trim().split('\n').map(row=>{const [section,page,title,lesson]=row.split('|');return {section,page:Number(page),title,lesson};});
+
+const BOOK_SOURCE_FIGURES = `
+1.1|9|Craftsmanship’s light and shadows|c29
+2.1|20|Shell, deployment, and walking skeleton|c31
+2.2|30|Scoped improvement across packages|c30
+3.1|34|Start from the actual ground level|c29
+3.2|36|Value and sustainability balance|c29
+3.3|44|Science and engineering interaction|c29
+4.1|51|Ingress, application, and persistence|c31
+4.2|52|Vertical feature through layers|c4
+4.3|57|AAA test balance|c5
+4.4|60|Planned end-to-end slice|c31
+4.5|77|Implemented versus remaining work|c31
+5.1|88|Working state to working state|c38
+5.2|96|Red, green, refactor cycle|c28
+6.1|112|Short- versus long-term memory|c2
+6.2|114|Refactoring and a stale mental model|c33
+6.3|118|Shared bar-style daily seating|c33
+6.4|127|Tests as constraints in triangulation|c33
+7.1|130|Unchecked gradual code decay|c8
+7.2|131|Threshold intervention|c8
+7.3|137|Seven-register heuristic|c10
+7.4|137|Compact context model|c10
+7.5|138|Original Post outcomes|c10
+7.6|141|Validation helper’s context|c34
+7.7|142|Controller after helper extraction|c34
+7.8|148|Controller using parsed result|c10
+7.9|149|A chunk can contain another context|c34
+7.10|149|Validate’s five local outcomes|c10
+7.11|150|Startup class local contexts|c44
+7.12|152|Repeated fractal decomposition|c34
+8.1|155|Decompose complex blocks|c34
+8.2|157|IDE method discovery|c35
+8.3|158|Specialized versus multipurpose tools|c11
+8.4|159|Active and passive mistake-proofing|c35
+8.5|170|Constructor inputs visible through types|c35
+9.1|184|Optimistic locking and versions|c36
+9.2|185|Small checkpoints preserve choices|c36
+9.3|186|Coarse changes entangle recovery|c36
+9.4|189|Overlapping knowledge and ownership|c36
+9.5|193|Feedback without code review|c36
+9.6|193|Delayed review and defect discovery|c36
+9.7|193|Short review waits|c17
+10.1|211|Incremental replacement analogy|c37
+11.1|227|Type hierarchy and postconditions|c38
+11.2|228|Test/production coupling|c15
+11.3|229|Separate risky structural refactoring|c38
+12.1|239|Explain the problem to a rubber duck|c39
+12.2|247|Concurrent read–decide–write race|c39
+13.1|258|Decompose so parts compose|c40
+13.2|259|Nested composition|c40
+13.3|262|Sequential data flow|c40
+13.4|265|Pure expression replaced by its result|c40
+13.5|269|Nested wrappers/decorators analogy|c18
+14.1|277|Time-boxing checkpoint|c41
+15.1|288|Broad concerns versus local focus|c23
+15.2|291|A legible proxy can omit terrain|c43
+15.3|306|Temporal change-coupling map|c43
+15.4|307|Hotspot enclosure and knowledge|c25
+16.1|312|Configure local context|c44
+16.2|313|ConfigureServices local context|c44
+16.3|317|ConfigureRepository local context|c44
+16.4|319|Actual monolith and test packages|c44
+16.5|320|ORM-type data-access cycle|c44
+16.6|321|Three-node source dependency cycle|c19
+16.7|321|Package boundary blocks a cycle|c44
+16.8|322|Hypothetical package split|c44
+`.trim().split('\n').map(row=>{const [figure,page,subject,lesson]=row.split('|');return {figure,page:Number(page),subject,lesson};});
+
+function bookLessonLink(id) {
+  const lesson=CONCEPTS.find(c=>c.id===id);
+  if (!lesson) throw new Error(`Source map has no lesson: ${id}`);
+  return `<button type="button" class="text-button" onclick="openConcept('${id}')">${escapeHtml(lesson.title)}</button>`;
+}
+function renderBookReading(c) {
+  const sections=BOOK_SECTIONS.filter(section=>section.lesson===c.id);
+  const figures=BOOK_SOURCE_FIGURES.filter(figure=>figure.lesson===c.id);
+  const communication=c.id==='c13'?'<h3 class="theme-title">Six communication channels</h3><p>The source orders types → names → comments → tests → commit messages → documentation. Compiler-checked structure is durable, but names, tests, and explanations still carry semantics the types cannot enforce.</p>':'';
+  return `${communication}
+    ${sections.length||figures.length?`<details><summary>Source reading checkpoints · ${sections.length} section(s), ${figures.length} figure concept(s)</summary>
+      <p>Use these references in your own PDF. This lesson teaches the relationships through an original model; it does not reproduce every source listing or illustration.</p>
+      <ul>${sections.map(s=>`<li>${escapeHtml(s.section)} · ${escapeHtml(s.title)} · printed p. ${s.page}</li>`).join('')}${figures.map(f=>`<li>Figure ${f.figure} · ${escapeHtml(f.subject)} · printed p. ${f.page}</li>`).join('')}</ul>
+    </details>`:''}`;
+}
+function renderBookCoverage() {
+  return `<details class="audit-note">
+    <summary>PDF evaluation: missing topics and misleading figure labels repaired</summary>
+    <p>The earlier guide already had 28 lessons and 32 schematic reference diagrams. Three parallel readers compared the supplied PDF in chapter batches (printed pp. 3–128, 129–234, and 235–338), followed by targeted clarifications. The contents and all 65 numbered figure captions were separately inventoried.</p>
+    <p><strong>Added 16 substantive lessons and interactive models:</strong> purpose/value, warning ratchets, deployment milestones, full boundary parsing, daily capacity, cohesion, time/table fit, CI/review practice, calendar discovery, test sabotage, races, replayable logs, maintenance, schedule properties, change coupling, and monolith navigation. Each includes a worked example, limits, a recall question, and an independent task.</p>
+    <p><strong>Corrected:</strong> the calendar flag controls link discovery, not a date timer; TPP has ten rough transformations; the communication hierarchy has six channels; source hex contexts are 7/4/5; the source generally favors flat files and IDE navigation; coordinated safe IDE edits are not forbidden; a reproducing test does not prove root cause.</p>
+    <p><strong>Coverage is not reproduction:</strong> every numbered contents section, all 28 Appendix A practices, and every source figure concept has a learning destination below. Conclusions link to synthesis lessons. This does not reproduce the book’s artwork, full prose/listings, or all C# implementation details. Browser models are deliberately bounded and illustrative; the book’s .NET application was not executed. The PDF and its private contents stay out of this public HTML.</p>
+    <p>Earlier public references remain available as background: <a href="https://www.informit.com/store/code-that-fits-in-your-head-heuristics-for-software-engineering-9780137464401" target="_blank" rel="noopener noreferrer">publisher</a>, <a href="https://www.informit.com/articles/article.aspx?p=3127766" target="_blank" rel="noopener noreferrer">method names</a>, <a href="https://www.informit.com/articles/article.aspx?p=3145755" target="_blank" rel="noopener noreferrer">troubleshooting</a>. This update’s primary source is your supplied PDF; those websites were not re-audited for this update.</p>
+  </details>
+  <details id="coverage" class="coverage-section">
+    <summary>Chapter &amp; practice map — 16 chapters, ${BOOK_SECTIONS.length} numbered sections, 28 practices, 65 source figures</summary>
+    <p>The six themes are editorial learning groups, not the book’s actual chapter/part structure. A destination is a learning treatment, not evidence of learner mastery or full source reproduction.</p>
+    <div class="table-scroll"><table class="coverage-table"><thead><tr><th scope="col">Source chapter</th><th scope="col">Learning destinations</th></tr></thead><tbody>${CHAPTER_MAP.map(([title,ids],i)=>`<tr><th scope="row">${i+1}. ${escapeHtml(title)}</th><td><div class="chapter-links">${[...new Set(ids)].map(bookLessonLink).join('')}</div></td></tr>`).join('')}</tbody></table></div>
+    <details><summary>Numbered section index — ${BOOK_SECTIONS.length} mapped</summary><div class="table-scroll"><table class="coverage-table"><thead><tr><th scope="col">Section and printed page</th><th scope="col">Learning destination</th></tr></thead><tbody>${BOOK_SECTIONS.map(s=>`<tr><th scope="row">${s.section}. ${escapeHtml(s.title)} · p. ${s.page}</th><td>${bookLessonLink(s.lesson)}</td></tr>`).join('')}</tbody></table></div></details>
+    <details><summary>Appendix A — all 28 practices</summary><div class="table-scroll"><table class="coverage-table"><thead><tr><th scope="col">Practice</th><th scope="col">Learn and try</th></tr></thead><tbody>${PRACTICE_MAP.map(([name,id],i)=>`<tr><th scope="row">A.${i+1}. ${escapeHtml(name)}</th><td>${bookLessonLink(id)}</td></tr>`).join('')}</tbody></table></div></details>
+    <details><summary>Source figure index — all 65 concepts, not copied artwork</summary><p>The subjects below are original concise descriptions of the source captions. Several figures explain one relationship at successive scales, so they may share a learning treatment. The 48 gallery diagrams are not claimed to be 65 reproduced book figures.</p><div class="table-scroll"><table class="coverage-table"><thead><tr><th scope="col">Source figure and printed page</th><th scope="col">Conceptual treatment</th></tr></thead><tbody>${BOOK_SOURCE_FIGURES.map(f=>`<tr><th scope="row">${f.figure} · ${escapeHtml(f.subject)} · p. ${f.page}</th><td>${bookLessonLink(f.lesson)}</td></tr>`).join('')}</tbody></table></div></details>
+  </details>`;
+}
 </script>
 <script src="../assets/course/links.js" defer></script>
 <!-- page-navigation:start -->

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An independent, offline visual companion to Alex Petrov's Database Internals: storage engines and distributed systems.">
+  <title>Database Internals — Visual Book Companion</title>
+  <!-- INLINE_STYLE -->
+</head>
+<body id="page-top">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="book-shell">
+    <header class="book-header">
+      <nav class="return-links" aria-label="Library"><a href="../index.html">Library</a><a href="index.html">Bookshelf</a><a href="../index.html#technical-foundations">Technical foundations</a></nav>
+      <div class="masthead">
+        <div><h1>Database Internals</h1><p class="byline">Alex Petrov · Independent visual companion</p><p class="lede">Follow a write from bytes on a page to agreement across a cluster. Explore the mechanisms, break their assumptions, and explain the trade-offs.</p></div>
+        <div class="reading-state"><span id="progress-label">No lessons visited yet</span><progress id="progress" value="0" max="1" aria-label="Lessons visited"></progress><span id="review-label">Review marks are self-reported, not mastery.</span></div>
+      </div>
+      <nav class="view-nav" aria-label="Book views">
+        <a href="#read" data-view="read" aria-current="page">Visual lessons</a>
+        <a href="#map" data-view="map">Mind map</a>
+        <a href="#diagrams" data-view="diagrams">All diagrams</a>
+        <a href="#glossary" data-view="glossary">Glossary</a>
+        <a href="#coverage" data-view="coverage">Quality &amp; sources</a>
+      </nav>
+      <p id="storage-notice" class="notice" role="status" hidden></p>
+    </header>
+    <main id="main" tabindex="-1">
+      <section id="read" aria-label="Read and practice">
+        <div class="reader-grid">
+          <aside class="contents">
+            <label for="lesson-search">Find a concept</label><input id="lesson-search" type="search" placeholder="WAL, Paxos, tombstones…">
+            <label for="chapter-select">Book chapter</label><select id="chapter-select"><option value="all">All chapters</option></select>
+            <nav id="lesson-list" aria-label="Lessons"></nav>
+          </aside>
+          <div id="lesson" class="lesson-region" aria-live="off"></div>
+        </div>
+      </section>
+      <section id="map" aria-labelledby="map-title" hidden>
+        <div class="section-heading"><div><h2 id="map-title">Mind map</h2><p>Storage on the left. Distributed systems on the right. Expand a branch to follow the mechanisms beneath it.</p></div><button id="map-fullscreen" type="button">Full-window map</button></div>
+        <div class="map-tools" role="group" aria-label="Mind map controls">
+          <button id="map-themes" type="button">Themes overview</button><button id="map-overview" type="button">Concept overview</button><button id="map-expand" type="button">Expand all</button><button id="map-collapse" type="button">Collapse all</button>
+          <button id="zoom-out" type="button" aria-label="Zoom out">−</button><output id="zoom-label">100%</output><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-reset" type="button">100%</button><button id="zoom-fit" type="button">Fit to view</button><button id="map-experiment" type="button" hidden>Try this concept’s diagram ↓</button>
+        </div>
+        <p class="muted">Select a node to inspect its meaning. Drag empty space to pan; touch-scroll normally. Arrow keys navigate; Enter or Space expands. Map exploration is not lesson completion.</p>
+        <div id="map-viewport" class="map-viewport" tabindex="0" role="region" aria-label="Scrollable concept map"><div id="map-spacer"><div id="map-world"></div></div></div>
+        <aside id="map-inspector" class="map-inspector" aria-live="polite" aria-label="Selected concept"></aside>
+        <details class="outline-details"><summary>Readable outline — the same concepts and ideas</summary><div id="map-outline"></div></details>
+      </section>
+      <section id="diagrams" aria-labelledby="diagrams-title" hidden>
+        <div class="section-heading"><div><h2 id="diagrams-title">All diagrams</h2><p id="diagram-count"></p></div></div>
+        <div class="filter-tools">
+          <div><label for="diagram-search">Search titles and explanations</label><input id="diagram-search" type="search" placeholder="Merge, gossip, recovery…"></div>
+          <div><label for="diagram-chapter">Chapter or conclusion</label><select id="diagram-chapter"><option value="all">All chapters</option></select></div>
+          <div><label for="diagram-kind">Diagram source</label><select id="diagram-kind"><option value="all">All sources</option><option value="gallery">Supplied figure atlas</option><option value="lesson">Supplied lesson models</option><option value="added">Added gap models</option></select></div>
+          <button id="diagram-reset" type="button">Reset filters</button>
+        </div>
+        <p id="diagram-results" role="status"></p><div id="diagram-list"></div>
+      </section>
+      <section id="glossary" aria-labelledby="glossary-title" hidden>
+        <h2 id="glossary-title">Glossary</h2><label for="glossary-search">Search terms and definitions</label><input id="glossary-search" type="search" placeholder="Linearizability, pageLSN…"><div id="glossary-list"></div>
+      </section>
+      <section id="coverage" aria-labelledby="coverage-title" hidden>
+        <h2 id="coverage-title">Quality, coverage &amp; sources</h2><div id="coverage-content"></div>
+        <h3>Keep your reading record</h3><p>Visits mean a lesson was opened. Review marks are your own assessment. Neither a reveal-answer quiz nor exploring a diagram demonstrates mastery.</p>
+        <div class="filter-tools"><button id="export-progress" type="button">Export reading record</button><label class="file-label" for="import-progress">Import reading record<input id="import-progress" type="file" accept=".json,application/json"></label><button id="reset-progress" type="button">Reset this companion’s record</button></div><p id="record-notice" role="status"></p>
+      </section>
+      <noscript><p>This companion needs JavaScript for its lessons and interactive models. Enable JavaScript in a local browser; no network connection is required.</p></noscript>
+    </main>
+    <footer class="book-footer"><p>This is an independent study companion, not the book or an endorsement by its author. The uploaded PDF stays private. All teaching assets are embedded; links to further reading require a network.</p><a href="index.html">Return to bookshelf</a></footer>
+  </div>
+  <dialog id="diagram-dialog" aria-labelledby="dialog-title"><div class="dialog-toolbar"><h2 id="dialog-title">Diagram detail</h2><button id="dialog-close" type="button">Close detail</button></div><div id="dialog-body"></div></dialog>
+  <!-- INLINE_APP -->
+</body>
+</html>
