@@ -116,6 +116,9 @@ summary { cursor: pointer; padding: .5rem 0; }
 .interaction-counts { font-size: .9rem; color: var(--on-surface-variant); }
 .model-host.has-live-trace:not(.show-reference) .model-scroll,
 .model-host.has-live-trace:not(.show-reference) .figure-inspector { display: none; }
+.model-section.has-player-reset [data-reset],
+.model-host.has-guided-steps [data-legacy-stepper],
+.model-host.caption-copied .model-readout { display: none; }
 .experiment-prompt { color: var(--secondary); font-weight: 550; margin-block: .5rem 1rem; }
 .model-toolbar h3 { margin: 0; font-size: 1.15rem; }
 #lesson .model-toolbar { justify-content: flex-end; margin-bottom: .5rem; }
@@ -205,6 +208,9 @@ dialog .model-host svg { min-width: 800px; }
 </head>
 <body id="page-top">
 <a class="skip-link" href="#main">Skip to content</a>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-top" aria-label="Top page navigation"><div class="page-navigation-parents"><a href="../index.html">Library home</a> <span aria-hidden="true">›</span> <a href="../index.html#technical-foundations">Technical foundations and implementation</a> <span aria-hidden="true">›</span> <a href="index.html">Bookshelf</a></div><details class="navigation-menu"><summary>Explore</summary><div class="page-navigation-sections"><a href="index.html">Bookshelf</a></div></details></nav>
+<!-- page-navigation:end -->
 <div class="book-shell">
     <header class="book-header">
       <nav class="return-links" aria-label="Library"><a href="../index.html">Library</a><a href="index.html">Bookshelf</a><a href="../index.html#technical-foundations">Technical foundations</a></nav>
@@ -4880,7 +4886,7 @@ DBI.makeAdded = function(id) {
     } else if(id==="x4") {
       c=steps(4);
       const a=state.step>=2?8:1, b=state.step>=3?2:9;
-      v=svg("ARIES winner redo and loser undo",box(20,10,350,["Durable WAL","10: T1 A 1→8","20: T2 B 2→9","30: T1 COMMIT",state.step===3?"40: CLR undo T2 B→2":"T2 has no commit"])+box(420,10,320,["Disk pages",`A=${a}; pageLSN=${state.step>=2?10:0}`,`B=${b}; pageLSN=${state.step===3?40:20}`,state.step>=1?"Winner: T1; loser: T2":"Transaction status not rebuilt"]));
+      v=svg("ARIES winner redo and loser undo",box(20,10,350,["Durable WAL","10: T1 A 1→8","20: T2 B 2→9","30: T1 COMMIT",state.step===3?"40: CLR undo T2 B→2":"T2 has no commit"])+box(420,10,320,["Disk pages",`A=${a}; pageLSN=${state.step>=2?10:0}`,`B=${b}; pageLSN=${state.step===3?40:20}`,state.step>=1?"Winner: T1; loser: T2":"Transaction status not rebuilt"]),180);
       note=["Crash: committed A was not flushed; uncommitted B was flushed (STEAL/NO-FORCE).","Analysis rebuilds transactions and dirty-page metadata. T1 committed; T2 is a loser.","Redo repeats history: A's missing LSN 10 update is applied; B's LSN 20 is already present and skipped.","Undo loser T2 and log CLR 40. A=8 survives; B=2. A second crash can redo the compensation without undoing the CLR."][state.step];
     } else if(id==="x5") {
       c=controls(["Snapshot write skew","Serializable order","Lock deadlock"])+steps(3);
@@ -4929,7 +4935,7 @@ DBI.makeAdded = function(id) {
     } else if(id==="x10") {
       c=toggle("logged","Commit logged before crash")+steps(4);
       const decision=state.step===3&&state.logged;
-      v=svg("Prepared participants and durable decision recovery",box(15,20,230,["Coordinator",state.step>=2?"CRASHED":state.logged?"Durable COMMIT":"No durable decision"])+box(265,20,230,["Participant A",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"])+box(515,20,230,["Participant B",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"]));
+      v=svg("Prepared participants and durable decision recovery",box(15,20,230,["Coordinator",state.step>=2?"CRASHED":state.step>=1&&state.logged?"COMMIT after yes votes":"No durable decision"])+box(265,20,230,["Participant A",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"])+box(515,20,230,["Participant B",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"]));
       note=["Participants begin a transaction.","Both durably prepare and vote yes. They cannot infer the final global decision from their votes.","Coordinator is unreachable. Timeout alone cannot authorize a unilateral abort.",state.logged?"Decision-log access restored: learn durable commit, apply it, release resources.":"No decision has been recovered: remain uncertain. Recovery must reconstruct a valid decision; it cannot invent commit or abort."][state.step];
     } else if(id==="x11") {
       c=toggle("prior","Prior accepted values exist")+steps(3);
@@ -4983,7 +4989,7 @@ DBI.adaptGallery = function(id, rendered, state) {
   } else if(id==="fig14_3") {
     const phase=state.pbftPhase??0,votes=state.matching??1;
     const prepares=phase===1?votes:state.prepareVotes??0,commits=phase===2?votes:0,prepared=prepares>=2,execute=prepared&&commits>=3;
-    rendered.controls=["Pre-prepare","Prepare","Commit"].map((label,i)=>button("pbftPhase",i,label)).join("")+(phase?range("matching","Matching authenticated evidence",1,3,votes):"");
+    rendered.controls=["Pre-prepare","Prepare","Commit"].map((label,i)=>button("pbftPhase",i,label)).join("")+(phase?range("matching","Distinct matching senders",1,3,votes):"");
     rendered.visual=`<div class="overflow-chain" aria-label="PBFT stage">${["Pre-prepare","Prepare","Commit"].map((label,i)=>`<span class="${i===phase?"is-current":""}">${label}</span>`).join(" → ")}</div>`+rendered.visual;
     rendered.visual+=DBI.interactiveModels.boxes([{lines:["Backup prepares",`${prepares} / 2 required`,prepared?"Prepared certificate":"Not prepared"],kind:prepared?"svg-box-green":"svg-box-white"},{lines:["Matching commits",`${commits} / 3 required`,execute?"Execute x=9":"Do not execute"],kind:execute?"svg-box-green":"svg-box-white"}],"PBFT evidence and execution state");
     rendered.inspectorNote=phase===0?"Primary proposes a digest for a view/sequence; replicas validate the request and authentication. No execution yet.":phase===1?`For f=1, preparation needs a valid pre-prepare and 2 matching backup prepares. ${prepared?"Enough modeled prepare evidence; do not execute yet.":"Still waiting for matching prepares."}`:`After preparation, wait for 3 matching commits. ${execute?"Commit certificate reached; ordered execution may proceed.":"Both preparation and sufficient commit evidence are required."} Same-view/sequence and authentication checks are assumed.`;
@@ -5532,8 +5538,9 @@ DBI.interactions = (() => {
       return comparisonPanel(api,root);
     }
     let list=[],index=0,timer=null,generation=0,speed=1100,disposed=false,applying=false,custom=false,automatic=false;
-    const liveAncestor=api.host.closest("#map-inspector");
+    let liveAncestor=null;
     root.dataset.interactionType=def.type;
+    api.host.closest(".model-section")?.classList.add("has-player-reset");
     root.innerHTML=`<div class="playback-controls" role="group" aria-label="${def.type==="trace"?"Trace":"Walkthrough"} controls"><span class="interaction-label">${def.type==="trace"?"Request trace":"Guided steps"}</span><button type="button" data-playback="previous">Previous</button><button type="button" data-playback="next">Step →</button><button type="button" data-playback="play" aria-pressed="false">Play</button><button type="button" data-playback="reset">Reset</button><label for="${api.prefix}-speed">Pace <select id="${api.prefix}-speed" data-speed><option value="1800">Slow</option><option value="1100" selected>Normal</option><option value="500">Fast</option></select></label><output data-frame></output><button type="button" data-reference aria-pressed="false" hidden>Show reference schematic</button></div><p class="flow-note" data-note aria-live="polite"></p><div class="flow-state" data-flow-state></div>`;
     const previous=root.querySelector('[data-playback="previous"]'),next=root.querySelector('[data-playback="next"]'),play=root.querySelector('[data-playback="play"]'),readout=root.querySelector("[data-frame]"),note=root.querySelector("[data-note]"),state=root.querySelector("[data-flow-state]");
     function write() {
@@ -5543,11 +5550,15 @@ DBI.interactions = (() => {
       root.querySelector("[data-speed]").closest("label").hidden=!f;
       root.querySelector(".interaction-label").textContent=!f?"Live inputs":def.type==="trace"?"Request trace":"Guided steps";
       const running=timer!==null||automatic;
+      liveAncestor=api.host.closest("#map-inspector")??liveAncestor;
       play.textContent=running?"Pause":"Play";play.setAttribute("aria-pressed",String(running));
       note.setAttribute("aria-live",running?"off":"polite");
       if(liveAncestor)liveAncestor.setAttribute("aria-live",running?"off":"polite");
       readout.textContent=custom?"Custom input — paused":f?`${index+1}/${list.length} · ${f.label}`:"Input-driven comparison";
-      note.textContent=custom?"The diagram recomputes from your inputs. Step restarts the guided example.":f?f.note:"Use this mode's inputs; a timed sequence would not help explain this comparison.";
+      const outcome=api.diagram.source==="added"&&["x3","x4","x9","x10"].includes(api.diagram.model)&&!custom?api.host.querySelector(".model-readout"):null;
+      note.textContent=outcome?outcome.textContent:custom?"The diagram recomputes from your inputs. Step restarts the guided example.":f?f.note:"Use this mode's inputs; a timed sequence would not help explain this comparison.";
+      api.host.classList.toggle("caption-copied",Boolean(outcome));
+      api.host.classList.toggle("has-guided-steps",Boolean(f));
       state.innerHTML=!custom&&f?.data?DBI.interactiveModels.boxes(f.data,"Current walkthrough state"):"";
       api.host.classList.toggle("has-live-trace",!custom&&Boolean(f?.data));
       root.querySelector("[data-reference]").hidden=custom||!f?.data;
@@ -5862,8 +5873,10 @@ DBI.interactions = (() => {
       if(!svg.parentElement.classList.contains("model-scroll")) {const scroll=document.createElement("div");scroll.className="model-scroll";svg.replaceWith(scroll);scroll.append(svg);}
     }
     for(const el of host.querySelectorAll("button")) {
+      if(/^(Previous state|Next state|← Prev Step|Step Merge-Iteration|Step Messenger|Next Step|Advance Token|Advance Round|Step Raft|Step \d+$)/.test(el.textContent.trim()))el.setAttribute("data-legacy-stepper","");
       if(models.get(host).diagram.source!=="added"&&(el.classList.contains("is-active")||el.classList.contains("is-selected")||el.hasAttribute("aria-pressed")))el.setAttribute("aria-pressed",String(el.classList.contains("is-active")||el.classList.contains("is-selected")));
     }
+    for(const output of host.querySelectorAll("output"))if(/^State \d+\/\d+$/.test(output.textContent.trim()))output.setAttribute("data-legacy-stepper","");
     for(const g of host.querySelectorAll("g[onclick]")) {
       g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label",g.textContent.trim().replace(/\s+/g," "));
       g.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();g.dispatchEvent(new MouseEvent("click",{bubbles:true}));}};
@@ -6243,7 +6256,12 @@ DBI.interactions = (() => {
     if(next==="map"){fitMapOnLayout=true;renderMap();}
     if(next==="diagrams"){if(chapters.some(c=>c.id===arg))$("diagram-chapter").value=arg;renderDiagrams();}
     if(next==="glossary")renderGlossary();
-    if(next==="coverage")renderCoverage();
+    if(next==="coverage"){
+      renderCoverage();
+      const summary=document.createElement("p");summary.className="teaching-note";
+      summary.textContent=`Interaction upgrade: ${playbackCount} process/trace models have Step, Play, Pause, Previous and Reset; ${diagrams.length-playbackCount} use live inputs. Guided steps show explicit snapshots; live models recompute outcomes. Exploring a diagram is not proof of mastery.`;
+      $("coverage-content").prepend(summary);
+    }
   }
   window.addEventListener("hashchange",route);
   DBI.test={route,lessons,diagrams,mapNodes,models,getRecord:()=>structuredClone(record),validateRecord,updateModel};
@@ -6293,5 +6311,8 @@ DBI.interactions = (() => {
 })();
 
 </script>
+<!-- page-navigation:start -->
+<nav class="page-navigation page-navigation-bottom" aria-label="Bottom page navigation"><div class="page-navigation-sections"><a href="index.html">Bookshelf</a><a href="#page-top">Back to top</a></div></nav>
+<!-- page-navigation:end -->
 </body>
 </html>

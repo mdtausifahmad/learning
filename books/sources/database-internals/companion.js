@@ -216,8 +216,10 @@
       if(!svg.parentElement.classList.contains("model-scroll")) {const scroll=document.createElement("div");scroll.className="model-scroll";svg.replaceWith(scroll);scroll.append(svg);}
     }
     for(const el of host.querySelectorAll("button")) {
+      if(/^(Previous state|Next state|← Prev Step|Step Merge-Iteration|Step Messenger|Next Step|Advance Token|Advance Round|Step Raft|Step \d+$)/.test(el.textContent.trim()))el.setAttribute("data-legacy-stepper","");
       if(models.get(host).diagram.source!=="added"&&(el.classList.contains("is-active")||el.classList.contains("is-selected")||el.hasAttribute("aria-pressed")))el.setAttribute("aria-pressed",String(el.classList.contains("is-active")||el.classList.contains("is-selected")));
     }
+    for(const output of host.querySelectorAll("output"))if(/^State \d+\/\d+$/.test(output.textContent.trim()))output.setAttribute("data-legacy-stepper","");
     for(const g of host.querySelectorAll("g[onclick]")) {
       g.setAttribute("role","button");g.setAttribute("tabindex","0");g.setAttribute("aria-label",g.textContent.trim().replace(/\s+/g," "));
       g.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();g.dispatchEvent(new MouseEvent("click",{bubbles:true}));}};
@@ -597,7 +599,12 @@
     if(next==="map"){fitMapOnLayout=true;renderMap();}
     if(next==="diagrams"){if(chapters.some(c=>c.id===arg))$("diagram-chapter").value=arg;renderDiagrams();}
     if(next==="glossary")renderGlossary();
-    if(next==="coverage")renderCoverage();
+    if(next==="coverage"){
+      renderCoverage();
+      const summary=document.createElement("p");summary.className="teaching-note";
+      summary.textContent=`Interaction upgrade: ${playbackCount} process/trace models have Step, Play, Pause, Previous and Reset; ${diagrams.length-playbackCount} use live inputs. Guided steps show explicit snapshots; live models recompute outcomes. Exploring a diagram is not proof of mastery.`;
+      $("coverage-content").prepend(summary);
+    }
   }
   window.addEventListener("hashchange",route);
   DBI.test={route,lessons,diagrams,mapNodes,models,getRecord:()=>structuredClone(record),validateRecord,updateModel};

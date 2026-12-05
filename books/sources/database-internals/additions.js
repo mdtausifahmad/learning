@@ -281,7 +281,7 @@ DBI.makeAdded = function(id) {
     } else if(id==="x4") {
       c=steps(4);
       const a=state.step>=2?8:1, b=state.step>=3?2:9;
-      v=svg("ARIES winner redo and loser undo",box(20,10,350,["Durable WAL","10: T1 A 1→8","20: T2 B 2→9","30: T1 COMMIT",state.step===3?"40: CLR undo T2 B→2":"T2 has no commit"])+box(420,10,320,["Disk pages",`A=${a}; pageLSN=${state.step>=2?10:0}`,`B=${b}; pageLSN=${state.step===3?40:20}`,state.step>=1?"Winner: T1; loser: T2":"Transaction status not rebuilt"]));
+      v=svg("ARIES winner redo and loser undo",box(20,10,350,["Durable WAL","10: T1 A 1→8","20: T2 B 2→9","30: T1 COMMIT",state.step===3?"40: CLR undo T2 B→2":"T2 has no commit"])+box(420,10,320,["Disk pages",`A=${a}; pageLSN=${state.step>=2?10:0}`,`B=${b}; pageLSN=${state.step===3?40:20}`,state.step>=1?"Winner: T1; loser: T2":"Transaction status not rebuilt"]),180);
       note=["Crash: committed A was not flushed; uncommitted B was flushed (STEAL/NO-FORCE).","Analysis rebuilds transactions and dirty-page metadata. T1 committed; T2 is a loser.","Redo repeats history: A's missing LSN 10 update is applied; B's LSN 20 is already present and skipped.","Undo loser T2 and log CLR 40. A=8 survives; B=2. A second crash can redo the compensation without undoing the CLR."][state.step];
     } else if(id==="x5") {
       c=controls(["Snapshot write skew","Serializable order","Lock deadlock"])+steps(3);
@@ -330,7 +330,7 @@ DBI.makeAdded = function(id) {
     } else if(id==="x10") {
       c=toggle("logged","Commit logged before crash")+steps(4);
       const decision=state.step===3&&state.logged;
-      v=svg("Prepared participants and durable decision recovery",box(15,20,230,["Coordinator",state.step>=2?"CRASHED":state.logged?"Durable COMMIT":"No durable decision"])+box(265,20,230,["Participant A",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"])+box(515,20,230,["Participant B",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"]));
+      v=svg("Prepared participants and durable decision recovery",box(15,20,230,["Coordinator",state.step>=2?"CRASHED":state.step>=1&&state.logged?"COMMIT after yes votes":"No durable decision"])+box(265,20,230,["Participant A",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"])+box(515,20,230,["Participant B",state.step===0?"Active":decision?"COMMIT":"PREPARED / uncertain"]));
       note=["Participants begin a transaction.","Both durably prepare and vote yes. They cannot infer the final global decision from their votes.","Coordinator is unreachable. Timeout alone cannot authorize a unilateral abort.",state.logged?"Decision-log access restored: learn durable commit, apply it, release resources.":"No decision has been recovered: remain uncertain. Recovery must reconstruct a valid decision; it cannot invent commit or abort."][state.step];
     } else if(id==="x11") {
       c=toggle("prior","Prior accepted values exist")+steps(3);
@@ -384,7 +384,7 @@ DBI.adaptGallery = function(id, rendered, state) {
   } else if(id==="fig14_3") {
     const phase=state.pbftPhase??0,votes=state.matching??1;
     const prepares=phase===1?votes:state.prepareVotes??0,commits=phase===2?votes:0,prepared=prepares>=2,execute=prepared&&commits>=3;
-    rendered.controls=["Pre-prepare","Prepare","Commit"].map((label,i)=>button("pbftPhase",i,label)).join("")+(phase?range("matching","Matching authenticated evidence",1,3,votes):"");
+    rendered.controls=["Pre-prepare","Prepare","Commit"].map((label,i)=>button("pbftPhase",i,label)).join("")+(phase?range("matching","Distinct matching senders",1,3,votes):"");
     rendered.visual=`<div class="overflow-chain" aria-label="PBFT stage">${["Pre-prepare","Prepare","Commit"].map((label,i)=>`<span class="${i===phase?"is-current":""}">${label}</span>`).join(" → ")}</div>`+rendered.visual;
     rendered.visual+=DBI.interactiveModels.boxes([{lines:["Backup prepares",`${prepares} / 2 required`,prepared?"Prepared certificate":"Not prepared"],kind:prepared?"svg-box-green":"svg-box-white"},{lines:["Matching commits",`${commits} / 3 required`,execute?"Execute x=9":"Do not execute"],kind:execute?"svg-box-green":"svg-box-white"}],"PBFT evidence and execution state");
     rendered.inspectorNote=phase===0?"Primary proposes a digest for a view/sequence; replicas validate the request and authentication. No execution yet.":phase===1?`For f=1, preparation needs a valid pre-prepare and 2 matching backup prepares. ${prepared?"Enough modeled prepare evidence; do not execute yet.":"Still waiting for matching prepares."}`:`After preparation, wait for 3 matching commits. ${execute?"Commit certificate reached; ordered execution may proceed.":"Both preparation and sufficient commit evidence are required."} Same-view/sequence and authentication checks are assumed.`;

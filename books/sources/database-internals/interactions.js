@@ -300,8 +300,9 @@ DBI.interactions = (() => {
       return comparisonPanel(api,root);
     }
     let list=[],index=0,timer=null,generation=0,speed=1100,disposed=false,applying=false,custom=false,automatic=false;
-    const liveAncestor=api.host.closest("#map-inspector");
+    let liveAncestor=null;
     root.dataset.interactionType=def.type;
+    api.host.closest(".model-section")?.classList.add("has-player-reset");
     root.innerHTML=`<div class="playback-controls" role="group" aria-label="${def.type==="trace"?"Trace":"Walkthrough"} controls"><span class="interaction-label">${def.type==="trace"?"Request trace":"Guided steps"}</span><button type="button" data-playback="previous">Previous</button><button type="button" data-playback="next">Step →</button><button type="button" data-playback="play" aria-pressed="false">Play</button><button type="button" data-playback="reset">Reset</button><label for="${api.prefix}-speed">Pace <select id="${api.prefix}-speed" data-speed><option value="1800">Slow</option><option value="1100" selected>Normal</option><option value="500">Fast</option></select></label><output data-frame></output><button type="button" data-reference aria-pressed="false" hidden>Show reference schematic</button></div><p class="flow-note" data-note aria-live="polite"></p><div class="flow-state" data-flow-state></div>`;
     const previous=root.querySelector('[data-playback="previous"]'),next=root.querySelector('[data-playback="next"]'),play=root.querySelector('[data-playback="play"]'),readout=root.querySelector("[data-frame]"),note=root.querySelector("[data-note]"),state=root.querySelector("[data-flow-state]");
     function write() {
@@ -311,11 +312,15 @@ DBI.interactions = (() => {
       root.querySelector("[data-speed]").closest("label").hidden=!f;
       root.querySelector(".interaction-label").textContent=!f?"Live inputs":def.type==="trace"?"Request trace":"Guided steps";
       const running=timer!==null||automatic;
+      liveAncestor=api.host.closest("#map-inspector")??liveAncestor;
       play.textContent=running?"Pause":"Play";play.setAttribute("aria-pressed",String(running));
       note.setAttribute("aria-live",running?"off":"polite");
       if(liveAncestor)liveAncestor.setAttribute("aria-live",running?"off":"polite");
       readout.textContent=custom?"Custom input — paused":f?`${index+1}/${list.length} · ${f.label}`:"Input-driven comparison";
-      note.textContent=custom?"The diagram recomputes from your inputs. Step restarts the guided example.":f?f.note:"Use this mode's inputs; a timed sequence would not help explain this comparison.";
+      const outcome=api.diagram.source==="added"&&["x3","x4","x9","x10"].includes(api.diagram.model)&&!custom?api.host.querySelector(".model-readout"):null;
+      note.textContent=outcome?outcome.textContent:custom?"The diagram recomputes from your inputs. Step restarts the guided example.":f?f.note:"Use this mode's inputs; a timed sequence would not help explain this comparison.";
+      api.host.classList.toggle("caption-copied",Boolean(outcome));
+      api.host.classList.toggle("has-guided-steps",Boolean(f));
       state.innerHTML=!custom&&f?.data?DBI.interactiveModels.boxes(f.data,"Current walkthrough state"):"";
       api.host.classList.toggle("has-live-trace",!custom&&Boolean(f?.data));
       root.querySelector("[data-reference]").hidden=custom||!f?.data;

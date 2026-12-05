@@ -21,6 +21,7 @@ try {
     else {requests.push(route.request().url());route.abort();}
   });
   const page=await context.newPage();
+  page.setDefaultTimeout(10000);
   page.on("pageerror",e=>errors.push(e.message));
   await page.goto(file);
   const inventory=await page.evaluate(()=>DBI.inventory);
@@ -121,7 +122,14 @@ try {
   }
   // Every process/trace must show the same states through direct stepping,
   // random access and timed playback. Use a separate virtual-clock page.
-  const timed=await context.newPage();
+  // Playwright clocks are context-wide; native dialog tests need the real clock.
+  const timedContext=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:"reduce"});
+  await timedContext.route("**/*",route=>{
+    if(route.request().url().startsWith("file:"))route.continue();
+    else {requests.push(route.request().url());route.abort();}
+  });
+  const timed=await timedContext.newPage();
+  timed.setDefaultTimeout(10000);
   timed.on("pageerror",e=>errors.push(e.message));
   await timed.clock.install({time:new Date("2026-01-01T00:00:00Z")});
   await timed.goto(file+"#diagrams");
@@ -215,25 +223,11 @@ try {
     assert.equal(await timed.evaluate(()=>DBI.interactions.playing.size),0,"Collapsing a diagram clears playback");
   }
   assert.equal(comparisons,24);
-  // Enlarge carries the toolbar with its model and pauses deterministically.
+  // Navigation during playback disposes the active model.
   await timed.evaluate(()=>{
     const c=document.getElementById("model-x4");c.open=true;
   });
   await timed.clock.runFor(20);
-  await timed.evaluate(()=>{
-    const c=document.getElementById("model-x4");c.querySelector('[data-playback="play"]').click();c.querySelector("[data-enlarge]").click();
-  });
-  assert.equal(await timed.evaluate(()=>DBI.interactions.playing.size),0);
-  assert.equal(await timed.locator('#diagram-dialog [data-playback="next"]').count(),1);
-  await timed.evaluate(()=>document.querySelector('#diagram-dialog [data-playback="play"]').click());
-  await timed.clock.runFor(500);
-  const closing=timed.evaluate(()=>new Promise(resolve=>{
-    const dialog=document.getElementById("diagram-dialog");
-    dialog.addEventListener("close",()=>resolve(true),{once:true});dialog.close();
-  }));
-  await timed.clock.runFor(100);
-  await closing;
-  assert.equal(await timed.locator('#model-x4 [data-playback="next"]').count(),1);
   await timed.evaluate(()=>{
     const c=document.getElementById("model-x4");c.querySelector('[data-playback="reset"]').click();c.querySelector('[data-playback="play"]').click();
   });
@@ -324,6 +318,8 @@ try {
   assert.equal(await timed.evaluate(()=>DBI.interactions.playing.size),0,"Hidden documents stop playback");
   await timed.evaluate(()=>{delete document.hidden;});
   await timed.close();
+  await timedContext.close();
+  await page.bringToFront();
   // Model-specific properties over varied, deterministic inputs.
   const properties=await page.evaluate(()=>{
     const M=DBI.interactiveModels;let checks=0;
@@ -415,12 +411,29 @@ try {
   assert.equal(await page.locator("#diagram-list details").count(),2);
   await page.locator("#diagram-reset").click();
   await route("lesson/x4");
+  assert.equal(await page.getByRole("button",{name:"Next state",exact:true}).count(),0,"Do not expose duplicate legacy step controls");
+  assert.equal(await page.locator('[data-playback="next"]').isVisible(),true);
+  assert.equal(await page.locator("[data-reset]").isVisible(),false,"Use one visible reset control for a walkthrough");
   const original=await page.locator(".model-host").evaluate(el=>{window.originalHost=el;return el.innerHTML;});
   await page.locator("[data-enlarge]").click();
   assert.equal(await page.locator("#diagram-dialog").evaluate(el=>el.open),true);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator(".model-host").evaluate(el=>el===window.originalHost),true);
   assert.equal(await page.locator(".model-host").innerHTML(),original);
+  // Native dialog events use the real browser clock, not the mocked timer clock.
+  await page.locator('[data-playback="play"]').click();
+  await page.waitForFunction(()=>DBI.test.models.get(document.querySelector("#lesson .model-host")).player.snapshot.index===1);
+  await page.locator("[data-enlarge]").click();
+  assert.equal(await page.evaluate(()=>DBI.interactions.playing.size),0);
+  assert.equal(await page.locator('#diagram-dialog [data-playback="next"]').count(),1);
+  await page.locator('#diagram-dialog [data-playback="play"]').click();
+  await page.waitForFunction(()=>DBI.test.models.get(document.querySelector("#diagram-dialog .model-host")).player.snapshot.index===2);
+  const dialogState=await page.locator("#diagram-dialog .model-host").innerHTML();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(()=>!document.getElementById("diagram-dialog").open&&document.querySelector("#lesson .model-host"));
+  assert.equal(await page.locator(".model-host").evaluate(el=>el===window.originalHost),true);
+  assert.equal(await page.locator(".model-host").innerHTML(),dialogState);
+  assert.equal(await page.evaluate(()=>DBI.interactions.playing.size),0);
   const visits=await page.evaluate(()=>DBI.test.getRecord().visited.length);
   await route("map");
   await page.locator("#map-expand").click();
@@ -461,8 +474,13 @@ try {
   await page.locator('#map-world [data-expand="concept-x4"]').click();
   await page.locator("#map-experiment").click();
   assert.match(await page.locator("#map-inspector .model-host").innerText(),/Durable WAL/);
-  await page.locator("#map-inspector .model-host").getByRole("button",{name:"Next state",exact:true}).click();
+  await page.locator('#map-inspector [data-playback="next"]').click();
   assert.match(await page.locator("#map-inspector .model-readout").textContent(),/Analysis/);
+  await page.locator('#map-inspector [data-playback="play"]').click();
+  await page.waitForFunction(()=>DBI.test.models.get(document.querySelector("#map-inspector .model-host")).player.snapshot.index===2);
+  assert.equal(await page.locator("#map-inspector").getAttribute("aria-live"),"off","Automatic playback must not announce every map mutation");
+  await page.locator('#map-inspector [data-playback="play"]').click();
+  assert.equal(await page.locator("#map-inspector").getAttribute("aria-live"),"polite");
   assert.equal(await page.evaluate(()=>DBI.test.getRecord().visited.length),visits,"Map experiments must not mark lesson visits");
   await page.locator("#zoom-reset").click();
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
